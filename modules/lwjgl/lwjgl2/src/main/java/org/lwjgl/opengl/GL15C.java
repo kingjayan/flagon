@@ -1,7 +1,11 @@
 package org.lwjgl.opengl;
 
+import org.lwjgl.PointerBuffer;
+import dev.flagon.lwjgl.internal.Addresses;
 import dev.flagon.lwjgl.internal.Buffers;
+import dev.flagon.lwjgl.internal.EsWaits;
 import dev.flagon.lwjgl.internal.GLState;
+import dev.flagon.lwjgl.internal.MappedBuffers;
 import dev.flagon.platform.graphics.BufferTarget;
 import dev.flagon.platform.graphics.BufferUsage;
 
@@ -10,14 +14,38 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
+import java.nio.DoubleBuffer;
+import java.nio.LongBuffer;
+import java.nio.ByteOrder;
 
 /**
  * gl 1.5 buffer objects, all of which is core profile
  */
-public class GL15C {
+public class GL15C extends GL14 {
 
     protected GL15C() {
     }
+
+    public static final int GL_SRC1_ALPHA = 0x8589;
+    public static final int GL_ARRAY_BUFFER_BINDING = 0x8894;
+    public static final int GL_ELEMENT_ARRAY_BUFFER_BINDING = 0x8895;
+    public static final int GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING = 0x889F;
+    public static final int GL_READ_ONLY = 0x88B8;
+    public static final int GL_WRITE_ONLY = 0x88B9;
+    public static final int GL_READ_WRITE = 0x88BA;
+    public static final int GL_BUFFER_SIZE = 0x8764;
+    public static final int GL_BUFFER_USAGE = 0x8765;
+    public static final int GL_BUFFER_ACCESS = 0x88BB;
+    public static final int GL_BUFFER_MAPPED = 0x88BC;
+    public static final int GL_BUFFER_MAP_POINTER = 0x88BD;
+    public static final int GL_SAMPLES_PASSED = 0x8914;
+    public static final int GL_QUERY_COUNTER_BITS = 0x8864;
+    public static final int GL_CURRENT_QUERY = 0x8865;
+    public static final int GL_QUERY_RESULT = 0x8866;
+    public static final int GL_QUERY_RESULT_AVAILABLE = 0x8867;
+
+    private static int pixelPack;
+    private static int pixelUnpack;
 
     public static final int GL_ARRAY_BUFFER = 0x8892;
     public static final int GL_ELEMENT_ARRAY_BUFFER = 0x8893;
@@ -47,12 +75,25 @@ public class GL15C {
         }
     }
     public static void glBindBuffer(int target, int buffer) {
-        GLState.get().bindBuffer(target(target, "glBindBuffer"), buffer);
+        if (tracked(target)) {
+            GLState.get().bindBuffer(target(target, "glBindBuffer"), buffer);
+            return;
+        }
+        if (target == GL21C.GL_PIXEL_PACK_BUFFER) {
+            pixelPack = buffer;
+        } else if (target == GL21C.GL_PIXEL_UNPACK_BUFFER) {
+            pixelUnpack = buffer;
+        }
+        es().bindBuffer(target, buffer);
     }
     /** reserves storage without filling it, for a buffer written later by glBufferSubData. */
     public static void glBufferData(int target, long size, int usage) {
         if (size < 0 || size > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("buffer size out of range: " + size);
+        }
+        if (!tracked(target)) {
+            es().bufferData(target, size, usage);
+            return;
         }
         GLState.get().device().bufferData(target(target, "glBufferData"), (int) size,
                 usage(usage, "glBufferData"));
@@ -84,6 +125,10 @@ public class GL15C {
     // gl uploads the elements between position and limit, and the layer below wants flat bytes
     static void upload(int target, Buffer data, int usage) {
         byte[] bytes = Buffers.readRemaining(data);
+        if (!tracked(target)) {
+            es().bufferData(target, bytes, usage);
+            return;
+        }
         GLState.get().device().bufferData(target(target, "glBufferData"), bytes, bytes.length,
                 usage(usage, "glBufferData"));
     }
@@ -92,9 +137,32 @@ public class GL15C {
             throw new IllegalArgumentException("buffer offset out of range: " + offset);
         }
         byte[] bytes = Buffers.readRemaining(data);
+        if (!tracked(target)) {
+            es().bufferSubData(target, offset, bytes);
+            return;
+        }
         GLState.get().device().bufferSubData(target(target, "glBufferSubData"), (int) offset,
                 bytes, bytes.length);
     }
+    /**
+     * the targets the emulation keeps track of. the rest, such as uniform and pixel buffers,
+     * go straight to the context, which names objects the same way.
+     */
+    static boolean tracked(int target) {
+        return target == GL_ARRAY_BUFFER || target == GL_ELEMENT_ARRAY_BUFFER;
+    }
+
+    static boolean boundPixelPack() {
+        return pixelPack != 0;
+    }
+
+    static void refusePixelUnpack(String call) {
+        if (pixelUnpack != 0) {
+            throw new UnsupportedOperationException(call + " does not read from a pixel unpack "
+                    + "buffer here; unbind GL_PIXEL_UNPACK_BUFFER and pass the pixels");
+        }
+    }
+
     static BufferTarget target(int target, String call) {
         return switch (target) {
             case GL_ARRAY_BUFFER -> BufferTarget.ARRAY;
@@ -117,5 +185,283 @@ public class GL15C {
             default -> throw new IllegalArgumentException(
                     call + ": unknown usage 0x" + Integer.toHexString(usage));
         };
+    }
+
+    public static void glBufferData(int target, DoubleBuffer data, int usage) {
+        glBufferData(target, GLViews.bytes(data), usage);
+    }
+
+    public static void glBufferData(int target, LongBuffer data, int usage) {
+        glBufferData(target, GLViews.bytes(data), usage);
+    }
+
+    public static void glBufferSubData(int target, long offset, LongBuffer data) {
+        glBufferSubData(target, offset, GLViews.bytes(data));
+    }
+
+    public static void glBufferSubData(int target, long offset, DoubleBuffer data) {
+        glBufferSubData(target, offset, GLViews.bytes(data));
+    }
+
+    public static void glDeleteBuffers(int[] buffers) {
+        glDeleteBuffers(GLViews.of(buffers));
+    }
+
+    public static void glGenBuffers(int[] buffers) {
+        glGenBuffers(GLViews.of(buffers));
+    }
+
+    public static void glBufferData(int target, double[] data, int usage) {
+        glBufferData(target, GLViews.of(data), usage);
+    }
+
+    public static void glBufferData(int target, float[] data, int usage) {
+        glBufferData(target, GLViews.of(data), usage);
+    }
+
+    public static void glBufferData(int target, long[] data, int usage) {
+        glBufferData(target, GLViews.of(data), usage);
+    }
+
+    public static void glBufferData(int target, short[] data, int usage) {
+        glBufferData(target, GLViews.of(data), usage);
+    }
+
+    public static void glBufferData(int target, int[] data, int usage) {
+        glBufferData(target, GLViews.of(data), usage);
+    }
+
+    public static void glBufferSubData(int target, long offset, short[] data) {
+        glBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glBufferSubData(int target, long offset, double[] data) {
+        glBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glBufferSubData(int target, long offset, float[] data) {
+        glBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glBufferSubData(int target, long offset, long[] data) {
+        glBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glBufferSubData(int target, long offset, int[] data) {
+        glBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glGetBufferSubData(int target, long offset, ByteBuffer data) {
+        readBack(target, offset, data);
+    }
+
+    public static void glGetBufferSubData(int target, long offset, ShortBuffer data) {
+        readBack(target, offset, data);
+    }
+
+    public static void glGetBufferSubData(int target, long offset, IntBuffer data) {
+        readBack(target, offset, data);
+    }
+
+    public static void glGetBufferSubData(int target, long offset, FloatBuffer data) {
+        readBack(target, offset, data);
+    }
+
+    public static void glGetBufferSubData(int target, long offset, LongBuffer data) {
+        readBack(target, offset, data);
+    }
+
+    public static void glGetBufferSubData(int target, long offset, DoubleBuffer data) {
+        readBack(target, offset, data);
+    }
+
+    static void readBack(int target, long offset, Buffer data) {
+        byte[] read = new byte[data.remaining() * Buffers.elementSize(data)];
+        es().getBufferSubData(target, offset, read);
+        Buffers.write(data, read);
+    }
+
+    public static ByteBuffer glMapBuffer(int target, int access) {
+        return map(target, access);
+    }
+
+    public static ByteBuffer glMapBuffer(int target, int access, ByteBuffer old_buffer) {
+        return map(target, access);
+    }
+
+    public static ByteBuffer glMapBuffer(int target, int access, long length,
+                                         ByteBuffer old_buffer) {
+        return map(target, access);
+    }
+
+    /** webgl cannot map, so a mapping is a copy of the whole buffer, written back at unmap */
+    private static ByteBuffer map(int target, int access) {
+        int bits = switch (access) {
+            case GL_READ_ONLY -> 0x0001;
+            case GL_WRITE_ONLY -> 0x0002;
+            default -> 0x0003;
+        };
+        return MappedBuffers.map(es(), target, 0, glGetBufferParameteri(target, GL_BUFFER_SIZE),
+                bits);
+    }
+
+    public static boolean glUnmapBuffer(int target) {
+        return MappedBuffers.unmap(es(), target);
+    }
+
+    public static int glGetBufferParameteri(int target, int pname) {
+        long mapped = MappedBuffers.parameter(target, pname);
+        if (mapped >= 0) {
+            return pname == GL_BUFFER_ACCESS ? access((int) mapped) : (int) mapped;
+        }
+        return (int) es().getBufferParameter(target, pname);
+    }
+
+    private static int access(int bits) {
+        return switch (bits & 0x0003) {
+            case 0x0001 -> GL_READ_ONLY;
+            case 0x0002 -> GL_WRITE_ONLY;
+            default -> GL_READ_WRITE;
+        };
+    }
+
+    public static void glGetBufferParameteriv(int target, int pname, IntBuffer params) {
+        params.put(params.position(), glGetBufferParameteri(target, pname));
+    }
+
+    public static void glGetBufferParameter(int target, int pname, IntBuffer params) {
+        glGetBufferParameteriv(target, pname, params);
+    }
+
+    public static long glGetBufferPointer(int target, int pname) {
+        ByteBuffer mapped = MappedBuffers.mapped(target);
+        return mapped == null ? 0 : Addresses.of(mapped);
+    }
+
+    public static int glGenQueries() {
+        return es().createQuery();
+    }
+
+    public static void glGenQueries(IntBuffer ids) {
+        for (int i = ids.position(); i < ids.limit(); i++) {
+            ids.put(i, glGenQueries());
+        }
+    }
+
+    public static void glDeleteQueries(int id) {
+        es().deleteQuery(id);
+    }
+
+    public static void glDeleteQueries(IntBuffer ids) {
+        for (int i = ids.position(); i < ids.limit(); i++) {
+            glDeleteQueries(ids.get(i));
+        }
+    }
+
+    public static boolean glIsQuery(int id) {
+        return es().isQuery(id);
+    }
+
+    public static void glBeginQuery(int target, int id) {
+        es().beginQuery(target, id);
+    }
+
+    public static void glEndQuery(int target) {
+        es().endQuery(target);
+    }
+
+    public static int glGetQueryi(int target, int pname) {
+        return es().getQuery(target, pname);
+    }
+
+    public static void glGetQueryiv(int target, int pname, IntBuffer params) {
+        params.put(params.position(), glGetQueryi(target, pname));
+    }
+
+    public static void glGetQuery(int target, int pname, IntBuffer params) {
+        glGetQueryiv(target, pname, params);
+    }
+
+    /** a result waits for the page to answer, as gl blocks until it is available */
+    public static int glGetQueryObjecti(int id, int pname) {
+        return (int) EsWaits.queryResult(es(), id, pname);
+    }
+
+    public static void glGetQueryObjectiv(int id, int pname, IntBuffer params) {
+        params.put(params.position(), glGetQueryObjecti(id, pname));
+    }
+
+    public static void glGetQueryObject(int id, int pname, IntBuffer params) {
+        glGetQueryObjectiv(id, pname, params);
+    }
+
+    public static int glGetQueryObjectui(int id, int pname) {
+        return glGetQueryObjecti(id, pname);
+    }
+
+    public static void glGetQueryObjectuiv(int id, int pname, IntBuffer params) {
+        glGetQueryObjectiv(id, pname, params);
+    }
+
+    public static void glGetQueryObjectu(int id, int pname, IntBuffer params) {
+        glGetQueryObjectiv(id, pname, params);
+    }
+
+    public static void glGetBufferSubData(int target, long offset, double[] data) {
+        glGetBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glGetBufferSubData(int target, long offset, float[] data) {
+        glGetBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glGetBufferSubData(int target, long offset, long[] data) {
+        glGetBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glGetBufferSubData(int target, long offset, int[] data) {
+        glGetBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glGetBufferSubData(int target, long offset, short[] data) {
+        glGetBufferSubData(target, offset, GLViews.of(data));
+    }
+
+    public static void glGetBufferParameteriv(int target, int pname, int[] params) {
+        glGetBufferParameteriv(target, pname, GLViews.of(params));
+    }
+
+    public static void glGenQueries(int[] ids) {
+        glGenQueries(GLViews.of(ids));
+    }
+
+    public static void glDeleteQueries(int[] ids) {
+        glDeleteQueries(GLViews.of(ids));
+    }
+
+    public static void glGetQueryiv(int target, int pname, int[] params) {
+        glGetQueryiv(target, pname, GLViews.of(params));
+    }
+
+    public static void glGetQueryObjectiv(int id, int pname, int[] params) {
+        glGetQueryObjectiv(id, pname, GLViews.of(params));
+    }
+
+    public static void glGetQueryObjectuiv(int id, int pname, int[] params) {
+        glGetQueryObjectuiv(id, pname, GLViews.of(params));
+    }
+
+    /** params is an address: webgl has no query buffer for it to be an offset into */
+    public static void glGetQueryObjectiv(int id, int pname, long params) {
+        Addresses.bytes(params, 4).order(ByteOrder.nativeOrder())
+                .putInt(0, glGetQueryObjecti(id, pname));
+    }
+
+    public static void glGetQueryObjectuiv(int id, int pname, long params) {
+        glGetQueryObjectiv(id, pname, params);
+    }
+
+    public static void glGetBufferPointerv(int target, int pname, PointerBuffer params) {
+        params.put(params.position(), glGetBufferPointer(target, pname));
     }
 }

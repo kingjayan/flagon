@@ -12,6 +12,7 @@ public final class Framebuffers {
 
     public static final int FRAMEBUFFER = 0x8D40;
     public static final int READ_FRAMEBUFFER = 0x8CA8;
+    public static final int READ_FRAMEBUFFER_BINDING = 0x8CAA;
     public static final int DRAW_FRAMEBUFFER = 0x8CA9;
     public static final int RENDERBUFFER = 0x8D41;
     public static final int COLOR_ATTACHMENT0 = 0x8CE0;
@@ -45,9 +46,22 @@ public final class Framebuffers {
         }
     }
 
+    /**
+     * the emulation tracks the draw framebuffer. a read binding alone goes to the context, and a
+     * draw binding keeps the read binding the context had.
+     */
     public static void bind(int target, int framebuffer, String call) {
         requireTarget(target, call);
-        GLState.get().bindFramebuffer(framebuffer);
+        GLState state = GLState.get();
+        if (target == READ_FRAMEBUFFER) {
+            state.device().es().bindFramebuffer(READ_FRAMEBUFFER, framebuffer);
+        } else if (target == DRAW_FRAMEBUFFER) {
+            int read = (int) state.device().es().getParameter(READ_FRAMEBUFFER_BINDING)[0];
+            state.bindFramebuffer(framebuffer);
+            state.device().es().bindFramebuffer(READ_FRAMEBUFFER, read);
+        } else {
+            state.bindFramebuffer(framebuffer);
+        }
     }
 
     public static void delete(int framebuffer) {
@@ -67,6 +81,11 @@ public final class Framebuffers {
     public static void attachTexture(int target, int attachment, int textureTarget, int texture,
                                      int level, String call) {
         requireTarget(target, call);
+        if (onContext(target, attachment)) {
+            GLState.get().device().es().framebufferTexture2D(target, attachment, textureTarget,
+                    texture, level);
+            return;
+        }
         if (textureTarget != TEXTURE_2D) {
             throw new UnsupportedOperationException(
                     call + " attaches a GL_TEXTURE_2D here, got 0x"
@@ -79,6 +98,11 @@ public final class Framebuffers {
                                           int renderbuffer, String call) {
         requireTarget(target, call);
         requireRenderbuffer(renderbufferTarget, call);
+        if (onContext(target, attachment)) {
+            GLState.get().device().es().framebufferRenderbuffer(target, attachment,
+                    renderbufferTarget, renderbuffer);
+            return;
+        }
         GLState.get().device()
                 .framebufferRenderbuffer(attachmentOf(attachment), renderbuffer);
     }
@@ -122,6 +146,10 @@ public final class Framebuffers {
     public static void renderbufferStorage(int target, int format, int width, int height,
                                            String call) {
         requireRenderbuffer(target, call);
+        if (!emulated(format)) {
+            GLState.get().device().es().renderbufferStorage(target, format, width, height);
+            return;
+        }
         GLState.get().device().renderbufferStorage(switch (format) {
             case RGBA8 -> RenderbufferFormat.RGBA8;
             case DEPTH_COMPONENT16 -> RenderbufferFormat.DEPTH16;
@@ -133,6 +161,21 @@ public final class Framebuffers {
         }, width, height);
     }
 
+    private static boolean emulated(int format) {
+        return format == RGBA8 || format == DEPTH_COMPONENT16 || format == DEPTH_COMPONENT
+                || format == DEPTH_COMPONENT24 || format == DEPTH24_STENCIL8
+                || format == DEPTH_STENCIL || format == STENCIL_INDEX8;
+    }
+
+    /**
+     * colour attachments past the first, and attachments to the read framebuffer, go to the
+     * context: the emulation draws to one colour buffer of the draw framebuffer.
+     */
+    private static boolean onContext(int target, int attachment) {
+        return target == READ_FRAMEBUFFER
+                || attachment > COLOR_ATTACHMENT0 && attachment <= COLOR_ATTACHMENT0 + 15;
+    }
+
     public static FramebufferAttachment attachmentOf(int attachment) {
         return switch (attachment) {
             case COLOR_ATTACHMENT0 -> FramebufferAttachment.COLOR;
@@ -140,9 +183,8 @@ public final class Framebuffers {
             case STENCIL_ATTACHMENT -> FramebufferAttachment.STENCIL;
             case DEPTH_STENCIL_ATTACHMENT -> FramebufferAttachment.DEPTH_STENCIL;
             default -> throw new UnsupportedOperationException(
-                    "attachment 0x" + Integer.toHexString(attachment) + " is not emulated; the "
-                            + "page draws to one colour buffer, so GL_COLOR_ATTACHMENT0 is the "
-                            + "only colour attachment");
+                    "attachment 0x" + Integer.toHexString(attachment) + " is not a framebuffer "
+                            + "attachment");
         };
     }
 

@@ -1262,6 +1262,8 @@ interface GraphicsDevice
     void uniformFloats(int location, int components, float[] values, int count); // sets ,count, vectors of ,components, floats each, read from ,values,.
     void uniformInts(int location, int components, int[] values, int count); // sets ,count, vectors of ,components, ints each, read from ,values,.
     void uniformMatrices(int location, int size, boolean transpose, float[] values, int count); // sets ,count, square matrices of ,size,x,size, floats, column-major.
+    void uniformMatrices(int location, int columns, int rows, boolean transpose, float[] values, int count); // matrices that need not be square
+    void uniformUnsignedInts(int location, int components, int[] values, int count); // unsigned int vectors
     int attributeLocation(int program, String name);
     int maxAttributes();
     int createVertexArray();

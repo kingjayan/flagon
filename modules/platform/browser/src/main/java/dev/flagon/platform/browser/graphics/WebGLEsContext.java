@@ -32,6 +32,10 @@ final class WebGLEsContext implements EsContext {
     private static final int READ_FRAMEBUFFER = 0x8CA8;
     private static final int DRAW_FRAMEBUFFER = 0x8CA9;
     private static final int RENDERBUFFER = 0x8D41;
+    private static final int COLOR_ATTACHMENT0 = 0x8CE0;
+    private static final int RENDERBUFFER_BINDING = 0x8CA7;
+    private static final int DRAW_FRAMEBUFFER_BINDING = 0x8CA6;
+    private static final int READ_FRAMEBUFFER_BINDING = 0x8CAA;
     private static final int SCISSOR_TEST = 0x0C11;
     private static final int RASTERIZER_DISCARD = 0x8C89;
     private static final int COLOR_WRITEMASK = 0x0C23;
@@ -42,19 +46,25 @@ final class WebGLEsContext implements EsContext {
     private final WebGL2Es gl;
     private final JSObject screen;
     private final JSObject defaultArray;
-    private final Names<JSObject> objects = new Names<>();
+    private final Names<JSObject> objects;
     private final Names<JSObject> locations = new Names<>();
     private final Map<Integer, Map<String, Integer>> locationNames = new HashMap<>();
     private final String[] extensions;
 
-    private int drawFramebuffer;
-    private int readFramebuffer;
-    private int renderbuffer;
 
-    WebGLEsContext(JSObject gl, JSObject screen, JSObject defaultArray) {
+    /** shares the device's object names, so desktop gl and gl es name the same objects */
+    WebGLEsContext(JSObject gl, JSObject screen, JSObject defaultArray, Names<JSObject> objects) {
         this.gl = (WebGL2Es) gl;
         this.screen = screen;
         this.defaultArray = defaultArray;
+        this.objects = objects;
+        // objects the device made before this context existed answer binding queries too
+        for (int name = 1; name < objects.size(); name++) {
+            JSObject object = objects.get(name);
+            if (object != null) {
+                stamp(object, name);
+            }
+        }
         stamp(screen, 0);
         stamp(defaultArray, 0);
         JSArray<JSString> supported = this.gl.getSupportedExtensions();
@@ -71,6 +81,8 @@ final class WebGLEsContext implements EsContext {
         boolean scissor = gl.isEnabled(SCISSOR_TEST);
         boolean discard = gl.isEnabled(RASTERIZER_DISCARD);
         double[] mask = numbers(gl.getParameter(COLOR_WRITEMASK));
+        JSObject read = gl.getParameter(READ_FRAMEBUFFER_BINDING);
+        JSObject draw = gl.getParameter(DRAW_FRAMEBUFFER_BINDING);
         if (scissor) {
             gl.disable(SCISSOR_TEST);
         }
@@ -81,8 +93,8 @@ final class WebGLEsContext implements EsContext {
         gl.bindFramebuffer(READ_FRAMEBUFFER, screen);
         gl.bindFramebuffer(DRAW_FRAMEBUFFER, null);
         gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, COLOR_BUFFER_BIT, NEAREST);
-        gl.bindFramebuffer(READ_FRAMEBUFFER, framebuffer(readFramebuffer));
-        gl.bindFramebuffer(DRAW_FRAMEBUFFER, framebuffer(drawFramebuffer));
+        gl.bindFramebuffer(READ_FRAMEBUFFER, read);
+        gl.bindFramebuffer(DRAW_FRAMEBUFFER, draw);
         gl.colorMask(mask[0] != 0, mask[1] != 0, mask[2] != 0, mask[3] != 0);
         if (discard) {
             gl.enable(RASTERIZER_DISCARD);
@@ -92,9 +104,18 @@ final class WebGLEsContext implements EsContext {
         }
     }
 
+    JSObject boundRenderbuffer() {
+        return gl.getParameter(RENDERBUFFER_BINDING);
+    }
+
     /** binds the program's renderbuffer again after the device resized its own */
-    void restoreRenderbuffer() {
-        gl.bindRenderbuffer(RENDERBUFFER, object(renderbuffer));
+    void restoreRenderbuffer(JSObject renderbuffer) {
+        gl.bindRenderbuffer(RENDERBUFFER, renderbuffer);
+    }
+
+    /** marks an object with its name, so a binding query can answer with it */
+    static void name(JSObject object, int name) {
+        stamp(object, name);
     }
 
     private int add(JSObject object) {
@@ -620,6 +641,12 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void bindTexture(int target, int texture) {
+        // gl makes the texture on first bind, as desktop gl names may not exist yet
+        if (texture != 0 && object(texture) == null) {
+            JSObject made = gl.createTexture();
+            objects.put(texture, made);
+            stamp(made, texture);
+        }
         gl.bindTexture(target, object(texture));
     }
 
@@ -795,12 +822,6 @@ final class WebGLEsContext implements EsContext {
         if (framebuffer == 0) {
             return;
         }
-        if (drawFramebuffer == framebuffer) {
-            drawFramebuffer = 0;
-        }
-        if (readFramebuffer == framebuffer) {
-            readFramebuffer = 0;
-        }
         boolean bound = numbersOf(0x8CA6) == framebuffer;
         gl.deleteFramebuffer(object(framebuffer));
         remove(framebuffer);
@@ -820,12 +841,6 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void bindFramebuffer(int target, int framebuffer) {
-        if (target != READ_FRAMEBUFFER) {
-            drawFramebuffer = framebuffer;
-        }
-        if (target != DRAW_FRAMEBUFFER) {
-            readFramebuffer = framebuffer;
-        }
         gl.bindFramebuffer(target, framebuffer(framebuffer));
     }
 
@@ -866,9 +881,6 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void deleteRenderbuffer(int renderbuffer) {
-        if (this.renderbuffer == renderbuffer) {
-            this.renderbuffer = 0;
-        }
         gl.deleteRenderbuffer(object(renderbuffer));
         remove(renderbuffer);
     }
@@ -880,7 +892,6 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void bindRenderbuffer(int target, int renderbuffer) {
-        this.renderbuffer = renderbuffer;
         gl.bindRenderbuffer(target, object(renderbuffer));
     }
 
@@ -915,12 +926,36 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void drawBuffers(int[] buffers) {
-        gl.drawBuffers(list(buffers));
+        gl.drawBuffers(list(onScreen(DRAW_FRAMEBUFFER_BINDING) ? screenBuffers(buffers)
+                : buffers));
     }
+
+    /** the screen is a framebuffer here, so the window's back buffer is its first attachment */
+    private int[] screenBuffers(int[] buffers) {
+        int[] named = buffers.clone();
+        for (int i = 0; i < named.length; i++) {
+            named[i] = screenBuffer(named[i]);
+        }
+        return named;
+    }
+
+    private static int screenBuffer(int buffer) {
+        return switch (buffer) {
+            case 0x0400, 0x0402, 0x0404, 0x0405, 0x0406 -> COLOR_ATTACHMENT0;
+            default -> buffer;
+        };
+    }
+
+    private boolean onScreen(int binding) {
+        return same(gl.getParameter(binding), screen);
+    }
+
+    @JSBody(params = {"a", "b"}, script = "return a === b;")
+    private static native boolean same(JSObject a, JSObject b);
 
     @Override
     public void readBuffer(int source) {
-        gl.readBuffer(source);
+        gl.readBuffer(onScreen(READ_FRAMEBUFFER_BINDING) ? screenBuffer(source) : source);
     }
 
     @Override

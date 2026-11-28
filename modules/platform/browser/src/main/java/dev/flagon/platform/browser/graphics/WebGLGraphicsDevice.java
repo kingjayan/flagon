@@ -142,13 +142,14 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
         }
         screenWidth = width();
         screenHeight = height();
+        JSObject previousRenderbuffer = es == null ? null : es.boundRenderbuffer();
         gl.bindRenderbuffer(WebGL2.RENDERBUFFER, screenColor);
         gl.renderbufferStorage(WebGL2.RENDERBUFFER, WebGL2.RGB8, screenWidth, screenHeight);
         gl.bindRenderbuffer(WebGL2.RENDERBUFFER, screenDepth);
         gl.renderbufferStorage(WebGL2.RENDERBUFFER, WebGL2.DEPTH24_STENCIL8, screenWidth,
                 screenHeight);
         if (es != null) {
-            es.restoreRenderbuffer();
+            es.restoreRenderbuffer(previousRenderbuffer);
         } else {
             bindRenderbuffer(boundRenderbuffer);
         }
@@ -221,7 +222,11 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
     }
 
     private int store(JSObject object) {
-        return handles.add(object);
+        int name = handles.add(object);
+        if (es != null) {
+            WebGLEsContext.name(object, name);
+        }
+        return name;
     }
 
     private JSObject lookup(int name, String kind) {
@@ -237,6 +242,9 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
         if (texture == null) {
             texture = gl.createTexture();
             handles.put(name, texture);
+            if (es != null) {
+                WebGLEsContext.name(texture, name);
+            }
         }
         return texture;
     }
@@ -961,6 +969,49 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
     }
 
     @Override
+    public void uniformUnsignedInts(int location, int components, int[] values, int count) {
+        if (location == NO_UNIFORM) {
+            return;
+        }
+        requireComponents(components);
+        if (!cache.changed(location, values, components * count)) {
+            return;
+        }
+        Uint32Array data = JsArrays.unsignedInts(values, components * count);
+        JSObject at = uniform(location);
+        switch (components) {
+            case 1 -> gl.uniform1uiv(at, data);
+            case 2 -> gl.uniform2uiv(at, data);
+            case 3 -> gl.uniform3uiv(at, data);
+            default -> gl.uniform4uiv(at, data);
+        }
+    }
+
+    @Override
+    public void uniformMatrices(int location, int columns, int rows, boolean transpose,
+                                float[] values, int count) {
+        if (columns == rows) {
+            uniformMatrices(location, columns, transpose, values, count);
+            return;
+        }
+        if (location == NO_UNIFORM || !cache.changed(location, values, columns * rows * count)) {
+            return;
+        }
+        Float32Array data = JsArrays.floats(values, columns * rows * count);
+        JSObject at = uniform(location);
+        switch (columns * 10 + rows) {
+            case 23 -> gl.uniformMatrix2x3fv(at, transpose, data);
+            case 32 -> gl.uniformMatrix3x2fv(at, transpose, data);
+            case 24 -> gl.uniformMatrix2x4fv(at, transpose, data);
+            case 42 -> gl.uniformMatrix4x2fv(at, transpose, data);
+            case 34 -> gl.uniformMatrix3x4fv(at, transpose, data);
+            case 43 -> gl.uniformMatrix4x3fv(at, transpose, data);
+            default -> throw new IllegalArgumentException(
+                    "a uniform matrix is 2x2 to 4x4, got " + columns + "x" + rows);
+        }
+    }
+
+    @Override
     public void uniformInts(int location, int components, int[] values, int count) {
         if (location == NO_UNIFORM) {
             return;
@@ -1575,7 +1626,7 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
     @Override
     public EsContext es() {
         if (es == null) {
-            es = new WebGLEsContext(gl, screen, defaultVertexArray);
+            es = new WebGLEsContext(gl, screen, defaultVertexArray, handles);
         }
         return es;
     }

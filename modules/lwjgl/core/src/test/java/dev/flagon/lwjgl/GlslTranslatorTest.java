@@ -344,12 +344,14 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void multipleFragmentOutputsAreRefused() {
-        assertThrows(UnsupportedOperationException.class,
-                () -> GlslTranslator.toGlslEs("""
-                        #version 150 core
-                        void main() { gl_FragData[0] = vec4(1.0); }
-                        """, ShaderStage.FRAGMENT));
+    void fragDataBecomesAnOutputArray() {
+        String translated = GlslTranslator.toGlslEs("""
+                #version 120
+                void main() { gl_FragData[0] = vec4(1.0); gl_FragData[1] = vec4(0.5); }
+                """, ShaderStage.FRAGMENT);
+        assertTrue(translated.contains("layout(location = 0) out vec4 flagon_FragData[4];"),
+                translated);
+        assertTrue(translated.contains("flagon_FragData[1] = vec4(0.5)"), translated);
     }
 
     @Test

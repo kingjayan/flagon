@@ -71,6 +71,15 @@ public final class ClientArray {
         describe(components, type, normalized, stride);
     }
 
+    /** points at integers in client memory, which the shader reads unconverted */
+    public void pointAtIntegers(Buffer client, int components, AttributeType type, int stride) {
+        this.buffer = 0;
+        this.client = client;
+        this.integer = true;
+        this.offset = client.position() * Buffers.elementSize(client);
+        describe(components, type, false, stride);
+    }
+
     private void describe(int components, AttributeType type, boolean normalized, int stride) {
         this.components = components;
         this.type = type;

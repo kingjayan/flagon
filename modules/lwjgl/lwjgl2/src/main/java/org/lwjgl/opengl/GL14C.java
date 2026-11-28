@@ -6,14 +6,24 @@ import dev.flagon.platform.graphics.BlendEquation;
 import dev.flagon.platform.graphics.BlendFactor;
 
 import java.nio.IntBuffer;
+import java.nio.FloatBuffer;
 
 /**
  * the core-profile half of gl 1.4: separate blending and point parameters
  */
-public class GL14C {
+public class GL14C extends GL13 {
 
     protected GL14C() {
     }
+
+    public static final int GL_DEPTH_COMPONENT24 = 0x81A6;
+    public static final int GL_DEPTH_COMPONENT32 = 0x81A7;
+    public static final int GL_TEXTURE_DEPTH_SIZE = 0x884A;
+    public static final int GL_TEXTURE_COMPARE_MODE = 0x884C;
+    public static final int GL_TEXTURE_COMPARE_FUNC = 0x884D;
+    public static final int GL_INCR_WRAP = 0x8507;
+    public static final int GL_DECR_WRAP = 0x8508;
+    public static final int GL_MAX_TEXTURE_LOD_BIAS = 0x84FD;
 
     public static final int GL_TEXTURE_LOD_BIAS = 0x8501;
 
@@ -125,5 +135,25 @@ public class GL14C {
             throw new IllegalArgumentException("glPointParameter wants at least one value");
         }
         glPointParameterf(parameter, values.get(values.position()));
+    }
+
+    public static void glPointParameterfv(int pname, FloatBuffer params) {
+        glPointParameter(pname, params);
+    }
+
+    public static void glMultiDrawArrays(int mode, int[] first, int[] count) {
+        glMultiDrawArrays(mode, GLViews.of(first), GLViews.of(count));
+    }
+
+    public static void glPointParameterfv(int pname, float[] params) {
+        glPointParameterfv(pname, GLViews.of(params));
+    }
+
+    public static void glPointParameteriv(int pname, IntBuffer params) {
+        glPointParameteri(pname, params.get(params.position()));
+    }
+
+    public static void glPointParameteriv(int pname, int[] params) {
+        glPointParameteriv(pname, GLViews.of(params));
     }
 }

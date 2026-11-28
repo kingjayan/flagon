@@ -48,6 +48,7 @@ public final class SandboxMain {
                 .register(new GlfwDemoProgram())
                 .register(new CoreProfileDemoProgram())
                 .register(new GlesDemoProgram())
+                .register(new Gl33DemoProgram())
                 .register(new CoreClassesDemoProgram())
                 .register(new FramebufferDemoProgram())
                 .register(new ThreadingDemoProgram())

@@ -3,6 +3,7 @@ package dev.flagon.lwjgl.internal;
 import dev.flagon.platform.graphics.BlendEquation;
 import dev.flagon.platform.graphics.BlendFactor;
 import dev.flagon.platform.graphics.BufferTarget;
+import dev.flagon.platform.graphics.BufferUsage;
 import dev.flagon.platform.graphics.CompareFunc;
 import dev.flagon.platform.graphics.CullFace;
 import dev.flagon.platform.graphics.GraphicsDevice;
@@ -120,6 +121,7 @@ public final class GLState implements RenderState {
     private int arrayBuffer;
     private int elementBuffer;
     private int vertexArray;
+    private int clientIndices;
 
     private float red = 1.0f;
     private float green = 1.0f;
@@ -519,6 +521,30 @@ public final class GLState implements RenderState {
                     GraphicsDevice.NO_PROGRAM);
         }
         restoreBindings();
+    }
+
+    /**
+     * draws indices from client memory: webgl reads indices from a buffer only, so they go
+     * through one this state keeps. instances below 0 draw once without instancing.
+     */
+    public void drawClientElements(DrawMode mode, IndexType indexType, byte[] indices,
+                                   int instances) {
+        int previous = elementBuffer;
+        if (clientIndices == GraphicsDevice.NO_BUFFER) {
+            clientIndices = device.createBuffer();
+        }
+        bindBuffer(BufferTarget.ELEMENT, clientIndices);
+        device.bufferData(BufferTarget.ELEMENT, indices, indices.length, BufferUsage.STREAM);
+        int count = indices.length / indexType.sizeInBytes();
+        try {
+            if (instances < 0) {
+                drawElements(mode, count, indexType, 0);
+            } else {
+                drawElementsInstanced(mode, count, indexType, 0, instances);
+            }
+        } finally {
+            bindBuffer(BufferTarget.ELEMENT, previous);
+        }
     }
 
     // shader programs

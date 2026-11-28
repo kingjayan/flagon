@@ -1,5 +1,7 @@
 package org.lwjgl.opengl;
 
+import org.lwjgl.PointerBuffer;
+import dev.flagon.lwjgl.internal.Addresses;
 import dev.flagon.lwjgl.internal.ClientArray;
 import dev.flagon.lwjgl.internal.GLState;
 import dev.flagon.lwjgl.internal.GlslTranslator;
@@ -17,10 +19,71 @@ import java.nio.ShortBuffer;
 /**
  * gl 2.0 shader objects, all of which is core profile
  */
-public class GL20C {
+public class GL20C extends GL15 {
 
     protected GL20C() {
     }
+
+    public static final int GL_ACTIVE_UNIFORMS = 0x8B86;
+    public static final int GL_ACTIVE_UNIFORM_MAX_LENGTH = 0x8B87;
+    public static final int GL_ACTIVE_ATTRIBUTES = 0x8B89;
+    public static final int GL_ACTIVE_ATTRIBUTE_MAX_LENGTH = 0x8B8A;
+    public static final int GL_SHADER_SOURCE_LENGTH = 0x8B88;
+    public static final int GL_FLOAT_VEC2 = 0x8B50;
+    public static final int GL_FLOAT_VEC3 = 0x8B51;
+    public static final int GL_FLOAT_VEC4 = 0x8B52;
+    public static final int GL_INT_VEC2 = 0x8B53;
+    public static final int GL_INT_VEC3 = 0x8B54;
+    public static final int GL_INT_VEC4 = 0x8B55;
+    public static final int GL_BOOL = 0x8B56;
+    public static final int GL_BOOL_VEC2 = 0x8B57;
+    public static final int GL_BOOL_VEC3 = 0x8B58;
+    public static final int GL_BOOL_VEC4 = 0x8B59;
+    public static final int GL_FLOAT_MAT2 = 0x8B5A;
+    public static final int GL_FLOAT_MAT3 = 0x8B5B;
+    public static final int GL_FLOAT_MAT4 = 0x8B5C;
+    public static final int GL_SAMPLER_1D = 0x8B5D;
+    public static final int GL_SAMPLER_2D = 0x8B5E;
+    public static final int GL_SAMPLER_3D = 0x8B5F;
+    public static final int GL_SAMPLER_CUBE = 0x8B60;
+    public static final int GL_SAMPLER_1D_SHADOW = 0x8B61;
+    public static final int GL_SAMPLER_2D_SHADOW = 0x8B62;
+    public static final int GL_VERTEX_PROGRAM_POINT_SIZE = 0x8642;
+    public static final int GL_VERTEX_ATTRIB_ARRAY_ENABLED = 0x8622;
+    public static final int GL_VERTEX_ATTRIB_ARRAY_SIZE = 0x8623;
+    public static final int GL_VERTEX_ATTRIB_ARRAY_STRIDE = 0x8624;
+    public static final int GL_VERTEX_ATTRIB_ARRAY_TYPE = 0x8625;
+    public static final int GL_VERTEX_ATTRIB_ARRAY_NORMALIZED = 0x886A;
+    public static final int GL_CURRENT_VERTEX_ATTRIB = 0x8626;
+    public static final int GL_VERTEX_ATTRIB_ARRAY_POINTER = 0x8645;
+    public static final int GL_FRAGMENT_SHADER_DERIVATIVE_HINT = 0x8B8B;
+    public static final int GL_MAX_DRAW_BUFFERS = 0x8824;
+    public static final int GL_DRAW_BUFFER0 = 0x8825;
+    public static final int GL_DRAW_BUFFER1 = 0x8826;
+    public static final int GL_DRAW_BUFFER2 = 0x8827;
+    public static final int GL_DRAW_BUFFER3 = 0x8828;
+    public static final int GL_DRAW_BUFFER4 = 0x8829;
+    public static final int GL_DRAW_BUFFER5 = 0x882A;
+    public static final int GL_DRAW_BUFFER6 = 0x882B;
+    public static final int GL_DRAW_BUFFER7 = 0x882C;
+    public static final int GL_DRAW_BUFFER8 = 0x882D;
+    public static final int GL_DRAW_BUFFER9 = 0x882E;
+    public static final int GL_DRAW_BUFFER10 = 0x882F;
+    public static final int GL_DRAW_BUFFER11 = 0x8830;
+    public static final int GL_DRAW_BUFFER12 = 0x8831;
+    public static final int GL_DRAW_BUFFER13 = 0x8832;
+    public static final int GL_DRAW_BUFFER14 = 0x8833;
+    public static final int GL_DRAW_BUFFER15 = 0x8834;
+    public static final int GL_POINT_SPRITE_COORD_ORIGIN = 0x8CA0;
+    public static final int GL_LOWER_LEFT = 0x8CA1;
+    public static final int GL_UPPER_LEFT = 0x8CA2;
+    public static final int GL_STENCIL_BACK_FUNC = 0x8800;
+    public static final int GL_STENCIL_BACK_FAIL = 0x8801;
+    public static final int GL_STENCIL_BACK_PASS_DEPTH_FAIL = 0x8802;
+    public static final int GL_STENCIL_BACK_PASS_DEPTH_PASS = 0x8803;
+    public static final int GL_STENCIL_BACK_REF = 0x8CA3;
+    public static final int GL_STENCIL_BACK_VALUE_MASK = 0x8CA4;
+    public static final int GL_STENCIL_BACK_WRITEMASK = 0x8CA5;
 
     public static final int GL_FRAGMENT_SHADER = 0x8B30;
     public static final int GL_VERTEX_SHADER = 0x8B31;
@@ -351,5 +414,196 @@ public class GL20C {
             data[at] = values.get(values.position() + at);
         }
         return data;
+    }
+
+    public static void glUniform1fv(int location, FloatBuffer value) {
+        glUniform1(location, value);
+    }
+
+    public static void glUniform2fv(int location, FloatBuffer value) {
+        glUniform2(location, value);
+    }
+
+    public static void glUniform3fv(int location, FloatBuffer value) {
+        glUniform3(location, value);
+    }
+
+    public static void glUniform4fv(int location, FloatBuffer value) {
+        glUniform4(location, value);
+    }
+
+    public static void glUniform1iv(int location, IntBuffer value) {
+        glUniform1(location, value);
+    }
+
+    public static void glUniform2iv(int location, IntBuffer value) {
+        glUniform2(location, value);
+    }
+
+    public static void glUniform3iv(int location, IntBuffer value) {
+        glUniform3(location, value);
+    }
+
+    public static void glUniform4iv(int location, IntBuffer value) {
+        glUniform4(location, value);
+    }
+
+    public static void glUniformMatrix2fv(int location, boolean transpose, FloatBuffer value) {
+        glUniformMatrix2(location, transpose, value);
+    }
+
+    public static void glUniformMatrix3fv(int location, boolean transpose, FloatBuffer value) {
+        glUniformMatrix3(location, transpose, value);
+    }
+
+    public static void glUniformMatrix4fv(int location, boolean transpose, FloatBuffer value) {
+        glUniformMatrix4(location, transpose, value);
+    }
+
+    public static void glUniform1fv(int location, float[] value) {
+        glUniform1fv(location, GLViews.of(value));
+    }
+
+    public static void glUniform2fv(int location, float[] value) {
+        glUniform2fv(location, GLViews.of(value));
+    }
+
+    public static void glUniform3fv(int location, float[] value) {
+        glUniform3fv(location, GLViews.of(value));
+    }
+
+    public static void glUniform4fv(int location, float[] value) {
+        glUniform4fv(location, GLViews.of(value));
+    }
+
+    public static void glUniform1iv(int location, int[] value) {
+        glUniform1iv(location, GLViews.of(value));
+    }
+
+    public static void glUniform2iv(int location, int[] value) {
+        glUniform2iv(location, GLViews.of(value));
+    }
+
+    public static void glUniform3iv(int location, int[] value) {
+        glUniform3iv(location, GLViews.of(value));
+    }
+
+    public static void glUniform4iv(int location, int[] value) {
+        glUniform4iv(location, GLViews.of(value));
+    }
+
+    public static void glUniformMatrix2fv(int location, boolean transpose, float[] value) {
+        glUniformMatrix2fv(location, transpose, GLViews.of(value));
+    }
+
+    public static void glUniformMatrix3fv(int location, boolean transpose, float[] value) {
+        glUniformMatrix3fv(location, transpose, GLViews.of(value));
+    }
+
+    public static void glUniformMatrix4fv(int location, boolean transpose, float[] value) {
+        glUniformMatrix4fv(location, transpose, GLViews.of(value));
+    }
+
+    public static void glDrawBuffers(IntBuffer bufs) {
+        int[] buffers = new int[bufs.remaining()];
+        bufs.duplicate().get(buffers);
+        device().es().drawBuffers(buffers);
+    }
+
+    public static void glDrawBuffers(int buf) {
+        device().es().drawBuffers(new int[] {buf});
+    }
+
+    public static void glGetProgramiv(int program, int pname, IntBuffer params) {
+        params.put(params.position(), glGetProgrami(program, pname));
+    }
+
+    public static void glGetShaderiv(int shader, int pname, IntBuffer params) {
+        params.put(params.position(), glGetShaderi(shader, pname));
+    }
+
+    public static String glGetProgramInfoLog(int program) {
+        return glGetProgramInfoLog(program, Integer.MAX_VALUE);
+    }
+
+    public static void glGetProgramInfoLog(int program, IntBuffer length, ByteBuffer infoLog) {
+        writeText(glGetProgramInfoLog(program), length, infoLog);
+    }
+
+    public static String glGetShaderInfoLog(int shader) {
+        return glGetShaderInfoLog(shader, Integer.MAX_VALUE);
+    }
+
+    public static void glGetShaderInfoLog(int shader, IntBuffer length, ByteBuffer infoLog) {
+        writeText(glGetShaderInfoLog(shader), length, infoLog);
+    }
+
+    /** copies text the way gl does: as much as fits with a nul, and the length without it */
+    static void writeText(String text, IntBuffer length, ByteBuffer into) {
+        byte[] bytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        int count = Math.max(0, Math.min(bytes.length, into.remaining() - 1));
+        ByteBuffer view = into.duplicate();
+        view.put(bytes, 0, count);
+        if (into.hasRemaining()) {
+            view.put((byte) 0);
+        }
+        if (length != null) {
+            length.put(length.position(), count);
+        }
+    }
+
+    public static void glShaderSource(int shader, PointerBuffer strings, IntBuffer length) {
+        StringBuilder source = new StringBuilder();
+        for (int i = 0; i < strings.remaining(); i++) {
+            long address = strings.get(strings.position() + i);
+            int size = length == null ? -1 : length.get(length.position() + i);
+            source.append(size < 0 ? text(Addresses.bytesToEnd(address))
+                    : text(Addresses.bytes(address, size)));
+        }
+        glShaderSource(shader, source);
+    }
+
+    public static void glShaderSource(int shader, PointerBuffer strings, int[] length) {
+        glShaderSource(shader, strings, GLViews.of(length));
+    }
+
+    public static void glVertexAttribPointer(int index, int size, int type, boolean normalized,
+                                             int stride, ByteBuffer pointer) {
+        attribute(index).pointAt(pointer, size, componentType(type), normalized, stride);
+    }
+
+    public static void glVertexAttribPointer(int index, int size, int type, boolean normalized,
+                                             int stride, ShortBuffer pointer) {
+        attribute(index).pointAt(pointer, size, componentType(type), normalized, stride);
+    }
+
+    public static void glVertexAttribPointer(int index, int size, int type, boolean normalized,
+                                             int stride, IntBuffer pointer) {
+        attribute(index).pointAt(pointer, size, componentType(type), normalized, stride);
+    }
+
+    public static void glVertexAttribPointer(int index, int size, int type, boolean normalized,
+                                             int stride, FloatBuffer pointer) {
+        attribute(index).pointAt(pointer, size, componentType(type), normalized, stride);
+    }
+
+    public static void glGetShaderiv(int shader, int pname, int[] params) {
+        glGetShaderiv(shader, pname, GLViews.of(params));
+    }
+
+    public static void glGetProgramiv(int program, int pname, int[] params) {
+        glGetProgramiv(program, pname, GLViews.of(params));
+    }
+
+    public static void glGetShaderInfoLog(int shader, int[] length, ByteBuffer infoLog) {
+        glGetShaderInfoLog(shader, GLViews.of(length), infoLog);
+    }
+
+    public static void glGetProgramInfoLog(int program, int[] length, ByteBuffer infoLog) {
+        glGetProgramInfoLog(program, GLViews.of(length), infoLog);
+    }
+
+    public static void glDrawBuffers(int[] bufs) {
+        glDrawBuffers(GLViews.of(bufs));
     }
 }

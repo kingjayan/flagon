@@ -414,6 +414,24 @@ final class RecordingGraphicsDevice implements GraphicsDevice {
     }
 
     @Override
+    public void uniformUnsignedInts(int location, int components, int[] values, int count) {
+        lastUniformInts = new int[components * count];
+        System.arraycopy(values, 0, lastUniformInts, 0, lastUniformInts.length);
+        remember(location, lastUniformInts);
+        calls.add("uniformUnsignedInts " + location + " " + components + " " + count);
+    }
+
+    @Override
+    public void uniformMatrices(int location, int columns, int rows, boolean transpose,
+                                float[] values, int count) {
+        lastUniformFloats = new float[columns * rows * count];
+        System.arraycopy(values, 0, lastUniformFloats, 0, lastUniformFloats.length);
+        remember(location, lastUniformFloats);
+        calls.add("uniformMatrices " + location + " " + columns + "x" + rows + " " + transpose
+                + " " + count);
+    }
+
+    @Override
     public void uniformInts(int location, int components, int[] values, int count) {
         lastUniformInts = new int[components * count];
         System.arraycopy(values, 0, lastUniformInts, 0, lastUniformInts.length);
