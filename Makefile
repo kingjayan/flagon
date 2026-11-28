@@ -221,7 +221,7 @@ release: ## create and push a release tag (VERSION=1.2.3)
 publish: ## publish Gradle artifacts to the package registry
 	$(GRADLE) publish
 
-standalone: ## build examples/standalone, a project of its own, against the modules installed in Maven local
+standalone: ## build examples/standalone, a project of its own, against the artifacts installed in Maven local
 	$(GRADLE) publishToMavenLocal
 	$(GRADLE) -p examples/standalone bundle
 	test -s examples/standalone/build/flagon/wasm/standalone.wasm

@@ -1,12 +1,12 @@
 plugins {
-    id("flagon.published")
+    id("flagon.java")
 }
 
 dependencies {
     api(project(":platform:api"))
     api(libs.teavm.jso.apis)
     api(libs.teavm.platform)
-    compileOnly("dev.flagon:teavm-core-patched:${project.version}")
+    compileOnly("dev.flagon:teavm:${project.version}")
 }
 
 // ApiReferenceTest reads the site's api reference and the sources it covers
@@ -19,8 +19,4 @@ tasks.test {
     ).forEach {
         inputs.dir(root.dir("modules/$it/src/main/java")).withPathSensitivity(PathSensitivity.RELATIVE)
     }
-}
-
-publishing.publications.named<MavenPublication>("maven") {
-    artifactId = "platform-browser"
 }

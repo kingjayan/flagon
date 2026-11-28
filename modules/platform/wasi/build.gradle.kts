@@ -1,12 +1,8 @@
 plugins {
-    id("flagon.published")
+    id("flagon.java")
 }
 
 dependencies {
     api(project(":platform:api"))
-    compileOnly("dev.flagon:teavm-core-patched:${project.version}")
-}
-
-publishing.publications.named<MavenPublication>("maven") {
-    artifactId = "platform-wasi"
+    compileOnly("dev.flagon:teavm:${project.version}")
 }
