@@ -41,4 +41,7 @@ interface BundleExtension {
 
     /** release wasm-opt on the coroutine build; the app crashes the page once optimized */
     val shrinkCoroutineWasm: Property<Boolean>
+
+    /** also writes each build as one html file; -Pflagon.html when unset */
+    val html: Property<Boolean>
 }

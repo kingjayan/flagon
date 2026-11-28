@@ -117,7 +117,7 @@ final class Opfs {
     }
 
     static boolean isAvailable() {
-        return hasNavigator() && hasStorage() && offersDirectory();
+        return hasNavigator() && hasStorage() && offersDirectory() && !hasOpaqueOrigin();
     }
 
     /** private windows offer the api but refuse the directory */
@@ -335,6 +335,10 @@ final class Opfs {
 
     @JSBody(script = "return typeof navigator.storage.getDirectory === 'function';")
     private static native boolean offersDirectory();
+
+    /** a file: page or a sandboxed frame, where the browser refuses storage */
+    @JSBody(script = "return self.origin === 'null';")
+    private static native boolean hasOpaqueOrigin();
 
     @JSBody(params = "error", script = "return typeof error.message === 'string';")
     private static native boolean hasMessage(JSObject error);

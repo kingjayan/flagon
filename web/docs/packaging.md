@@ -172,6 +172,7 @@ public final class BrowserCatalog {
 | `vorbisQuality` | unset | Re-encodes Ogg Vorbis at this quality. Unset keeps the files. |
 | `apartFrom` | 0 | Resources this size in bytes or larger load beside the pack. 0 keeps all of them in it. |
 | `apart` | empty | Globs of resources that load beside the pack at any size. The app bundle reads `vendor/apart.txt`. |
+| `html` | `-Pflagon.html` | Also writes each build as one HTML file. |
 | `preserve` | `-Pflagon.preserve` | Globs of classes that only a classpath scan names. The app bundle reads `vendor/preserve.txt`. |
 | `wasmOpt` | `-Pflagon.wasmOpt`, then the `PATH` | The binaryen `wasm-opt` that release builds run. In this repository, the one in `web/node_modules`. |
 | `shrinkCoroutineWasm` | true | Runs `wasm-opt` on the coroutine WebAssembly in release builds. |
@@ -183,6 +184,7 @@ public final class BrowserCatalog {
 | --- | --- |
 | `-Pflagon.release` | Release build: optimized, obfuscated, shrunk with `wasm-opt`. |
 | `-Pflagon.debug` | WebAssembly keeps its names and gets a source map and the Java sources. Skips `wasm-opt`. |
+| `-Pflagon.html` | Also writes each build as one HTML file. |
 | `-Pflagon.preserve=globs` | Classes that only a classpath scan names. Defaults to `vendor/preserve.txt` in the app bundle. |
 | `-Pflagon.app.reflect=globs` | Narrows the constructors `make app` keeps. |
 | `-Pflagon.wasmOpt=path` | The `wasm-opt` that release builds run. Defaults to the one on `PATH`. |
@@ -252,6 +254,7 @@ Each bundle writes these files to `build/flagon/`. `make bundles` copies them to
 | `js/<name>.js` | JavaScript, for browsers without WebAssembly GC. |
 | `<name>.pack` | The resource pack: every non-class file, gzipped. |
 | `<name>.files/` | Resources of `apartFrom` size or larger, or named in `vendor/apart.txt`, by SHA-256. |
+| `html/<name>.<backend>.html` | One file with the loader, the code and the resources, with `html` set. The backend is `js`, `wasm` or `jspi`. Opens without a server. `?program=<id>` picks the program. No workers or TCP. |
 | `<name>.catalog.json` | The program list, when `catalogClass` is set. |
 
 Serve all of them. The page picks the backend at load time.
