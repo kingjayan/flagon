@@ -42,6 +42,7 @@ export default defineConfig({
         '**/docs.spec.ts',
         '**/files.spec.ts',
         '**/graphics.spec.ts',
+        '**/html.spec.ts',
         '**/http.spec.ts',
         '**/image.spec.ts',
         '**/jdkgaps.spec.ts',

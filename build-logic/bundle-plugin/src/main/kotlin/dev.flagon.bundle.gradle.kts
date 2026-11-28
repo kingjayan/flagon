@@ -6,6 +6,7 @@ import dev.flagon.build.WASI_ADAPTER_URL
 import dev.flagon.build.RunMain
 import dev.flagon.build.UntrackedArguments
 import dev.flagon.build.WASM_FEATURES
+import dev.flagon.build.WriteHtml
 import dev.flagon.build.wasmOpt
 import dev.flagon.build.wasmTools
 import org.teavm.gradle.api.JSModuleType
@@ -47,6 +48,8 @@ bundle.apartFrom.convention(0)
 bundle.apart.convention("")
 bundle.preserve.convention(providers.gradleProperty("flagon.preserve").orElse(""))
 bundle.wasmOpt.convention(layout.file(providers.gradleProperty("flagon.wasmOpt").map(::File)))
+
+bundle.html.convention(providers.gradleProperty("flagon.html").isPresent)
 
 val bundlesDir = layout.buildDirectory.dir("flagon")
 val releaseBuild = providers.gradleProperty("flagon.release").isPresent
@@ -257,17 +260,40 @@ fun optimizing(variant: String, compile: TaskProvider<GenerateWasmGCTask>): Prov
     return shrinks(variant).flatMap { if (it) optimize else compile }
 }
 
+val optimizedWasm = optimizing("wasm", generateWasmGC)
+val optimizedJspi = optimizing("jspi", generateWasmJspi)
+val generateJavaScript = tasks.named("generateJavaScript")
+
+fun html(backend: String, compile: Any): Provider<List<TaskProvider<WriteHtml>>> {
+    val write = tasks.register<WriteHtml>("write${backend.replaceFirstChar { it.uppercase() }}Html") {
+        description = "write the $backend build as one html file"
+        dependsOn(compile, writeResourcePack)
+        val extension = if (backend == "js") "js" else "wasm"
+        bundleName.set(bundle.bundleName)
+        this.backend.set(backend)
+        code.set(bundlesDir.zip(bundle.bundleName) { dir, name -> dir.file("$backend/$name.$extension") })
+        pack.set(bundlesDir.zip(bundle.bundleName) { dir, name -> dir.file("$name.pack") })
+        apart.set(bundlesDir.zip(bundle.bundleName) { dir, name -> dir.dir("$name.files") })
+        teavm.from(teavmPatched)
+        output.set(bundlesDir.zip(bundle.bundleName) { dir, name -> dir.file("html/$name.$backend.html") })
+    }
+    return bundle.html.map { if (it) listOf(write) else listOf() }
+}
+
 val built = listOf(
     writeCatalog,
     writeResourcePack,
-    optimizing("wasm", generateWasmGC),
-    optimizing("jspi", generateWasmJspi),
+    optimizedWasm,
+    optimizedJspi,
+    html("wasm", optimizedWasm),
+    html("jspi", optimizedJspi),
 )
+val javaScriptHtml = html("js", generateJavaScript)
 
 tasks.register("bundle") {
     group = "flagon"
     description = "compile this module to webassembly gc and to javascript"
-    dependsOn(built, "generateJavaScript", writeTypes)
+    dependsOn(built, generateJavaScript, javaScriptHtml, writeTypes)
 }
 
 tasks.register("bundleFast") {
