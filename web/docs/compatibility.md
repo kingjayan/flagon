@@ -227,10 +227,12 @@ A [WASI component](packaging.md#wasi) runs headless in a WASI preview 2 host. wa
 
 | Module | Supplies |
 | --- | --- |
-| `lwjgl/lwjgl2` | `Display`, `GL11` to `GL20` and `GL11C` to `GL20C`, the common ARB and EXT extensions, `Keyboard`, `Mouse`, OpenAL, `BufferUtils`, `GLU`, `util.vector` and `WaveData`. |
+| `lwjgl/lwjgl2` | `Display`, `GL11` to `GL21` and `GL11C` to `GL21C`, the common ARB and EXT extensions, `Keyboard`, `Mouse`, OpenAL, `BufferUtils`, `GLU`, `util.vector` and `WaveData`. |
 | `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack` and `PointerBuffer`. |
 
-An LWJGL 3 program needs both modules. A class that LWJGL 2 and LWJGL 3 both name is in `lwjgl/lwjgl2` and has both forms. For example, `ALC10` takes an `ALCdevice` or a `long` handle.
+`lwjgl/lwjgl3` brings `lwjgl/lwjgl2`. A class that LWJGL 2 and LWJGL 3 both name is in `lwjgl/lwjgl2` and has both forms. For example, `ALC10` takes an `ALCdevice` or a `long` handle, and `GL20` has `glUniformMatrix4` and `glUniformMatrix4fv`.
+
+The GL classes inherit in one line, `GL11C`, `GL11`, `GL12C`, `GL12` and on to `GL33`, so each class reaches the calls of the versions before it, as in LWJGL 3. `GL33.glClear` works.
 
 ### Display
 
@@ -246,7 +248,7 @@ Desktop GL 1.1 to 3.3, drawn with WebGL 2.
 | --- | --- | --- |
 | Immediate mode | Yes | Each `glBegin`/`glEnd` block goes after the last one in a stream buffer, so a draw never waits on the one before. |
 | `GL_QUADS` | Unindexed only | Drawn as triangle pairs. Indexed quads throw: the caller's index buffer is not rewritten. |
-| Client arrays | Yes | Copied into buffers before the draw. Arrays interleaved in one buffer share one upload. |
+| Client arrays | Yes | Copied into buffers before the draw. Arrays interleaved in one buffer share one upload. Indices in client memory go through a buffer too. |
 | Display lists | Yes | `glGenLists`, `glNewList`, `glCallList`, `glDeleteLists`. A list's blocks share one buffer per vertex layout. |
 | Lighting | Yes | 8 lights in eye space. One-sided: back faces use the front material. `glColorMaterial` tracks any one material. |
 | Matrix stacks | Yes | `GL_MODELVIEW`, `GL_PROJECTION`, and a `GL_TEXTURE` stack per unit. |
@@ -258,7 +260,10 @@ Desktop GL 1.1 to 3.3, drawn with WebGL 2.
 | Polygon modes | `GL_FILL` only | No wireframe or point mode. |
 | Textures | Yes | Byte formats convert to RGBA. No 16-bit integer channels. |
 | Mipmaps | Yes | Through `glGenerateMipmap`. All minification filters. |
-| Framebuffers | One color attachment | `GL_COLOR_ATTACHMENT1` and up throw. |
+| Framebuffers | Yes | Several colour attachments with `glDrawBuffers`, `glReadBuffer`, `glBlitFramebuffer` and `glClearBuffer`. `gl_FragData` becomes an output array. |
+| Uniform blocks, samplers | Yes | |
+| Queries, fences | Yes | `glGetQueryObjectui(GL_QUERY_RESULT)` and `glClientWaitSync` let the page run until WebGL answers, between frames. |
+| Buffer mapping | A copy | `glMapBuffer` and `glMapBufferRange` return a copy. Writes go back at `glFlushMappedBufferRange` or `glUnmapBuffer`. |
 | GLSL 1.10 to 3.30 | Translated | See below. |
 | GLSL above 3.30 | No | Throws `UnsupportedOperationException`. |
 

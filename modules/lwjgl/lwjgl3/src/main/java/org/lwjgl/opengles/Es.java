@@ -1,12 +1,14 @@
 package org.lwjgl.opengles;
 
 import dev.flagon.lwjgl.internal.Buffers;
+import dev.flagon.lwjgl.internal.EsWaits;
 import dev.flagon.lwjgl.internal.GLState;
+import dev.flagon.lwjgl.internal.MappedBuffers;
+import dev.flagon.lwjgl.internal.PixelSizes;
 import dev.flagon.platform.graphics.EsContext;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
@@ -29,25 +31,14 @@ final class Es {
     private static final int ARRAY_BUFFER_BINDING = 0x8894;
     private static final int ELEMENT_ARRAY_BUFFER_BINDING = 0x8895;
     private static final int STREAM_DRAW = 0x88E0;
-    private static final int MAP_READ_BIT = 0x0001;
-    private static final int MAP_WRITE_BIT = 0x0002;
-    private static final int MAP_FLUSH_EXPLICIT_BIT = 0x0010;
-    private static final int TIMEOUT_EXPIRED = 0x911B;
-    private static final int QUERY_RESULT = 0x8866;
-    private static final int QUERY_RESULT_AVAILABLE = 0x8867;
-    private static final long QUERY_PATIENCE_MS = 5_000;
 
     /** an attribute that reads client memory, uploaded again before each draw */
     private record ClientArray(Buffer data, int size, int type, boolean normalized, int stride,
                                boolean integer) {
     }
 
-    private record Mapping(ByteBuffer data, long offset, int access) {
-    }
-
     private static final Map<Integer, ClientArray> CLIENT_ARRAYS = new HashMap<>();
     private static final Map<Integer, Integer> CLIENT_BUFFERS = new HashMap<>();
-    private static final Map<Integer, Mapping> MAPPINGS = new HashMap<>();
     private static int clientIndices;
     private static int pendingError;
 
@@ -74,26 +65,6 @@ final class Es {
     /** whether a long pixel argument is an offset into a bound buffer, not an address */
     static boolean bound(int binding) {
         return context().getParameter(binding)[0] != 0;
-    }
-
-    /** the bytes width x height x depth pixels take, tightly packed */
-    static int pixelBytes(int format, int type, int width, int height, int depth) {
-        int pixel = switch (type) {
-            case 0x8363, 0x8033, 0x8034 -> 2;
-            case 0x8368, 0x8C3B, 0x8C3E, 0x84FA -> 4;
-            case 0x8DAD -> 8;
-            default -> typeSize(type) * components(format);
-        };
-        return pixel * width * height * depth;
-    }
-
-    private static int components(int format) {
-        return switch (format) {
-            case 0x8227, 0x8228, 0x190A, 0x84F9 -> 2;
-            case 0x1907, 0x8D98 -> 3;
-            case 0x1908, 0x8D99 -> 4;
-            default -> 1;
-        };
     }
 
     static byte[] bytes(Buffer data) {
@@ -127,29 +98,6 @@ final class Es {
         int[] read = new int[values.remaining()];
         values.duplicate().get(read);
         return read;
-    }
-
-    /** writes native-order bytes over the buffer's remaining elements, leaving its position */
-    static void write(Buffer target, byte[] bytes) {
-        ByteBuffer source = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
-        int at = target.position();
-        if (target instanceof ByteBuffer into) {
-            into.duplicate().put(source);
-        } else if (target instanceof ShortBuffer into) {
-            ShortBuffer view = into.duplicate();
-            view.position(at);
-            view.put(source.asShortBuffer());
-        } else if (target instanceof IntBuffer into) {
-            IntBuffer view = into.duplicate();
-            view.position(at);
-            view.put(source.asIntBuffer());
-        } else if (target instanceof FloatBuffer into) {
-            FloatBuffer view = into.duplicate();
-            view.position(at);
-            view.put(source.asFloatBuffer());
-        } else {
-            throw new IllegalArgumentException("unsupported buffer " + target.getClass());
-        }
     }
 
     static void put(IntBuffer into, int[] values) {
@@ -294,7 +242,7 @@ final class Es {
             clientIndices = context.createBuffer();
         }
         byte[] bytes = bytes(indices);
-        int count = bytes.length / typeSize(type);
+        int count = bytes.length / PixelSizes.component(type);
         context.bindBuffer(ELEMENT_ARRAY_BUFFER, clientIndices);
         context.bufferData(ELEMENT_ARRAY_BUFFER, bytes, STREAM_DRAW);
         if (instances >= 0) {
@@ -307,102 +255,33 @@ final class Es {
         context.bindBuffer(ELEMENT_ARRAY_BUFFER, bound);
     }
 
-    static int typeSize(int type) {
-        return switch (type) {
-            case 0x1400, 0x1401 -> 1;
-            case 0x1402, 0x1403, 0x140B, 0x8D61 -> 2;
-            default -> 4;
-        };
-    }
-
-    // mapped buffers
+    // mapped buffers and waits
 
     static ByteBuffer map(int target, long offset, long length, int access) {
-        ByteBuffer data = ByteBuffer.allocateDirect((int) length).order(ByteOrder.nativeOrder());
-        if ((access & MAP_READ_BIT) != 0) {
-            byte[] read = new byte[(int) length];
-            context().getBufferSubData(target, offset, read);
-            data.put(read).clear();
-        }
-        MAPPINGS.put(target, new Mapping(data, offset, access));
-        return data;
+        return MappedBuffers.map(context(), target, offset, length, access);
     }
 
     static ByteBuffer mapped(int target) {
-        Mapping mapping = MAPPINGS.get(target);
-        return mapping == null ? null : mapping.data();
+        return MappedBuffers.mapped(target);
     }
 
     static void flushMapped(int target, long offset, long length) {
-        Mapping mapping = MAPPINGS.get(target);
-        if (mapping != null) {
-            upload(target, mapping, (int) offset, (int) length);
-        }
+        MappedBuffers.flush(context(), target, offset, length);
     }
 
     static boolean unmap(int target) {
-        Mapping mapping = MAPPINGS.remove(target);
-        if (mapping == null) {
-            return false;
-        }
-        if ((mapping.access() & MAP_WRITE_BIT) != 0
-                && (mapping.access() & MAP_FLUSH_EXPLICIT_BIT) == 0) {
-            upload(target, mapping, 0, mapping.data().capacity());
-        }
-        return true;
+        return MappedBuffers.unmap(context(), target);
     }
 
-    private static void upload(int target, Mapping mapping, int from, int length) {
-        byte[] bytes = new byte[length];
-        mapping.data().duplicate().clear().position(from).get(bytes);
-        context().bufferSubData(target, mapping.offset() + from, bytes);
-    }
-
-    /** a mapped buffer's state, or -1 when the target is not mapped */
     static long mappedParameter(int target, int name) {
-        Mapping mapping = MAPPINGS.get(target);
-        return switch (name) {
-            case 0x88BC -> mapping == null ? 0 : 1;
-            case 0x911F -> mapping == null ? 0 : mapping.access();
-            case 0x9120 -> mapping == null ? 0 : mapping.data().capacity();
-            case 0x9121 -> mapping == null ? 0 : mapping.offset();
-            default -> -1;
-        };
+        return MappedBuffers.parameter(target, name);
     }
-
-    // waiting
 
     static int clientWaitSync(int sync, int flags, long timeout) {
-        EsContext context = context();
-        long deadline = System.nanoTime() + Math.max(0, timeout);
-        while (true) {
-            int status = context.clientWaitSync(sync, flags, 0);
-            if (status != TIMEOUT_EXPIRED || System.nanoTime() >= deadline) {
-                return status;
-            }
-            context.flush();
-            pause();
-        }
+        return EsWaits.clientWaitSync(context(), sync, flags, timeout);
     }
 
     static long queryResult(int query, int name) {
-        EsContext context = context();
-        if (name == QUERY_RESULT) {
-            long deadline = System.currentTimeMillis() + QUERY_PATIENCE_MS;
-            while (context.getQueryParameter(query, QUERY_RESULT_AVAILABLE) == 0
-                    && System.currentTimeMillis() < deadline) {
-                pause();
-            }
-        }
-        return context.getQueryParameter(query, name);
-    }
-
-    /** gives the page its turn, which is when webgl answers queries and fences */
-    private static void pause() {
-        try {
-            Thread.sleep(1);
-        } catch (InterruptedException stopped) {
-            Thread.currentThread().interrupt();
-        }
+        return EsWaits.queryResult(context(), query, name);
     }
 }

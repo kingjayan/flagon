@@ -159,8 +159,15 @@ public interface GraphicsDevice {
     /** sets {@code count} vectors of {@code components} ints each, read from {@code values}. */
     void uniformInts(int location, int components, int[] values, int count);
 
+    /** sets {@code count} vectors of {@code components} unsigned ints each. */
+    void uniformUnsignedInts(int location, int components, int[] values, int count);
+
     /** sets {@code count} square matrices of {@code size}x{@code size} floats, column-major. */
     void uniformMatrices(int location, int size, boolean transpose, float[] values, int count);
+
+    /** sets {@code count} matrices of {@code columns} columns of {@code rows} floats. */
+    void uniformMatrices(int location, int columns, int rows, boolean transpose, float[] values,
+                         int count);
 
     int attributeLocation(int program, String name);
 

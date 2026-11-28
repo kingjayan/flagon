@@ -6,10 +6,61 @@ import dev.flagon.lwjgl.internal.Ops;
 /**
  * the core-profile half of gl 1.3: multitexture without the client-side units
  */
-public class GL13C {
+public class GL13C extends GL12 {
 
     protected GL13C() {
     }
+
+    public static final int GL_COMPRESSED_RGB = 0x84ED;
+    public static final int GL_COMPRESSED_RGBA = 0x84EE;
+    public static final int GL_TEXTURE_COMPRESSION_HINT = 0x84EF;
+    public static final int GL_TEXTURE_COMPRESSED_IMAGE_SIZE = 0x86A0;
+    public static final int GL_TEXTURE_COMPRESSED = 0x86A1;
+    public static final int GL_NUM_COMPRESSED_TEXTURE_FORMATS = 0x86A2;
+    public static final int GL_COMPRESSED_TEXTURE_FORMATS = 0x86A3;
+    public static final int GL_TEXTURE_CUBE_MAP = 0x8513;
+    public static final int GL_TEXTURE_BINDING_CUBE_MAP = 0x8514;
+    public static final int GL_TEXTURE_CUBE_MAP_POSITIVE_X = 0x8515;
+    public static final int GL_TEXTURE_CUBE_MAP_NEGATIVE_X = 0x8516;
+    public static final int GL_TEXTURE_CUBE_MAP_POSITIVE_Y = 0x8517;
+    public static final int GL_TEXTURE_CUBE_MAP_NEGATIVE_Y = 0x8518;
+    public static final int GL_TEXTURE_CUBE_MAP_POSITIVE_Z = 0x8519;
+    public static final int GL_TEXTURE_CUBE_MAP_NEGATIVE_Z = 0x851A;
+    public static final int GL_PROXY_TEXTURE_CUBE_MAP = 0x851B;
+    public static final int GL_MAX_CUBE_MAP_TEXTURE_SIZE = 0x851C;
+    public static final int GL_MULTISAMPLE = 0x809D;
+    public static final int GL_SAMPLE_ALPHA_TO_COVERAGE = 0x809E;
+    public static final int GL_SAMPLE_ALPHA_TO_ONE = 0x809F;
+    public static final int GL_SAMPLE_COVERAGE = 0x80A0;
+    public static final int GL_SAMPLE_BUFFERS = 0x80A8;
+    public static final int GL_SAMPLES = 0x80A9;
+    public static final int GL_SAMPLE_COVERAGE_VALUE = 0x80AA;
+    public static final int GL_SAMPLE_COVERAGE_INVERT = 0x80AB;
+    public static final int GL_TEXTURE8 = 0x84C8;
+    public static final int GL_TEXTURE9 = 0x84C9;
+    public static final int GL_TEXTURE10 = 0x84CA;
+    public static final int GL_TEXTURE11 = 0x84CB;
+    public static final int GL_TEXTURE12 = 0x84CC;
+    public static final int GL_TEXTURE13 = 0x84CD;
+    public static final int GL_TEXTURE14 = 0x84CE;
+    public static final int GL_TEXTURE15 = 0x84CF;
+    public static final int GL_TEXTURE16 = 0x84D0;
+    public static final int GL_TEXTURE17 = 0x84D1;
+    public static final int GL_TEXTURE18 = 0x84D2;
+    public static final int GL_TEXTURE19 = 0x84D3;
+    public static final int GL_TEXTURE20 = 0x84D4;
+    public static final int GL_TEXTURE21 = 0x84D5;
+    public static final int GL_TEXTURE22 = 0x84D6;
+    public static final int GL_TEXTURE23 = 0x84D7;
+    public static final int GL_TEXTURE24 = 0x84D8;
+    public static final int GL_TEXTURE25 = 0x84D9;
+    public static final int GL_TEXTURE26 = 0x84DA;
+    public static final int GL_TEXTURE27 = 0x84DB;
+    public static final int GL_TEXTURE28 = 0x84DC;
+    public static final int GL_TEXTURE29 = 0x84DD;
+    public static final int GL_TEXTURE30 = 0x84DE;
+    public static final int GL_TEXTURE31 = 0x84DF;
+    public static final int GL_CLAMP_TO_BORDER = 0x812D;
 
     public static final int GL_TEXTURE0 = 0x84C0;
     public static final int GL_TEXTURE1 = 0x84C1;

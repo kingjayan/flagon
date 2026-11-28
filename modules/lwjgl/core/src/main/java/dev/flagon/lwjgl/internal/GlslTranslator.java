@@ -11,6 +11,9 @@ public final class GlslTranslator {
     private static final int HIGHEST_CORE = 330;
 
     private static final String FRAGMENT_OUT = "flagon_FragColor";
+    private static final String FRAGMENT_DATA = "flagon_FragData";
+    /** the draw buffers webgl2 always has */
+    private static final int DRAW_BUFFERS = 4;
 
     private static final String[][] SAMPLER_CALLS = {
             {"texture2DProjLod", "textureProjLod"},
@@ -76,7 +79,8 @@ public final class GlslTranslator {
         String assembled = "#version 300 es\n" + body.substring(0, after) + injected
                 + body.substring(after);
 
-        return fragment ? replaceWord(assembled, "gl_FragColor", FRAGMENT_OUT) : assembled;
+        return fragment ? replaceWord(replaceWord(assembled, "gl_FragColor", FRAGMENT_OUT),
+                "gl_FragData", FRAGMENT_DATA) : assembled;
     }
 
     private static int afterExtensions(String body, String bare) {
@@ -100,9 +104,8 @@ public final class GlslTranslator {
 
     private static String fragmentOutput(String code) {
         if (indexOfWord(code, "gl_FragData", 0) >= 0) {
-            throw new UnsupportedOperationException(
-                    "shader writes gl_FragData, which es 3.00 dropped and webgl2 draws to one "
-                            + "colour buffer here. declare an out variable instead");
+            return "layout(location = 0) out vec4 " + FRAGMENT_DATA + "[" + DRAW_BUFFERS
+                    + "];\n";
         }
         if (indexOfWord(code, "gl_FragColor", 0) < 0) {
             return "";

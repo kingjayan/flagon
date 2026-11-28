@@ -1,6 +1,7 @@
 package org.lwjgl.opengles;
 
 import dev.flagon.lwjgl.internal.Buffers;
+import dev.flagon.lwjgl.internal.PixelSizes;
 import dev.flagon.platform.graphics.EsContext;
 
 import java.nio.Buffer;
@@ -588,7 +589,8 @@ public class GLES20 {
             Es.drawing().drawElements(mode, count, type, indices);
         } else {
             Es.drawElements(mode, type,
-                    MemoryUtil.memByteBuffer(indices, count * Es.typeSize(type)), -1, -1, -1);
+                    MemoryUtil.memByteBuffer(indices, count * PixelSizes.component(type)),
+                    -1, -1, -1);
         }
     }
 
@@ -959,7 +961,7 @@ public class GLES20 {
             es().readPixels(x, y, width, height, format, type, pixels);
         } else {
             readPixels(x, y, width, height, format, type, MemoryUtil.memByteBuffer(pixels,
-                    Es.pixelBytes(format, type, width, height, 1)));
+                    PixelSizes.bytes(format, type, width, height, 1)));
         }
     }
 
@@ -982,7 +984,7 @@ public class GLES20 {
                                    Buffer pixels) {
         byte[] read = new byte[pixels.remaining() * Buffers.elementSize(pixels)];
         es().readPixels(x, y, width, height, format, type, read);
-        Es.write(pixels, read);
+        Buffers.write(pixels, read);
     }
 
     public static void glReleaseShaderCompiler() {
@@ -1061,7 +1063,7 @@ public class GLES20 {
         } else {
             es().texImage2D(target, level, internalformat, width, height, border, format, type,
                     pixels == 0 ? null : Es.bytes(MemoryUtil.memByteBuffer(pixels,
-                            Es.pixelBytes(format, type, width, height, 1))));
+                            PixelSizes.bytes(format, type, width, height, 1))));
         }
     }
 
@@ -1118,7 +1120,7 @@ public class GLES20 {
         } else {
             es().texSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
                     Es.bytes(MemoryUtil.memByteBuffer(pixels,
-                            Es.pixelBytes(format, type, width, height, 1))));
+                            PixelSizes.bytes(format, type, width, height, 1))));
         }
     }
 

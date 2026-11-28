@@ -52,6 +52,37 @@ public final class Buffers {
         return bytes;
     }
 
+    /** writes native-order bytes over the remaining elements, leaving the position */
+    public static void write(Buffer target, byte[] bytes) {
+        ByteBuffer source = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
+        int at = target.position();
+        if (target instanceof ByteBuffer into) {
+            into.duplicate().put(source.limit(Math.min(bytes.length, into.remaining())));
+        } else if (target instanceof ShortBuffer into) {
+            put(into.duplicate().position(at), source.asShortBuffer());
+        } else if (target instanceof IntBuffer into) {
+            put(into.duplicate().position(at), source.asIntBuffer());
+        } else if (target instanceof FloatBuffer into) {
+            put(into.duplicate().position(at), source.asFloatBuffer());
+        } else if (target instanceof DoubleBuffer into) {
+            put(into.duplicate().position(at), source.asDoubleBuffer());
+        } else {
+            throw new IllegalArgumentException(
+                    "unsupported buffer type " + target.getClass().getName());
+        }
+    }
+
+    private static void put(Buffer into, Buffer from) {
+        from.limit(Math.min(from.remaining(), into.remaining()));
+        switch (into) {
+            case ShortBuffer shorts -> shorts.put((ShortBuffer) from);
+            case IntBuffer ints -> ints.put((IntBuffer) from);
+            case FloatBuffer floats -> floats.put((FloatBuffer) from);
+            case DoubleBuffer doubles -> doubles.put((DoubleBuffer) from);
+            default -> throw new IllegalArgumentException("unsupported buffer type");
+        }
+    }
+
     /** copies elements [from, to) as native-order bytes; answers byte count */
     public static int copy(Buffer source, int from, int to, byte[] into) {
         int count = to - from;
@@ -86,8 +117,34 @@ public final class Buffers {
             }
             return count * 4;
         }
+        if (source instanceof java.nio.LongBuffer longs) {
+            java.nio.LongBuffer view = longs.duplicate();
+            view.position(from);
+            for (int i = 0; i < count; i++) {
+                putLong(into, i * 8, view.get());
+            }
+            return count * 8;
+        }
+        if (source instanceof DoubleBuffer doubles) {
+            DoubleBuffer view = doubles.duplicate();
+            view.position(from);
+            for (int i = 0; i < count; i++) {
+                putLong(into, i * 8, Double.doubleToRawLongBits(view.get()));
+            }
+            return count * 8;
+        }
         throw new IllegalArgumentException(
                 "unsupported buffer type " + source.getClass().getName());
+    }
+
+    private static void putLong(byte[] into, int at, long value) {
+        if (LITTLE) {
+            putInt(into, at, (int) value);
+            putInt(into, at + 4, (int) (value >>> 32));
+        } else {
+            putInt(into, at, (int) (value >>> 32));
+            putInt(into, at + 4, (int) value);
+        }
     }
 
     private static void read(ByteBuffer source, int from, byte[] into, int count) {

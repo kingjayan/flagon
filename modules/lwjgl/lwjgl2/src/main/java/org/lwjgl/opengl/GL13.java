@@ -1,12 +1,26 @@
 package org.lwjgl.opengl;
 
+import java.nio.FloatBuffer;
+
 /**
  * gl 1.3 over webgl2: the core profile of {@link GL13C}, and the fixed-function half here
  */
-public final class GL13 extends GL13C {
+public class GL13 extends GL13C {
 
-    private GL13() {
+    protected GL13() {
     }
+
+    public static final int GL_COMPRESSED_ALPHA = 0x84E9;
+    public static final int GL_COMPRESSED_LUMINANCE = 0x84EA;
+    public static final int GL_COMPRESSED_LUMINANCE_ALPHA = 0x84EB;
+    public static final int GL_COMPRESSED_INTENSITY = 0x84EC;
+    public static final int GL_NORMAL_MAP = 0x8511;
+    public static final int GL_REFLECTION_MAP = 0x8512;
+    public static final int GL_MULTISAMPLE_BIT = 0x20000000;
+    public static final int GL_TRANSPOSE_MODELVIEW_MATRIX = 0x84E3;
+    public static final int GL_TRANSPOSE_PROJECTION_MATRIX = 0x84E4;
+    public static final int GL_TRANSPOSE_TEXTURE_MATRIX = 0x84E5;
+    public static final int GL_TRANSPOSE_COLOR_MATRIX = 0x84E6;
 
     public static final int GL_CLIENT_ACTIVE_TEXTURE = 0x84E1;
     public static final int GL_MAX_TEXTURE_UNITS = 0x84E2;
@@ -50,5 +64,31 @@ public final class GL13 extends GL13C {
     /** the third coordinate is dropped: the units here sample two-dimensional textures. */
     public static void glMultiTexCoord3f(int unit, float s, float t, float r) {
         GL11.texCoord(unitOf(unit, "glMultiTexCoord3f"), s, t);
+    }
+
+    public static void glMultiTexCoord1fv(int texture, FloatBuffer v) {
+        glMultiTexCoord1f(texture, v.get(v.position()));
+    }
+
+    public static void glMultiTexCoord2fv(int texture, FloatBuffer v) {
+        int at = v.position();
+        glMultiTexCoord2f(texture, v.get(at), v.get(at + 1));
+    }
+
+    public static void glMultiTexCoord3fv(int texture, FloatBuffer v) {
+        int at = v.position();
+        glMultiTexCoord3f(texture, v.get(at), v.get(at + 1), v.get(at + 2));
+    }
+
+    public static void glMultiTexCoord1fv(int texture, float[] v) {
+        glMultiTexCoord1fv(texture, GLViews.of(v));
+    }
+
+    public static void glMultiTexCoord2fv(int texture, float[] v) {
+        glMultiTexCoord2fv(texture, GLViews.of(v));
+    }
+
+    public static void glMultiTexCoord3fv(int texture, float[] v) {
+        glMultiTexCoord3fv(texture, GLViews.of(v));
     }
 }

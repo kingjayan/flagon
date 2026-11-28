@@ -1,5 +1,7 @@
 package org.lwjgl.opengles;
 
+import dev.flagon.lwjgl.internal.PixelSizes;
+
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
@@ -347,7 +349,8 @@ public class GLES30 extends GLES20 {
             Es.drawing().drawRangeElements(mode, start, end, count, type, indices);
         } else {
             Es.drawElements(mode, type,
-                    MemoryUtil.memByteBuffer(indices, count * Es.typeSize(type)), start, end, -1);
+                    MemoryUtil.memByteBuffer(indices, count * PixelSizes.component(type)),
+                    start, end, -1);
         }
     }
 
@@ -384,7 +387,7 @@ public class GLES30 extends GLES20 {
         } else {
             es().texImage3D(target, level, internalformat, width, height, depth, border, format,
                     type, pixels == 0 ? null : Es.bytes(MemoryUtil.memByteBuffer(pixels,
-                            Es.pixelBytes(format, type, width, height, depth))));
+                            PixelSizes.bytes(format, type, width, height, depth))));
         }
     }
 
@@ -425,7 +428,7 @@ public class GLES30 extends GLES20 {
         } else {
             es().texSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth,
                     format, type, Es.bytes(MemoryUtil.memByteBuffer(pixels,
-                            Es.pixelBytes(format, type, width, height, depth))));
+                            PixelSizes.bytes(format, type, width, height, depth))));
         }
     }
 
@@ -894,7 +897,7 @@ public class GLES30 extends GLES20 {
             Es.drawing().drawElementsInstanced(mode, count, type, indices, instancecount);
         } else {
             Es.drawElements(mode, type, MemoryUtil.memByteBuffer(indices,
-                    count * Es.typeSize(type)), -1, -1, instancecount);
+                    count * PixelSizes.component(type)), -1, -1, instancecount);
         }
     }
 

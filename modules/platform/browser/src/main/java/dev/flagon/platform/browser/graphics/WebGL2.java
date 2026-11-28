@@ -274,6 +274,26 @@ public interface WebGL2 extends JSObject {
 
     void uniform4fv(JSObject location, Float32Array value);
 
+    void uniform1uiv(JSObject location, Uint32Array values);
+
+    void uniform2uiv(JSObject location, Uint32Array values);
+
+    void uniform3uiv(JSObject location, Uint32Array values);
+
+    void uniform4uiv(JSObject location, Uint32Array values);
+
+    void uniformMatrix2x3fv(JSObject location, boolean transpose, Float32Array values);
+
+    void uniformMatrix3x2fv(JSObject location, boolean transpose, Float32Array values);
+
+    void uniformMatrix2x4fv(JSObject location, boolean transpose, Float32Array values);
+
+    void uniformMatrix4x2fv(JSObject location, boolean transpose, Float32Array values);
+
+    void uniformMatrix3x4fv(JSObject location, boolean transpose, Float32Array values);
+
+    void uniformMatrix4x3fv(JSObject location, boolean transpose, Float32Array values);
+
     void uniform1iv(JSObject location, Int32Array value);
 
     void uniform2iv(JSObject location, Int32Array value);

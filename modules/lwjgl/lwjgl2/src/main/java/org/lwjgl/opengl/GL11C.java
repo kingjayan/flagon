@@ -1,5 +1,9 @@
 package org.lwjgl.opengl;
 
+import dev.flagon.platform.graphics.EsContext;
+import dev.flagon.lwjgl.internal.PixelSizes;
+import dev.flagon.lwjgl.internal.Addresses;
+import dev.flagon.lwjgl.internal.Buffers;
 import dev.flagon.lwjgl.internal.ClientArray;
 import dev.flagon.lwjgl.internal.DrawMode;
 import dev.flagon.lwjgl.internal.GLState;
@@ -27,6 +31,10 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.Arrays;
 import java.nio.IntBuffer;
+import java.nio.DoubleBuffer;
+import java.nio.ShortBuffer;
+import java.nio.Buffer;
+import java.nio.ByteOrder;
 
 /**
  * the core-profile half of gl 1.1, the half lwjgl 3 code imports on its own
@@ -35,6 +43,91 @@ public class GL11C {
 
     protected GL11C() {
     }
+
+    public static final int GL_DOUBLE = 0x140A;
+    public static final int GL_NONE = 0x0;
+    public static final int GL_FRONT_LEFT = 0x400;
+    public static final int GL_FRONT_RIGHT = 0x401;
+    public static final int GL_BACK_LEFT = 0x402;
+    public static final int GL_BACK_RIGHT = 0x403;
+    public static final int GL_LEFT = 0x406;
+    public static final int GL_RIGHT = 0x407;
+    public static final int GL_POINT_SIZE = 0xB11;
+    public static final int GL_POINT_SIZE_RANGE = 0xB12;
+    public static final int GL_POINT_SIZE_GRANULARITY = 0xB13;
+    public static final int GL_LINE_SMOOTH = 0xB20;
+    public static final int GL_LINE_WIDTH = 0xB21;
+    public static final int GL_LINE_WIDTH_RANGE = 0xB22;
+    public static final int GL_LINE_WIDTH_GRANULARITY = 0xB23;
+    public static final int GL_POLYGON_MODE = 0xB40;
+    public static final int GL_POLYGON_SMOOTH = 0xB41;
+    public static final int GL_DEPTH_RANGE = 0xB70;
+    public static final int GL_STENCIL_CLEAR_VALUE = 0xB91;
+    public static final int GL_STENCIL_FUNC = 0xB92;
+    public static final int GL_STENCIL_VALUE_MASK = 0xB93;
+    public static final int GL_STENCIL_FAIL = 0xB94;
+    public static final int GL_STENCIL_PASS_DEPTH_FAIL = 0xB95;
+    public static final int GL_STENCIL_PASS_DEPTH_PASS = 0xB96;
+    public static final int GL_STENCIL_REF = 0xB97;
+    public static final int GL_STENCIL_WRITEMASK = 0xB98;
+    public static final int GL_DITHER = 0xBD0;
+    public static final int GL_LOGIC_OP_MODE = 0xBF0;
+    public static final int GL_COLOR_LOGIC_OP = 0xBF2;
+    public static final int GL_DRAW_BUFFER = 0xC01;
+    public static final int GL_READ_BUFFER = 0xC02;
+    public static final int GL_DOUBLEBUFFER = 0xC32;
+    public static final int GL_STEREO = 0xC33;
+    public static final int GL_MAX_VIEWPORT_DIMS = 0xD3A;
+    public static final int GL_SUBPIXEL_BITS = 0xD50;
+    public static final int GL_TEXTURE_1D = 0xDE0;
+    public static final int GL_TEXTURE_BORDER_COLOR = 0x1004;
+    public static final int GL_CLEAR = 0x1500;
+    public static final int GL_AND = 0x1501;
+    public static final int GL_AND_REVERSE = 0x1502;
+    public static final int GL_COPY = 0x1503;
+    public static final int GL_AND_INVERTED = 0x1504;
+    public static final int GL_NOOP = 0x1505;
+    public static final int GL_XOR = 0x1506;
+    public static final int GL_OR = 0x1507;
+    public static final int GL_NOR = 0x1508;
+    public static final int GL_EQUIV = 0x1509;
+    public static final int GL_OR_REVERSE = 0x150B;
+    public static final int GL_COPY_INVERTED = 0x150C;
+    public static final int GL_OR_INVERTED = 0x150D;
+    public static final int GL_NAND = 0x150E;
+    public static final int GL_SET = 0x150F;
+    public static final int GL_TEXTURE = 0x1702;
+    public static final int GL_COLOR = 0x1800;
+    public static final int GL_DEPTH = 0x1801;
+    public static final int GL_STENCIL = 0x1802;
+    public static final int GL_STENCIL_INDEX = 0x1901;
+    public static final int GL_DEPTH_COMPONENT = 0x1902;
+    public static final int GL_RED = 0x1903;
+    public static final int GL_GREEN = 0x1904;
+    public static final int GL_BLUE = 0x1905;
+    public static final int GL_POLYGON_OFFSET_FACTOR = 0x8038;
+    public static final int GL_POLYGON_OFFSET_UNITS = 0x2A00;
+    public static final int GL_R3_G3_B2 = 0x2A10;
+    public static final int GL_RGB4 = 0x804F;
+    public static final int GL_RGB5 = 0x8050;
+    public static final int GL_RGB8 = 0x8051;
+    public static final int GL_RGB10 = 0x8052;
+    public static final int GL_RGB12 = 0x8053;
+    public static final int GL_RGB16 = 0x8054;
+    public static final int GL_RGBA2 = 0x8055;
+    public static final int GL_RGBA4 = 0x8056;
+    public static final int GL_RGB5_A1 = 0x8057;
+    public static final int GL_RGBA8 = 0x8058;
+    public static final int GL_RGB10_A2 = 0x8059;
+    public static final int GL_RGBA12 = 0x805A;
+    public static final int GL_RGBA16 = 0x805B;
+    public static final int GL_TEXTURE_RED_SIZE = 0x805C;
+    public static final int GL_TEXTURE_GREEN_SIZE = 0x805D;
+    public static final int GL_TEXTURE_BLUE_SIZE = 0x805E;
+    public static final int GL_TEXTURE_ALPHA_SIZE = 0x805F;
+    public static final int GL_PROXY_TEXTURE_1D = 0x8063;
+    public static final int GL_TEXTURE_BINDING_1D = 0x8068;
+    public static final int GL_VERTEX_ARRAY = 0x8074;
 
     public static final int GL_FALSE = 0;
     public static final int GL_TRUE = 1;
@@ -990,6 +1083,17 @@ public class GL11C {
      */
     public static void glGetTexImage(int target, int level, int format, int type,
                                      IntBuffer pixels) {
+        byte[] read = textureBytes(target, level, format, type, pixels.remaining());
+        int at = pixels.position();
+        for (int pixel = 0; pixel < read.length / 4; pixel++) {
+            int from = pixel * 4;
+            pixels.put(at + pixel, (read[from + 3] & 0xFF) << 24 | (read[from] & 0xFF) << 16
+                    | (read[from + 1] & 0xFF) << 8 | (read[from + 2] & 0xFF));
+        }
+    }
+
+    /** a level's rgba bytes, read through a framebuffer since webgl reads only from one */
+    static byte[] textureBytes(int target, int level, int format, int type, int room) {
         requireTexture2D(target, "glGetTexImage");
         state().refuseWhileRecording("glGetTexImage");
         requireLevel(level);
@@ -1001,27 +1105,20 @@ public class GL11C {
                             + "texture, so there is no size to read back");
         }
         int count = size[0] * size[1];
-        if (pixels.remaining() < count) {
+        if (room < count) {
             throw new IllegalArgumentException("glGetTexImage needs room for " + count
-                    + " pixels, got " + pixels.remaining());
+                    + " pixels, got " + room);
         }
         int texture = state().boundTexture();
         int was = device().boundFramebuffer();
         int reader = device().createFramebuffer();
-        byte[] read;
         try {
             device().bindFramebuffer(reader);
             device().framebufferTexture(FramebufferAttachment.COLOR, texture, level);
-            read = device().readPixels(0, 0, size[0], size[1]);
+            return device().readPixels(0, 0, size[0], size[1]);
         } finally {
             device().bindFramebuffer(was);
             device().deleteFramebuffer(reader);
-        }
-        int at = pixels.position();
-        for (int pixel = 0; pixel < count; pixel++) {
-            int from = pixel * 4;
-            pixels.put(at + pixel, (read[from + 3] & 0xFF) << 24 | (read[from] & 0xFF) << 16
-                    | (read[from + 1] & 0xFF) << 8 | (read[from + 2] & 0xFF));
         }
     }
     static TextureFilter filter(int value, String parameter) {
@@ -1381,5 +1478,311 @@ public class GL11C {
             default -> throw new IllegalArgumentException(
                     call + ": unknown blend factor 0x" + Integer.toHexString(factor));
         };
+    }
+
+    public static void glGetFloatv(int pname, FloatBuffer params) {
+        glGetFloat(pname, params);
+    }
+
+    public static void glGetIntegerv(int pname, IntBuffer params) {
+        glGetInteger(pname, params);
+    }
+
+    public static void glTexImage2D(int target, int level, int internalformat, int width,
+                                    int height, int border, int format, int type,
+                                    ShortBuffer pixels) {
+        glTexImage2D(target, level, internalformat, width, height, border, format, type,
+                GLViews.bytes(pixels));
+    }
+
+    public static void glTexImage2D(int target, int level, int internalformat, int width,
+                                    int height, int border, int format, int type,
+                                    FloatBuffer pixels) {
+        glTexImage2D(target, level, internalformat, width, height, border, format, type,
+                GLViews.bytes(pixels));
+    }
+
+    public static void glTexImage2D(int target, int level, int internalformat, int width,
+                                    int height, int border, int format, int type,
+                                    DoubleBuffer pixels) {
+        glTexImage2D(target, level, internalformat, width, height, border, format, type,
+                GLViews.bytes(pixels));
+    }
+
+    public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width,
+                                       int height, int format, int type, ShortBuffer pixels) {
+        glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
+                GLViews.bytes(pixels));
+    }
+
+    public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width,
+                                       int height, int format, int type, FloatBuffer pixels) {
+        glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
+                GLViews.bytes(pixels));
+    }
+
+    public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width,
+                                       int height, int format, int type, DoubleBuffer pixels) {
+        glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
+                GLViews.bytes(pixels));
+    }
+
+    public static void glGetFloatv(int pname, float[] params) {
+        glGetFloatv(pname, GLViews.of(params));
+    }
+
+    public static void glGetIntegerv(int pname, int[] params) {
+        glGetIntegerv(pname, GLViews.of(params));
+    }
+
+    public static void glGetTexImage(int tex, int level, int format, int type, int[] pixels) {
+        glGetTexImage(tex, level, format, type, GLViews.of(pixels));
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type,
+                                    int[] pixels) {
+        glReadPixels(x, y, width, height, format, type, GLViews.of(pixels));
+    }
+
+    public static void glTexImage2D(int target, int level, int internalformat, int width,
+                                    int height, int border, int format, int type, float[] pixels) {
+        glTexImage2D(target, level, internalformat, width, height, border, format, type,
+                GLViews.of(pixels));
+    }
+
+    public static void glTexImage2D(int target, int level, int internalformat, int width,
+                                    int height, int border, int format, int type, double[] pixels) {
+        glTexImage2D(target, level, internalformat, width, height, border, format, type,
+                GLViews.of(pixels));
+    }
+
+    public static void glTexImage2D(int target, int level, int internalformat, int width,
+                                    int height, int border, int format, int type, short[] pixels) {
+        glTexImage2D(target, level, internalformat, width, height, border, format, type,
+                GLViews.of(pixels));
+    }
+
+    public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width,
+                                       int height, int format, int type, float[] pixels) {
+        glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
+                GLViews.of(pixels));
+    }
+
+    public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width,
+                                       int height, int format, int type, short[] pixels) {
+        glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
+                GLViews.of(pixels));
+    }
+
+    public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width,
+                                       int height, int format, int type, double[] pixels) {
+        glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
+                GLViews.of(pixels));
+    }
+
+    public static void glDeleteTextures(IntBuffer textures) {
+        for (int i = textures.position(); i < textures.limit(); i++) {
+            glDeleteTextures(textures.get(i));
+        }
+    }
+
+    public static void glDeleteTextures(int[] textures) {
+        glDeleteTextures(GLViews.of(textures));
+    }
+
+    public static void glGenTextures(IntBuffer textures) {
+        for (int i = textures.position(); i < textures.limit(); i++) {
+            textures.put(i, glGenTextures());
+        }
+    }
+
+    public static void glGenTextures(int[] textures) {
+        glGenTextures(GLViews.of(textures));
+    }
+
+    public static void glDrawElements(int mode, int type, ByteBuffer indices) {
+        drawIndices(mode, type, indices, 0, -1);
+    }
+
+    public static void glDrawElements(int mode, ByteBuffer indices) {
+        drawIndices(mode, GL_UNSIGNED_BYTE, indices, 0, -1);
+    }
+
+    public static void glDrawElements(int mode, ShortBuffer indices) {
+        drawIndices(mode, GL_UNSIGNED_SHORT, indices, 0, -1);
+    }
+
+    public static void glDrawElements(int mode, IntBuffer indices) {
+        drawIndices(mode, GL_UNSIGNED_INT, indices, 0, -1);
+    }
+
+    /**
+     * draws indices from client memory. a base vertex is added to each index here, and the
+     * indices widen to ints so the sum cannot wrap. instances below 0 draw once.
+     */
+    static void drawIndices(int mode, int type, Buffer indices, int baseVertex, int instances) {
+        state().refuseWhileRecording("glDrawElements");
+        IndexType indexType = indexType(type);
+        byte[] bytes = Buffers.readRemaining(indices);
+        if (baseVertex != 0) {
+            ByteBuffer read = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
+            int count = bytes.length / indexType.sizeInBytes();
+            ByteBuffer moved = ByteBuffer.allocate(count * 4).order(ByteOrder.nativeOrder());
+            for (int i = 0; i < count; i++) {
+                int at = i * indexType.sizeInBytes();
+                int index = switch (indexType) {
+                    case UNSIGNED_BYTE -> read.get(at) & 0xFF;
+                    case UNSIGNED_SHORT -> read.getShort(at) & 0xFFFF;
+                    case UNSIGNED_INT -> read.getInt(at);
+                };
+                moved.putInt(i * 4, index + baseVertex);
+            }
+            bytes = moved.array();
+            indexType = IndexType.UNSIGNED_INT;
+        }
+        state().drawClientElements(primitive(mode), indexType, bytes, instances);
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type,
+                                    ShortBuffer pixels) {
+        readInto(x, y, width, height, format, type, pixels);
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type,
+                                    FloatBuffer pixels) {
+        readInto(x, y, width, height, format, type, pixels);
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type,
+                                    short[] pixels) {
+        readInto(x, y, width, height, format, type, GLViews.of(pixels));
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type,
+                                    float[] pixels) {
+        readInto(x, y, width, height, format, type, GLViews.of(pixels));
+    }
+
+    /** an offset into the bound pixel pack buffer, or else an address */
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type,
+                                    long pixels) {
+        if (GL15C.boundPixelPack()) {
+            es().readPixels(x, y, width, height, format, type, pixels);
+        } else {
+            readInto(x, y, width, height, format, type, Addresses.bytes(pixels,
+                    PixelSizes.bytes(format, type, width, height, 1)));
+        }
+    }
+
+    /** rgba bytes come from the device; other formats from the same context, as gl es reads */
+    static void readInto(int x, int y, int width, int height, int format, int type,
+                         Buffer pixels) {
+        byte[] read;
+        if (format == GL_RGBA && type == GL_UNSIGNED_BYTE) {
+            read = readPixels(x, y, width, height);
+        } else {
+            read = new byte[pixels.remaining() * Buffers.elementSize(pixels)];
+            es().readPixels(x, y, width, height, format, type, read);
+        }
+        Buffers.write(pixels, read);
+    }
+
+    static EsContext es() {
+        return device().es();
+    }
+
+    public static void glGetTexImage(int target, int level, int format, int type,
+                                     ByteBuffer pixels) {
+        Buffers.write(pixels, textureBytes(target, level, format, type, pixels.remaining() / 4));
+    }
+
+    public static void glGetTexImage(int target, int level, int format, int type,
+                                     ShortBuffer pixels) {
+        Buffers.write(pixels, textureBytes(target, level, format, type, pixels.remaining() / 2));
+    }
+
+    public static void glGetTexImage(int target, int level, int format, int type,
+                                     FloatBuffer pixels) {
+        Buffers.write(pixels, textureBytes(target, level, format, type, pixels.remaining()));
+    }
+
+    public static void glGetTexImage(int target, int level, int format, int type,
+                                     DoubleBuffer pixels) {
+        Buffers.write(pixels, textureBytes(target, level, format, type,
+                pixels.remaining() * 2));
+    }
+
+    public static void glGetTexImage(int target, int level, int format, int type,
+                                     short[] pixels) {
+        glGetTexImage(target, level, format, type, GLViews.of(pixels));
+    }
+
+    public static void glGetTexImage(int target, int level, int format, int type,
+                                     float[] pixels) {
+        glGetTexImage(target, level, format, type, GLViews.of(pixels));
+    }
+
+    public static void glGetTexImage(int target, int level, int format, int type,
+                                     double[] pixels) {
+        glGetTexImage(target, level, format, type, GLViews.of(pixels));
+    }
+
+    public static void glGetTexImage(int target, int level, int format, int type, long pixels) {
+        int[] size = state().levelSize(level);
+        glGetTexImage(target, level, format, type,
+                Addresses.bytes(pixels, size[0] * size[1] * 4));
+    }
+
+    public static void glTexImage2D(int target, int level, int internalformat, int width,
+                                    int height, int border, int format, int type, long pixels) {
+        GL15C.refusePixelUnpack("glTexImage2D");
+        glTexImage2D(target, level, internalformat, width, height, border, format, type,
+                pixels == 0 ? null : Addresses.bytes(pixels,
+                        PixelSizes.bytes(format, type, width, height, 1)));
+    }
+
+    public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset,
+                                       int width, int height, int format, int type,
+                                       long pixels) {
+        GL15C.refusePixelUnpack("glTexSubImage2D");
+        glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
+                Addresses.bytes(pixels, PixelSizes.bytes(format, type, width, height, 1)));
+    }
+
+    public static void glGetBooleanv(int pname, ByteBuffer data) {
+        data.put(data.position(), (byte) (glGetBoolean(pname) ? 1 : 0));
+    }
+
+    public static void glGetTexLevelParameteriv(int target, int level, int pname,
+                                                IntBuffer params) {
+        params.put(params.position(), glGetTexLevelParameteri(target, level, pname));
+    }
+
+    public static void glTexParameterfv(int target, int pname, FloatBuffer params) {
+        glTexParameterf(target, pname, params.get(params.position()));
+    }
+
+    public static void glTexParameteriv(int target, int pname, IntBuffer params) {
+        glTexParameteri(target, pname, params.get(params.position()));
+    }
+
+    public static void glGetTexLevelParameteriv(int target, int level, int pname, int[] params) {
+        glGetTexLevelParameteriv(target, level, pname, GLViews.of(params));
+    }
+
+    public static void glTexParameteriv(int target, int pname, int[] params) {
+        glTexParameteriv(target, pname, GLViews.of(params));
+    }
+
+    public static void glTexParameterfv(int target, int pname, float[] params) {
+        glTexParameterfv(target, pname, GLViews.of(params));
+    }
+
+    public static void glReadBuffer(int src) {
+        es().readBuffer(src);
+    }
+
+    public static void glDrawBuffer(int buf) {
+        es().drawBuffers(new int[] {buf});
     }
 }
