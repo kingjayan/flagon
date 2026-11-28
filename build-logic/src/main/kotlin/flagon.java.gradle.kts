@@ -46,7 +46,7 @@ dependencies {
     stockTeavm(libs.teavm.classlib)
 }
 afterEvaluate {
-    val patched = configurations["compileOnly"].dependencies.any { it.group == "dev.flagon" && it.name == "teavm" }
+    val patched = configurations["compileOnly"].dependencies.any { it.group == "dev.jayanpatel.flagon" && it.name == "teavm" }
     if (patched) {
         eclipse.classpath.plusConfigurations.add(stockTeavm)
     }

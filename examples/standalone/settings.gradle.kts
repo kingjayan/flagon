@@ -11,7 +11,7 @@ pluginManagement {
         gradlePluginPortal()
     }
     plugins {
-        id("dev.flagon.bundle") version flagon
+        id("dev.jayanpatel.flagon.bundle") version flagon
     }
 }
 

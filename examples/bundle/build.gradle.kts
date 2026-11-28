@@ -13,6 +13,6 @@ dependencies {
 }
 
 bundle {
-    mainClass.set("dev.flagon.example.ExampleMain")
-    catalogClass.set("dev.flagon.example.ExampleCatalog")
+    mainClass.set("dev.jayanpatel.flagon.example.ExampleMain")
+    catalogClass.set("dev.jayanpatel.flagon.example.ExampleCatalog")
 }

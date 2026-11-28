@@ -1,6 +1,6 @@
 package org.lwjgl.util.glu;
 
-import dev.flagon.lwjgl.internal.Matrix4;
+import dev.jayanpatel.flagon.lwjgl.internal.Matrix4;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.ByteBuffer;

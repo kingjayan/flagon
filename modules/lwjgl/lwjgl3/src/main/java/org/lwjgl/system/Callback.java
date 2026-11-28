@@ -1,6 +1,6 @@
 package org.lwjgl.system;
 
-import dev.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
 import java.nio.ByteBuffer;
 
 /** the base of the callback objects glfw hands out, which here wrap a plain java object */

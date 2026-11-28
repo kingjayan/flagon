@@ -1,6 +1,6 @@
 package java.time.format;
 
-import dev.flagon.time.Names;
+import dev.jayanpatel.flagon.time.Names;
 import java.io.IOException;
 import java.time.DateTimeException;
 import java.time.Instant;

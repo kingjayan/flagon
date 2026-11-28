@@ -31,11 +31,11 @@ val generateShaders = tasks.register("generateShaders") {
     doLast {
         fun literal(name: String) = sources.file(name).asFile.readText()
             .replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
-        val out = target.get().file("dev/flagon/lwjgl/internal/FixedFunctionShaders.java").asFile
+        val out = target.get().file("dev/jayanpatel/flagon/lwjgl/internal/FixedFunctionShaders.java").asFile
         out.parentFile.mkdirs()
         out.writeText(
             """
-            |package dev.flagon.lwjgl.internal;
+            |package dev.jayanpatel.flagon.lwjgl.internal;
             |
             |final class FixedFunctionShaders {
             |    static final String VERTEX = "${literal("fixed-function.vert")}";

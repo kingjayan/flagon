@@ -1,6 +1,6 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.Framebuffers;
+import dev.jayanpatel.flagon.lwjgl.internal.Framebuffers;
 
 import java.nio.IntBuffer;
 

@@ -6,7 +6,7 @@ There are three ways to make a bundle:
 
 - **`vendor/`**: put the JARs in a folder and run `make app`. No build files.
 - **A bundle module**: a Gradle module in this repository that applies the `flagon.bundle` plugin. Use it for several programs, your own entry point or custom settings.
-- **Your own project**: a Gradle build outside this repository that applies the published `dev.flagon.bundle` plugin. See [From your own project](#from-your-own-project).
+- **Your own project**: a Gradle build outside this repository that applies the published `dev.jayanpatel.flagon.bundle` plugin. See [From your own project](#from-your-own-project).
 
 ## From vendor/
 
@@ -125,10 +125,10 @@ The entry point registers each program and boots the runtime. Use method referen
 ```java
 package com.example;
 
-import dev.flagon.platform.browser.BrowserPlatform;
-import dev.flagon.runtime.FlagonRuntime;
-import dev.flagon.runtime.MainProgram;
-import dev.flagon.runtime.ProgramRegistry;
+import dev.jayanpatel.flagon.platform.browser.BrowserPlatform;
+import dev.jayanpatel.flagon.runtime.FlagonRuntime;
+import dev.jayanpatel.flagon.runtime.MainProgram;
+import dev.jayanpatel.flagon.runtime.ProgramRegistry;
 
 public final class BrowserMain {
     public static void main(String[] arguments) {
@@ -193,7 +193,7 @@ public final class BrowserCatalog {
 
 ## From your own project
 
-Flagon publishes its modules and the `dev.flagon.bundle` plugin to GitHub Packages. GitHub Packages needs a token with `read:packages`, also for public packages. Put it in `~/.gradle/gradle.properties` as `flagonUsername` and `flagonPassword`. `examples/standalone` is a complete project. `make standalone` builds it against the local Maven repository.
+Flagon publishes its modules and the `dev.jayanpatel.flagon.bundle` plugin to GitHub Packages. GitHub Packages needs a token with `read:packages`, also for public packages. Put it in `~/.gradle/gradle.properties` as `flagonUsername` and `flagonPassword`. `examples/standalone` is a complete project. `make standalone` builds it against the local Maven repository.
 
 Run Gradle on JDK 25. The patched TeaVM and the Flagon build tools are Java 25 classes, and they run in the Gradle JVM. Set `toolchainVersion=25` in `gradle/gradle-daemon-jvm.properties`.
 
@@ -222,14 +222,14 @@ dependencyResolutionManagement {
 
 ```kotlin
 // build.gradle.kts
-import dev.flagon.build.FlagonVersions
+import dev.jayanpatel.flagon.build.FlagonVersions
 
 plugins {
-    id("dev.flagon.bundle") version "x.y.z" // a flagon release
+    id("dev.jayanpatel.flagon.bundle") version "x.y.z" // a flagon release
 }
 
 dependencies {
-    implementation("dev.flagon:flagon:${FlagonVersions.flagon}")
+    implementation("dev.jayanpatel.flagon:flagon:${FlagonVersions.flagon}")
 }
 
 bundle {
@@ -238,7 +238,7 @@ bundle {
 }
 ```
 
-`FlagonVersions.flagon` is the plugin's version, so the modules match it. `dev.flagon:flagon` holds the runtime, the platforms, LWJGL and the class libraries. The plugin adds `dev.flagon:toolchain` and `dev.flagon:teavm` itself.
+`FlagonVersions.flagon` is the plugin's version, so the modules match it. `dev.jayanpatel.flagon:flagon` holds the runtime, the platforms, LWJGL and the class libraries. The plugin adds `dev.jayanpatel.flagon:toolchain` and `dev.jayanpatel.flagon:teavm` itself.
 
 The entry point, the catalog and the settings are the same as in a [bundle module](#bundle-modules). The tasks are `bundle` and `bundleFast`.
 
@@ -360,5 +360,5 @@ These are stable for downstream use. Everything else may change.
 | `BrowserPlatform.create` | Makes the browser platform. |
 | `@Reflectable`, `flagon.reflect.*` | Controls what reflection keeps. |
 | `window.__flagonHost` | The host page bridge. |
-| `dev.flagon:flagon`, `dev.flagon:toolchain`, `dev.flagon:teavm` | Published artifacts. |
-| `dev.flagon.bundle` | The bundle plugin and its `bundle` settings. |
+| `dev.jayanpatel.flagon:flagon`, `dev.jayanpatel.flagon:toolchain`, `dev.jayanpatel.flagon:teavm` | Published artifacts. |
+| `dev.jayanpatel.flagon.bundle` | The bundle plugin and its `bundle` settings. |

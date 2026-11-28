@@ -1,4 +1,4 @@
-import dev.flagon.build.wasmtime
+import dev.jayanpatel.flagon.build.wasmtime
 
 plugins {
     id("flagon.bundle")
@@ -12,7 +12,7 @@ dependencies {
 }
 
 bundle {
-    mainClass.set("dev.flagon.wasi.WasiMain")
+    mainClass.set("dev.jayanpatel.flagon.wasi.WasiMain")
 }
 
 val component = layout.buildDirectory.file("wasi/wasi.wasm")

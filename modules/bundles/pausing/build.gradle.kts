@@ -8,7 +8,7 @@ dependencies {
 }
 
 bundle {
-    mainClass.set("dev.flagon.pausing.PausingMain")
-    catalogClass.set("dev.flagon.pausing.PausingCatalog")
+    mainClass.set("dev.jayanpatel.flagon.pausing.PausingMain")
+    catalogClass.set("dev.jayanpatel.flagon.pausing.PausingCatalog")
     html.set(true)
 }

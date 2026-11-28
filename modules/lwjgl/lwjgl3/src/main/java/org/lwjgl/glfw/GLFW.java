@@ -1,17 +1,17 @@
 package org.lwjgl.glfw;
 
-import dev.flagon.lwjgl.internal.Addresses;
-import dev.flagon.lwjgl.internal.GLState;
-import dev.flagon.lwjgl.internal.GlfwKeys;
-import dev.flagon.lwjgl.internal.InputState;
-import dev.flagon.platform.Platform;
-import dev.flagon.platform.Platforms;
-import dev.flagon.platform.UnsupportedCapabilityException;
-import dev.flagon.platform.display.DisplaySurface;
-import dev.flagon.platform.input.InputSource;
-import dev.flagon.platform.input.KeyEvent;
-import dev.flagon.platform.input.MouseEvent;
-import dev.flagon.platform.input.Scancode;
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.GlfwKeys;
+import dev.jayanpatel.flagon.lwjgl.internal.InputState;
+import dev.jayanpatel.flagon.platform.Platform;
+import dev.jayanpatel.flagon.platform.Platforms;
+import dev.jayanpatel.flagon.platform.UnsupportedCapabilityException;
+import dev.jayanpatel.flagon.platform.display.DisplaySurface;
+import dev.jayanpatel.flagon.platform.input.InputSource;
+import dev.jayanpatel.flagon.platform.input.KeyEvent;
+import dev.jayanpatel.flagon.platform.input.MouseEvent;
+import dev.jayanpatel.flagon.platform.input.Scancode;
 
 import java.nio.DoubleBuffer;
 import java.nio.IntBuffer;

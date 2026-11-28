@@ -4,5 +4,5 @@ plugins {
 
 dependencies {
     api(project(":platform:api"))
-    compileOnly("dev.flagon:teavm:${project.version}")
+    compileOnly("dev.jayanpatel.flagon:teavm:${project.version}")
 }

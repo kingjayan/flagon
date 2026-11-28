@@ -9,7 +9,7 @@ for (const backend of BACKENDS) {
 
       await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
       const log = page.getByTestId('log');
-      await expect(log).toContainText('classloader: loaded dev.flagon.sandbox.Reflected');
+      await expect(log).toContainText('classloader: loaded dev.jayanpatel.flagon.sandbox.Reflected');
       await expect(log).toContainText('classloader: a class nobody compiled is refused by name');
       expect(failures).toEqual([]);
     });

@@ -1,7 +1,7 @@
-import dev.flagon.build.FlagonVersions
+import dev.jayanpatel.flagon.build.FlagonVersions
 
 plugins {
-    id("dev.flagon.bundle")
+    id("dev.jayanpatel.flagon.bundle")
 }
 
 java {
@@ -11,7 +11,7 @@ java {
 }
 
 dependencies {
-    implementation("dev.flagon:flagon:${FlagonVersions.flagon}")
+    implementation("dev.jayanpatel.flagon:flagon:${FlagonVersions.flagon}")
 }
 
 bundle {

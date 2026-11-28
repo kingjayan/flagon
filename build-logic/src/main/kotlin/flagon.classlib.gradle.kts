@@ -1,5 +1,5 @@
-import dev.flagon.build.ClasslibExtension
-import dev.flagon.build.UntrackedArguments
+import dev.jayanpatel.flagon.build.ClasslibExtension
+import dev.jayanpatel.flagon.build.UntrackedArguments
 
 import org.gradle.plugins.ide.eclipse.model.Classpath
 import org.gradle.plugins.ide.eclipse.model.Container

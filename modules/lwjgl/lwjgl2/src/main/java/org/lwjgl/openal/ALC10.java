@@ -1,7 +1,7 @@
 package org.lwjgl.openal;
 
-import dev.flagon.lwjgl.internal.ALState;
-import dev.flagon.platform.Platforms;
+import dev.jayanpatel.flagon.lwjgl.internal.ALState;
+import dev.jayanpatel.flagon.platform.Platforms;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;

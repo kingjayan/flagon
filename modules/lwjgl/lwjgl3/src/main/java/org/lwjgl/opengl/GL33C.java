@@ -1,13 +1,13 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.Addresses;
-import dev.flagon.lwjgl.internal.EsWaits;
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.lwjgl.internal.EsWaits;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.ByteOrder;
 
-import dev.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
 
 /**
  * gl 3.3 instanced attributes, all of which is core profile

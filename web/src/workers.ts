@@ -1,4 +1,4 @@
-/** the page half of dev.flagon.platform.workers: bundle workers and their message channels */
+/** the page half of dev.jayanpatel.flagon.platform.workers: bundle workers and their message channels */
 
 type Received = (text: string | null, data: Int8Array | null, ended: boolean) => void;
 

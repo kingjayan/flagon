@@ -32,7 +32,7 @@ dependencies {
 }
 
 val versions = tasks.register<WriteProperties>("writeVersions") {
-    destinationFile = layout.buildDirectory.file("versions/dev/flagon/build/versions.properties")
+    destinationFile = layout.buildDirectory.file("versions/dev/jayanpatel/flagon/build/versions.properties")
     property("flagon", version)
     property("teavm", libs.versions.teavm.get())
 }
@@ -44,8 +44,8 @@ sourceSets.main {
 publishing {
     // the plugin jar takes the marker's coordinates, so the plugin is one package
     publications.withType<MavenPublication>().matching { it.name == "pluginMaven" }.configureEach {
-        groupId = "dev.flagon.bundle"
-        artifactId = "dev.flagon.bundle.gradle.plugin"
+        groupId = "dev.jayanpatel.flagon.bundle"
+        artifactId = "dev.jayanpatel.flagon.bundle.gradle.plugin"
     }
     repositories {
         maven {

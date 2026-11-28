@@ -1,6 +1,6 @@
 package org.lwjgl.openal;
 
-import dev.flagon.lwjgl.internal.ALState;
+import dev.jayanpatel.flagon.lwjgl.internal.ALState;
 
 /**
  * openal setup in both forms: lwjgl 2 creates a device and context here, and lwjgl 3 makes the

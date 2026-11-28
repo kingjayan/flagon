@@ -1,13 +1,13 @@
 package org.lwjgl.opengl;
 
 import org.lwjgl.PointerBuffer;
-import dev.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
-import dev.flagon.lwjgl.internal.GLEnums;
-import dev.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.GLEnums;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
 
 /**
  * gl 3.1 instanced drawing, all of which is core profile

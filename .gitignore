@@ -19,7 +19,7 @@ vendor/*
 
 .gradle/
 build/
-# build-logic has a dev.flagon.build package, and it is source, not output
+# build-logic has a dev.jayanpatel.flagon.build package, and it is source, not output
 !build-logic/src/**
 .kotlin/
 target/

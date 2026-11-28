@@ -25,7 +25,8 @@ import java.util.function.Supplier;
 /**
  * the jdk classes the browser classlib writes as the jvm does. their insides differ from the
  * jdk's, so each is written from its public state, in the form its jdk class would write.
- * {@link #TABLE} gives each form's descriptor; dev.flagon.shims tests check it against the jdk.
+ * {@link #TABLE} gives each form's descriptor; dev.jayanpatel.flagon.shims tests check it against
+ * the jdk.
  */
 final class JdkForms {
 

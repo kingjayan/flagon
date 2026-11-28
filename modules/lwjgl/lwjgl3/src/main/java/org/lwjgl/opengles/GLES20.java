@@ -1,8 +1,8 @@
 package org.lwjgl.opengles;
 
-import dev.flagon.lwjgl.internal.Buffers;
-import dev.flagon.lwjgl.internal.PixelSizes;
-import dev.flagon.platform.graphics.EsContext;
+import dev.jayanpatel.flagon.lwjgl.internal.Buffers;
+import dev.jayanpatel.flagon.lwjgl.internal.PixelSizes;
+import dev.jayanpatel.flagon.platform.graphics.EsContext;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;

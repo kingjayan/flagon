@@ -1,7 +1,7 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.EsWaits;
-import dev.flagon.lwjgl.internal.MappedBuffers;
+import dev.jayanpatel.flagon.lwjgl.internal.EsWaits;
+import dev.jayanpatel.flagon.lwjgl.internal.MappedBuffers;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;

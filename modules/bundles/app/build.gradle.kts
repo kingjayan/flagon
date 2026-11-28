@@ -1,4 +1,4 @@
-import dev.flagon.build.UntrackedArguments
+import dev.jayanpatel.flagon.build.UntrackedArguments
 
 plugins {
     id("flagon.bundle")
@@ -50,7 +50,7 @@ val constructed = generatedResources.map { it.file("META-INF/flagon/constructed.
 val writeAppEntry = tasks.register<JavaExec>("writeAppEntry") {
     description = "write the entry point from what the jars in vendor/ say about themselves"
     classpath = appEntry
-    mainClass.set("dev.flagon.appentry.WriteAppEntry")
+    mainClass.set("dev.jayanpatel.flagon.appentry.WriteAppEntry")
     inputs.files(vendorDir.asFileTree.matching { include("*.jar") }).withPropertyName("vendor")
         .withPathSensitivity(PathSensitivity.NAME_ONLY)
     inputs.files(vendorDir.asFileTree.matching { include("assets/indexes/*.json") })
@@ -86,8 +86,8 @@ fun vendorGlobs(name: String): Provider<String> =
         }.orElse("")
 
 bundle {
-    mainClass.set("dev.flagon.app.AppMain")
-    catalogClass.set("dev.flagon.app.AppCatalog")
+    mainClass.set("dev.jayanpatel.flagon.app.AppMain")
+    catalogClass.set("dev.jayanpatel.flagon.app.AppCatalog")
     resourcesFrom.set(vendorDir)
     compilerMemory.set(4096)
     shrinkCoroutineWasm.set(false)

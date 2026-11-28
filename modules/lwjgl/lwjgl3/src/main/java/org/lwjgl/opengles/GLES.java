@@ -1,6 +1,6 @@
 package org.lwjgl.opengles;
 
-import dev.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
 
 import java.util.Set;
 

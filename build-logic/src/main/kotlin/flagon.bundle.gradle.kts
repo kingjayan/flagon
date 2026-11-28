@@ -1,15 +1,15 @@
-// dev.flagon.bundle as this repository builds it: its java conventions, the binaryen from web/,
+// dev.jayanpatel.flagon.bundle as this repository builds it: its java conventions, the binaryen from web/,
 // the app's lists in vendor/, and the outputs the root copies into the site
 plugins {
     id("flagon.java")
-    id("dev.flagon.bundle")
+    id("dev.jayanpatel.flagon.bundle")
 }
 
 // apart from the published modules, so :bundles:wasi and :platform:wasi are two modules
-group = "dev.flagon.bundles"
+group = "dev.jayanpatel.flagon.bundles"
 
 val web = rootProject.layout.projectDirectory.dir("web")
-val bundle = the<dev.flagon.build.BundleExtension>()
+val bundle = the<dev.jayanpatel.flagon.build.BundleExtension>()
 bundle.wasmOpt.set(web.file("node_modules/.bin/wasm-opt"))
 
 tasks.withType<Exec>().matching { it.name.startsWith("optimize") }.configureEach {

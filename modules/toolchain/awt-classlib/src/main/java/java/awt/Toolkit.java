@@ -20,7 +20,7 @@ public abstract class Toolkit {
 
     @Deprecated
     public FontMetrics getFontMetrics(Font font) {
-        return dev.flagon.awt.Text.metrics(font);
+        return dev.jayanpatel.flagon.awt.Text.metrics(font);
     }
 
     public void beep() {

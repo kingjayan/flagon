@@ -1,6 +1,6 @@
 package org.lwjgl;
 
-import dev.flagon.platform.Platforms;
+import dev.jayanpatel.flagon.platform.Platforms;
 
 public final class Sys {
 

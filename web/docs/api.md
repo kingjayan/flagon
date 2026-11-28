@@ -4,7 +4,7 @@ Every public type in `runtime`, `platform/api`, `platform/browser`, `platform/wa
 
 `platform/api` holds the host contracts and the targets of the build's JDK reroutes. Application code does not call the reroute targets: the build sends JDK calls to them.
 
-## dev.flagon.runtime
+## dev.jayanpatel.flagon.runtime
 
 ### ConsoleStreams
 
@@ -80,7 +80,7 @@ class ProgramRegistry
     boolean isEmpty();
 ```
 
-## dev.flagon.runtime.net
+## dev.jayanpatel.flagon.runtime.net
 
 ### NetworkSocket
 
@@ -115,7 +115,7 @@ class NetworkUrls
     static void install(Network network, ConsoleSink console);
 ```
 
-## dev.flagon.reflect
+## dev.jayanpatel.flagon.reflect
 
 ### Reflectable
 
@@ -125,7 +125,7 @@ Keeps the class's fields, methods, constructors and reflection metadata.
 @interface Reflectable
 ```
 
-## dev.flagon.platform
+## dev.jayanpatel.flagon.platform
 
 ### Clock
 
@@ -233,7 +233,7 @@ class UnsupportedCapabilityException extends RuntimeException
     UnsupportedCapabilityException(String message);
 ```
 
-## dev.flagon.platform reroute targets
+## dev.jayanpatel.flagon.platform reroute targets
 
 The build rewrites JDK calls to these methods. A call on an instance passes the instance as the first argument.
 
@@ -526,7 +526,7 @@ class Uuids
     static UUID nameUUIDFromBytes(byte[] name);
 ```
 
-## dev.flagon.platform.audio
+## dev.jayanpatel.flagon.platform.audio
 
 ### Audio
 
@@ -678,7 +678,7 @@ enum SourceState
     static final SourceState STOPPED;
 ```
 
-## dev.flagon.platform.display
+## dev.jayanpatel.flagon.platform.display
 
 ### DisplaySurface
 
@@ -702,7 +702,7 @@ interface DisplaySurface
     void destroy();
 ```
 
-## dev.flagon.platform.fs
+## dev.jayanpatel.flagon.platform.fs
 
 ### FilePaths
 
@@ -768,7 +768,7 @@ class StoreFileSystem implements VirtualFileSystem
     static void install(FileStore store); // closes and flushes reach the store on a thread of their own
 ```
 
-## dev.flagon.platform.graphics
+## dev.jayanpatel.flagon.platform.graphics
 
 ### Argb
 
@@ -1475,7 +1475,7 @@ enum Winding
     static final Winding COUNTER_CLOCKWISE;
 ```
 
-## dev.flagon.platform.input
+## dev.jayanpatel.flagon.platform.input
 
 ### InputSource
 
@@ -1652,7 +1652,7 @@ class Scancode
     static final int APPS;
 ```
 
-## dev.flagon.platform.net
+## dev.jayanpatel.flagon.platform.net
 
 ### Connection
 
@@ -1758,7 +1758,7 @@ class UnavailableNetwork implements Network
     UnavailableNetwork(String reason);
 ```
 
-## dev.flagon.platform.workers
+## dev.jayanpatel.flagon.platform.workers
 
 Bundle workers: the running bundle started again in a Web Worker, which runs one catalog program and talks to its parent by messages.
 
@@ -1804,7 +1804,7 @@ interface Workers
     static Workers unavailable(String reason); // refuses every spawn with this reason.
 ```
 
-## dev.flagon.platform.wasi
+## dev.jayanpatel.flagon.platform.wasi
 
 ### WasiPlatform
 
@@ -1815,7 +1815,7 @@ class WasiPlatform implements Platform
     static WasiPlatform create(String[] arguments);
 ```
 
-## dev.flagon.platform.browser
+## dev.jayanpatel.flagon.platform.browser
 
 ### BrowserClock
 
@@ -1865,7 +1865,7 @@ interface HostBridge extends JSObject
     void fatal(String phase, String message, String stack);
 ```
 
-## dev.flagon.platform.browser.audio
+## dev.jayanpatel.flagon.platform.browser.audio
 
 ### WebAudioDevice
 
@@ -1876,7 +1876,7 @@ class WebAudioDevice implements AudioDevice
     static WebAudioDevice createIfAvailable(ConsoleSink console);
 ```
 
-## dev.flagon.platform.browser.display
+## dev.jayanpatel.flagon.platform.browser.display
 
 ### CanvasSurface
 
@@ -1898,7 +1898,7 @@ class Frames
     static void awaitNextFrame();
 ```
 
-## dev.flagon.platform.browser.fs
+## dev.jayanpatel.flagon.platform.browser.fs
 
 ### OpfsFileStore
 
@@ -1909,7 +1909,7 @@ class OpfsFileStore implements FileStore
     static OpfsFileStore createIfAvailable();
 ```
 
-## dev.flagon.platform.browser.graphics
+## dev.jayanpatel.flagon.platform.browser.graphics
 
 ### BrowserDrawing
 
@@ -1938,7 +1938,7 @@ class WebGLGraphicsDevice implements GraphicsDevice
     void presentScreen(); // copies the finished frame to the canvas
 ```
 
-## dev.flagon.platform.browser.js
+## dev.jayanpatel.flagon.platform.browser.js
 
 ### JsArrays
 
@@ -1955,7 +1955,7 @@ class JsArrays
     static Uint8Array rgba(int[] argb, int count, Uint32Array into);
 ```
 
-## dev.flagon.platform.browser.net
+## dev.jayanpatel.flagon.platform.browser.net
 
 ### BrowserFetch
 
@@ -1974,7 +1974,7 @@ class ProxyNetwork implements Network
     static ProxyNetwork createIfAvailable();
 ```
 
-## dev.flagon.platform.browser.workers
+## dev.jayanpatel.flagon.platform.browser.workers
 
 ### BrowserWorkers
 
@@ -1984,7 +1984,7 @@ The `Workers` over Web Workers, through `self.__flagonWorkers`. A worker loads t
 class BrowserWorkers implements Workers
 ```
 
-## dev.flagon.web
+## dev.jayanpatel.flagon.web
 
 `platform/web`: JSO bindings for the web APIs that TeaVM's `jso-apis` lacks, and an IndexedDB store. Add it to a bundle that uses them.
 
@@ -2015,7 +2015,7 @@ class WebException extends RuntimeException
     static RuntimeException of(Object error); // the exception for a rejection value
 ```
 
-## dev.flagon.web.indexeddb
+## dev.jayanpatel.flagon.web.indexeddb
 
 ### IndexedDb
 
@@ -2082,11 +2082,11 @@ The members of these types mirror the web APIs. Their names match the API's name
 
 | Package | API | Types |
 | --- | --- | --- |
-| `dev.flagon.web.codecs` | [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API) | `VideoEncoder`, `VideoDecoder`, `AudioEncoder`, `AudioDecoder`, `VideoFrame`, `AudioData`, `EncodedVideoChunk`, `EncodedAudioChunk`, `VideoEncoderConfig`, `VideoDecoderConfig`, `AudioEncoderConfig`, `AudioDecoderConfig`, `VideoEncoderInit`, `VideoDecoderInit`, `AudioEncoderInit`, `AudioDecoderInit`, `VideoEncoderEncodeOptions`, `VideoFrameInit`, `VideoFrameBufferInit`, `AudioDataInit`, `AudioDataCopyToOptions`, `EncodedChunkInit`, `CodecSupport`, `EncodedVideoChunkOutputCallback`, `EncodedAudioChunkOutputCallback`, `VideoFrameOutputCallback`, `AudioDataOutputCallback`, `WebCodecsErrorCallback` |
-| `dev.flagon.web.transport` | [WebTransport](https://developer.mozilla.org/docs/Web/API/WebTransport_API) | `WebTransport`, `WebTransportBidirectionalStream`, `WebTransportDatagramDuplexStream`, `WebTransportOptions`, `WebTransportHash`, `WebTransportCloseInfo` |
-| `dev.flagon.web.streams` | [Streams](https://developer.mozilla.org/docs/Web/API/Streams_API) | `WritableStream`, `WritableStreamDefaultWriter`. TeaVM's `org.teavm.jso.streams` has the readable side. |
-| `dev.flagon.web.rtc` | [WebRTC](https://developer.mozilla.org/docs/Web/API/WebRTC_API) | `RTCPeerConnection`, `RTCDataChannel`, `RTCConfiguration`, `RTCIceServer`, `RTCDataChannelInit`, `RTCSessionDescriptionInit`, `RTCIceCandidateInit`, `RTCPeerConnectionIceEvent`, `RTCDataChannelEvent` |
-| `dev.flagon.web.bluetooth` | [Web Bluetooth](https://developer.mozilla.org/docs/Web/API/Web_Bluetooth_API) | `Bluetooth`, `RequestDeviceOptions`, `BluetoothLEScanFilter`, `BluetoothDevice`, `BluetoothRemoteGATTServer`, `BluetoothRemoteGATTService`, `BluetoothRemoteGATTCharacteristic`, `BluetoothCharacteristicProperties` |
-| `dev.flagon.web.usb` | [WebUSB](https://developer.mozilla.org/docs/Web/API/WebUSB_API) | `USB`, `USBDevice`, `USBConfiguration`, `USBDeviceRequestOptions`, `USBDeviceFilter`, `USBControlTransferParameters`, `USBInTransferResult`, `USBOutTransferResult`, `USBConnectionEvent` |
+| `dev.jayanpatel.flagon.web.codecs` | [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API) | `VideoEncoder`, `VideoDecoder`, `AudioEncoder`, `AudioDecoder`, `VideoFrame`, `AudioData`, `EncodedVideoChunk`, `EncodedAudioChunk`, `VideoEncoderConfig`, `VideoDecoderConfig`, `AudioEncoderConfig`, `AudioDecoderConfig`, `VideoEncoderInit`, `VideoDecoderInit`, `AudioEncoderInit`, `AudioDecoderInit`, `VideoEncoderEncodeOptions`, `VideoFrameInit`, `VideoFrameBufferInit`, `AudioDataInit`, `AudioDataCopyToOptions`, `EncodedChunkInit`, `CodecSupport`, `EncodedVideoChunkOutputCallback`, `EncodedAudioChunkOutputCallback`, `VideoFrameOutputCallback`, `AudioDataOutputCallback`, `WebCodecsErrorCallback` |
+| `dev.jayanpatel.flagon.web.transport` | [WebTransport](https://developer.mozilla.org/docs/Web/API/WebTransport_API) | `WebTransport`, `WebTransportBidirectionalStream`, `WebTransportDatagramDuplexStream`, `WebTransportOptions`, `WebTransportHash`, `WebTransportCloseInfo` |
+| `dev.jayanpatel.flagon.web.streams` | [Streams](https://developer.mozilla.org/docs/Web/API/Streams_API) | `WritableStream`, `WritableStreamDefaultWriter`. TeaVM's `org.teavm.jso.streams` has the readable side. |
+| `dev.jayanpatel.flagon.web.rtc` | [WebRTC](https://developer.mozilla.org/docs/Web/API/WebRTC_API) | `RTCPeerConnection`, `RTCDataChannel`, `RTCConfiguration`, `RTCIceServer`, `RTCDataChannelInit`, `RTCSessionDescriptionInit`, `RTCIceCandidateInit`, `RTCPeerConnectionIceEvent`, `RTCDataChannelEvent` |
+| `dev.jayanpatel.flagon.web.bluetooth` | [Web Bluetooth](https://developer.mozilla.org/docs/Web/API/Web_Bluetooth_API) | `Bluetooth`, `RequestDeviceOptions`, `BluetoothLEScanFilter`, `BluetoothDevice`, `BluetoothRemoteGATTServer`, `BluetoothRemoteGATTService`, `BluetoothRemoteGATTCharacteristic`, `BluetoothCharacteristicProperties` |
+| `dev.jayanpatel.flagon.web.usb` | [WebUSB](https://developer.mozilla.org/docs/Web/API/WebUSB_API) | `USB`, `USBDevice`, `USBConfiguration`, `USBDeviceRequestOptions`, `USBDeviceFilter`, `USBControlTransferParameters`, `USBInTransferResult`, `USBOutTransferResult`, `USBConnectionEvent` |
 
 `Bluetooth.requestDevice` and `USB.requestDevice` show a device chooser. Call them from a click or key press, or they reject with `SecurityError`.
