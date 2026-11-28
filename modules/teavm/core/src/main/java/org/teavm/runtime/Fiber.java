@@ -13,9 +13,9 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: the checks allow a missing fiber, saved objects grow without code that can pause, a
-// suspending call runs before the fiber is marked suspending, and a jspi build parks the wasm stack
-// on a promise in place of the coroutine rewrite
+// flagon: saved objects grow without code that can pause, a suspending call runs before the fiber
+// is marked suspending, and a jspi build parks the wasm stack on a promise in place of the coroutine
+// rewrite
 package org.teavm.runtime;
 
 import java.util.Arrays;
@@ -26,7 +26,7 @@ import org.teavm.interop.StaticInit;
 import org.teavm.interop.Unmanaged;
 
 @StaticInit
-public class Fiber {
+public final class Fiber {
     public static final int STATE_RUNNING = 0;
     public static final int STATE_SUSPENDING = 1;
     public static final int STATE_RESUMING = 2;
@@ -196,18 +196,18 @@ public class Fiber {
     }
 
     @Unmanaged
+    public static boolean isPresentAndSuspending(Fiber fiber) {
+        return fiber != null && fiber.isSuspending();
+    }
+
+    @Unmanaged
     public boolean isResuming() {
         return state == STATE_RESUMING;
     }
 
     @Unmanaged
-    public static boolean isSuspending(Fiber fiber) {
-        return fiber != null && fiber.state == STATE_SUSPENDING;
-    }
-
-    @Unmanaged
-    public static boolean isResuming(Fiber fiber) {
-        return fiber != null && fiber.state == STATE_RESUMING;
+    public static boolean isPresentAndResuming(Fiber fiber) {
+        return fiber != null && fiber.isResuming();
     }
 
     @Unmanaged
@@ -255,13 +255,24 @@ public class Fiber {
             return park(call);
         }
         Fiber fiber = current();
+        if (fiber == null) {
+            throw new IllegalStateException("Suspension point reached from non-threading context "
+                    + "(perhaps, from native JS method). See https://teavm.org/docs/runtime/coroutines.html "
+                    + "('Interaction with JavaScript' section)");
+        }
         Thread javaThread = Thread.currentThread();
         if (fiber.isResuming()) {
             fiber.state = STATE_RUNNING;
-            if (fiber.exception != null) {
-                throw fiber.exception;
+            // Take the outcome of this call and clear it, so that it does not leak into a later call. Without
+            // this, the exception of one failed call was thrown again by every later call that completed normally.
+            Throwable exception = fiber.exception;
+            Object result = fiber.result;
+            fiber.exception = null;
+            fiber.result = null;
+            if (exception != null) {
+                throw exception;
             }
-            return fiber.result;
+            return result;
         }
         PendingCall pendingCall = new PendingCall(call, lastPendingCall);
         if (lastPendingCall != null) {

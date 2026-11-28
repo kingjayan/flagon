@@ -70,7 +70,6 @@ public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
     public void started(DependencyAgent agent) {
         Loadable runnable = new Loadable(
                 new CompiledClasses(loader, agent.getClassSource()));
-        int skipped = 0;
         for (String name : classpath()) {
             if (!listed.contains(name)
                     && wanted.stream().noneMatch(one -> one.matcher(name).matches())) {
@@ -79,12 +78,8 @@ public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
             if (runnable.test(name, DEPTH)) {
                 agent.linkClass(name);
                 kept.add(name);
-            } else {
-                skipped++;
             }
         }
-        System.out.println("flagon: keeping " + kept.size() + " classes that " + PATTERNS
-                + " names, and leaving out " + skipped + " that the classpath cannot run");
     }
 
     @Override

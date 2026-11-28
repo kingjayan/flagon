@@ -414,11 +414,11 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
                         classInfo.initArrayFunction = getArrayConstructor(classInfo.getValueType());
                         classInfo.initArrayFunction.setReferenced(true);
                     }
-                    if (req.isAssignable() && !(type instanceof ValueType.Array)) {
-                        var supertypeFunction = supertypeGenerator.getIsSupertypeFunction(classInfo.getValueType());
-                        supertypeFunction.setReferenced(true);
-                        classInfo.supertypeFunction = supertypeFunction;
-                    }
+                }
+                if (!(type instanceof ValueType.Array arr) || arr.getItemType() instanceof ValueType.Primitive) {
+                    var supertypeFunction = supertypeGenerator.getIsSupertypeFunction(classInfo.getValueType());
+                    supertypeFunction.setReferenced(true);
+                    classInfo.supertypeFunction = supertypeFunction;
                 }
             }
         }
@@ -553,7 +553,8 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
                             .getGlobal(namePtr)
                             .structSet(classInfoCls.structure(), classInfoCls.simpleNameIndex());
                 }
-                if (cls.getParent() != null && metadataReq.superclass()) {
+                if (cls.getParent() != null && metadataReq.superclass()
+                        && !cls.hasModifier(ElementModifier.INTERFACE)) {
                     var parent = getClassInfo(cls.getParent());
                     target
                             .getGlobal(classInfo.pointer)
@@ -1185,8 +1186,8 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
         module.functions.add(function);
         var instanceLocal = new WasmLocal(standardClasses.objectClass().getType(), "instance");
         var originalLocal = new WasmLocal(objectStructure.getReference(), "original");
-        var originalDataLocal = new WasmLocal(arrayType.getNonNullReference(), "originalData");
-        var dataCopyLocal = new WasmLocal(arrayType.getNonNullReference(), "resultData");
+        var originalDataLocal = new WasmLocal(arrayType.getReference(), "originalData");
+        var dataCopyLocal = new WasmLocal(arrayType.getReference(), "resultData");
         function.add(instanceLocal);
         function.add(originalLocal);
         function.add(originalDataLocal);
@@ -1596,7 +1597,7 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
             wasmArray = getObjectArrayType();
         }
 
-        classInfo.structure.getFields().add(new WasmField(wasmArray.getNonNullReference().asStorage(),
+        classInfo.structure.getFields().add(new WasmField(wasmArray.getReference().asStorage(),
                 arrayDataFieldName()));
     }
 

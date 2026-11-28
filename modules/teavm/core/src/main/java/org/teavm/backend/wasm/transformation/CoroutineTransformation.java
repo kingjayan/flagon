@@ -13,8 +13,8 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: backports konsoletyper/teavm@964252367 onto 0.15.0, and types the blocks that
-// processOptimizedBlock and processOptimizedConditional make as nullable, like process() does
+// flagon: a branch out of either arm of a split conditional leaves the whole conditional, not
+// only its then arm, and a split block that takes values off the stack declares them
 package org.teavm.backend.wasm.transformation;
 
 import java.util.ArrayList;
@@ -196,7 +196,7 @@ public class CoroutineTransformation {
             this.inputTypes = inputTypes;
             this.outputTypes = outputTypes;
             this.suspendLabel = suspendLabel;
-            typeInference = new WasmTypeInference();
+            typeInference = new WasmTypeInference(true);
             typeInference.typeStack.addAll(inputTypes);
             minDepth = inputTypes.size();
         }
@@ -205,7 +205,7 @@ public class CoroutineTransformation {
             while (insn != null) {
                 var next = insn.getNext();
                 if (collector.isSuspending(insn)) {
-                    if (insn instanceof WasmBlock block && !block.isLoop() && block.getType() == null) {
+                    if (insn instanceof WasmBlock block && isOptimizableBlock(block)) {
                         processOptimizedBlock(block);
                         insn = next;
                         continue;
@@ -251,19 +251,28 @@ public class CoroutineTransformation {
             }
         }
 
+        private boolean isOptimizableBlock(WasmBlock block) {
+            return !block.isLoop() && block.getType() == null
+                    && (typeInference.typeStack.isEmpty() || !usedBreakTargets.contains(block));
+        }
+
         private void processOptimizedBlock(WasmBlock block) {
             var start = block.getBody().getFirst();
+            var outputTypes = List.copyOf(typeInference.typeStack);
             moveAllPreviousTo(block, block.getBody());
             process(start);
-            if (!typeInference.typeStack.isEmpty() || inputTypes.isEmpty()) {
-                block.setType(functionTypes.get(new WasmSignature(mapToNullableTypes(typeInference.typeStack),
-                        mapToNullableTypes(inputTypes))).asBlock());
+            if (!outputTypes.isEmpty() || !inputTypes.isEmpty()) {
+                block.setType(functionTypes.get(new WasmSignature(outputTypes, List.copyOf(inputTypes))).asBlock());
             }
+            typeInference.typeStack.clear();
+            typeInference.typeStack.addAll(outputTypes);
         }
 
         private boolean isOptimizableConditional(WasmConditional conditional) {
-            return conditional.getType() == null
-                    || (conditional.getType().getInputTypes().isEmpty() && !usedBreakTargets.contains(conditional));
+            if (conditional.getType() == null) {
+                return typeInference.typeStack.size() == 1 || !usedBreakTargets.contains(conditional);
+            }
+            return conditional.getType().getInputTypes().isEmpty() && !usedBreakTargets.contains(conditional);
         }
 
         private void processOptimizedConditional(WasmConditional conditional) {
@@ -274,9 +283,9 @@ public class CoroutineTransformation {
                 outputTypes.addAll(conditional.getType().getOutputTypes());
             }
             var wrapper = new WasmBlock(false);
-            if (!outputTypes.isEmpty() || inputTypes.isEmpty()) {
-                wrapper.setType(functionTypes.get(new WasmSignature(mapToNullableTypes(outputTypes),
-                        mapToNullableTypes(inputTypes))).asBlock());
+            if (!outputTypes.isEmpty() || !inputTypes.isEmpty()) {
+                wrapper.setType(functionTypes.get(new WasmSignature(outputTypes, List.copyOf(inputTypes)))
+                        .asBlock());
             }
             typeInference.typeStack.remove(typeInference.typeStack.size() - 1);
             minDepth = Math.min(minDepth, typeInference.typeStack.size());
@@ -298,8 +307,8 @@ public class CoroutineTransformation {
             } else {
                 var thenWrapper = new WasmBlock(false);
                 if (!inputTypes.isEmpty() || !typesAfterConditionCheck.isEmpty()) {
-                    thenWrapper.setType(functionTypes.get(new WasmSignature(mapToNullableTypes(typesAfterConditionCheck),
-                            mapToNullableTypes(inputTypes))).asBlock());
+                    thenWrapper.setType(functionTypes.get(new WasmSignature(typesAfterConditionCheck,
+                            List.copyOf(inputTypes))).asBlock());
                 }
                 moveAllPreviousTo(conditional, thenWrapper.getBody());
                 WasmInstructionUtil.negate(thenWrapper.getBody().getLast());
@@ -320,9 +329,7 @@ public class CoroutineTransformation {
                 process(thenWrapper.getNext());
 
                 var replacement = new BreakTargetReplacement(target -> {
-                    if (target == conditional.getThenBlock()) {
-                        return thenWrapper.getBody();
-                    } else if (target == conditional.getElseBlock()) {
+                    if (target == conditional.getThenBlock() || target == conditional.getElseBlock()) {
                         return wrapper.getBody();
                     } else {
                         return null;
@@ -332,7 +339,7 @@ public class CoroutineTransformation {
             }
 
             typeInference.typeStack.clear();
-            typeInference.typeStack.addAll(mapToNullableTypes(outputTypes));
+            typeInference.typeStack.addAll(outputTypes);
 
             conditional.insertPrevious(wrapper);
             conditional.delete();
@@ -481,6 +488,10 @@ public class CoroutineTransformation {
         block.insertPrevious(breakLabel);
         block.delete();
         block.setLoop(false);
+        // Branches to former loop now continue new loop, but falling through end of loop body means exit from loop
+        if (block.getBody().isEmpty() || !block.getBody().getLast().isTerminating()) {
+            block.getBody().add(new WasmBreak(breakLabel.getBody()));
+        }
         newLoop.getBody().add(block);
         newLoop.getBody().add(new WasmInt32Constant(stateIndex));
         newLoop.getBody().add(new WasmSetLocal(stateLocal));
@@ -518,7 +529,7 @@ public class CoroutineTransformation {
             var thenWrapper = new WasmBlock(false);
             thenWrapper.setType(functionTypes.get(new WasmSignature(Collections.emptyList(), inputTypes)).asBlock());
             thenWrapper.getBody().add(new WasmIntUnary(WasmIntType.INT32, WasmIntUnaryOperation.EQZ));
-            thenWrapper.getBody().add(new WasmBranch(conditional.getThenBlock()));
+            thenWrapper.getBody().add(new WasmBranch(thenWrapper.getBody()));
             thenWrapper.getBody().transferFrom(conditional.getThenBlock());
             var splitter = new ListSplitter(inputTypes, outputTypes, wrapper.getBody());
             var first = thenWrapper.getBody().getFirst();
@@ -536,9 +547,7 @@ public class CoroutineTransformation {
             splitter.process(wrapper.getBody().getFirst().getNext());
 
             var replacement = new BreakTargetReplacement(target -> {
-                if (target == conditional.getThenBlock()) {
-                    return thenWrapper.getBody();
-                } else if (target == conditional.getElseBlock()) {
+                if (target == conditional.getThenBlock() || target == conditional.getElseBlock()) {
                     return wrapper.getBody();
                 } else {
                     return null;
