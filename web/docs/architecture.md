@@ -70,8 +70,8 @@ Each adds JDK classes that TeaVM lacks.
 | `teavm/core` | `teavm-core` 0.15.0 rebuilt with compiler and class library fixes. `java.text` and `Locale` read their locale data from the page's `Intl`, not from CLDR data in the bundle. |
 | `teavm/jso` | `teavm-jso-impl` 0.15.0 rebuilt so a simple `@JSBody` compiles to backend operations, not text. |
 | `teavm` | Builds `teavm/core` and `teavm/jso` into `dev.flagon:teavm` before the main build. The TeaVM plugin loads it in place of the stock JARs. |
-| `dist/flagon` | Publishes the runtime, the platforms, LWJGL and the class libraries as `dev.flagon:flagon`. |
-| `dist/toolchain` | Publishes the bundle tools and the TeaVM plugins as `dev.flagon:toolchain`. |
+| `artifacts/flagon` | Publishes the runtime, the platforms, LWJGL and the class libraries as `dev.flagon:flagon`. |
+| `artifacts/toolchain` | Publishes the bundle tools and the TeaVM plugins as `dev.flagon:toolchain`. |
 | `build-logic` | The Gradle convention plugins. `flagon.bundle` applies the published `dev.flagon.bundle` from `build-logic/bundle-plugin`. |
 
 ### Bundles and examples

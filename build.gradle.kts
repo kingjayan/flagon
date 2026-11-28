@@ -47,7 +47,7 @@ tasks.register("lintJava") {
     description = "check java style in every module"
     dependsOn(
         subprojects
-            .filter { it.buildFile.exists() && !it.path.startsWith(":dist:") }
+            .filter { it.buildFile.exists() && !it.path.startsWith(":artifacts:") }
             .flatMap { listOf("${it.path}:checkstyleMain", "${it.path}:checkstyleTest") },
     )
 }

@@ -51,8 +51,8 @@ listOf(
     "toolchain:socket-classlib",
     "toolchain:sound-classlib",
     "toolchain:time-classlib",
-    "dist:flagon",
-    "dist:toolchain",
+    "artifacts:flagon",
+    "artifacts:toolchain",
 ).forEach(::module)
 
 if (file("vendor").listFiles()?.any { it.name.endsWith(".jar") } == true) {
