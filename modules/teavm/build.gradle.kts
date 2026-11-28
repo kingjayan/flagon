@@ -11,7 +11,7 @@ val shared = providers.fileContents(
 
 group = shared.map { it.getProperty("group") }.get()
 version = shared.map { it.getProperty("version") }.get()
-description = "teavm-core and teavm-jso-impl 0.15.0, rebuilt with the fixes Flagon needs"
+description = "teavm-core and teavm-jso-impl 0.17.0, rebuilt with the fixes Flagon needs"
 
 sourceSets {
     main {

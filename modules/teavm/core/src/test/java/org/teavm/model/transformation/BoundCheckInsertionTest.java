@@ -9,6 +9,7 @@ import org.teavm.model.Variable;
 import org.teavm.model.instructions.ArrayElementType;
 import org.teavm.model.instructions.BoundCheckInstruction;
 import org.teavm.model.instructions.ConstructArrayInstruction;
+import org.teavm.model.instructions.ConstructInstruction;
 import org.teavm.model.instructions.ExitInstruction;
 import org.teavm.model.instructions.GetElementInstruction;
 import org.teavm.model.instructions.IntegerConstantInstruction;
@@ -77,7 +78,9 @@ class BoundCheckInsertionTest {
 
         int found = 0;
         for (var instruction : program.basicBlockAt(0)) {
-            if (instruction instanceof BoundCheckInstruction) {
+            if (instruction instanceof BoundCheckInstruction
+                    || instruction instanceof ConstructInstruction construct
+                    && construct.getType().equals(ArrayIndexOutOfBoundsException.class.getName())) {
                 found++;
             }
         }

@@ -19,12 +19,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.teavm.ast.InvocationExpr;
 import org.teavm.backend.wasm.intrinsics.WasmGCInlineIntrinsicContext;
 import org.teavm.backend.wasm.model.WasmLocal;
 import org.teavm.backend.wasm.model.WasmType;
 import org.teavm.backend.wasm.model.instruction.WasmInstructionBuilder;
 import org.teavm.jso.impl.JSBodyAstEmitter;
+import org.teavm.model.Variable;
+import org.teavm.model.instructions.InvokeInstruction;
 import org.teavm.rhino.javascript.Token;
 import org.teavm.rhino.javascript.ast.AstNode;
 import org.teavm.rhino.javascript.ast.AstRoot;
@@ -56,7 +57,7 @@ final class WasmGCJSBodyLowering {
     private final WasmGCJsoCommonGenerator commonGen;
     private final WasmGCJSFunctions jsFunctions;
 
-    private final Map<String, WasmLocal> arguments = new HashMap<>();
+    private final Map<String, Variable> arguments = new HashMap<>();
     private WasmGCInlineIntrinsicContext context;
 
     WasmGCJSBodyLowering(WasmGCJsoCommonGenerator commonGen, WasmGCJSFunctions jsFunctions) {
@@ -64,7 +65,7 @@ final class WasmGCJSBodyLowering {
         this.jsFunctions = jsFunctions;
     }
 
-    Result apply(JSBodyAstEmitter emitter, boolean inlined, boolean wantsValue, InvocationExpr invocation,
+    Result apply(JSBodyAstEmitter emitter, boolean inlined, boolean wantsValue, InvokeInstruction invocation,
             WasmGCInlineIntrinsicContext context, WasmInstructionBuilder builder) {
         if (emitter.imports().length > 0) {
             return null;
@@ -74,7 +75,12 @@ final class WasmGCJSBodyLowering {
             names.add("__this__");
         }
         names.addAll(List.of(emitter.parameterNames()));
-        if (names.size() != invocation.getArguments().size()) {
+        var values = new ArrayList<Variable>();
+        if (invocation.getInstance() != null) {
+            values.add(invocation.getInstance());
+        }
+        values.addAll(invocation.getArguments());
+        if (names.size() != values.size()) {
             return null;
         }
         var body = statementsOf(emitter, inlined);
@@ -83,21 +89,10 @@ final class WasmGCJSBodyLowering {
         }
 
         this.context = context;
-        var taken = new ArrayList<WasmLocal>();
         for (var at = 0; at < names.size(); ++at) {
-            var local = context.tempVars().acquire(WasmType.EXTERN);
-            taken.add(local);
-            arguments.put(names.get(at), local);
-            context.generate(builder, invocation.getArguments().get(at));
-            builder.setLocal(local);
+            arguments.put(names.get(at), values.get(at));
         }
-
-        var result = write(body, builder);
-
-        for (var local : taken) {
-            context.tempVars().release(local);
-        }
-        return result;
+        return write(body, builder);
     }
 
     /** the statements of a body */
@@ -174,7 +169,8 @@ final class WasmGCJSBodyLowering {
         if (node instanceof KeywordLiteral) {
             var kind = node.getType();
             return kind == Token.THIS && names.contains("__this__")
-                    || kind == Token.TRUE || kind == Token.FALSE || kind == Token.NULL;
+                    || kind == Token.TRUE || kind == Token.FALSE || kind == Token.NULL
+                    || kind == Token.UNDEFINED;
         }
         if (node instanceof ObjectLiteral) {
             return ((ObjectLiteral) node).getElements().isEmpty();
@@ -253,13 +249,12 @@ final class WasmGCJSBodyLowering {
         builder.getGlobal(commonGen.jsStringConstant(target.getProperty().getIdentifier()));
         write(assignment.getRight(), builder);
         if (gives) {
-            written = context.tempVars().acquire(WasmType.EXTERN);
+            written = context.newWasmLocal(WasmType.EXTERN);
             builder.teeLocal(written);
         }
         builder.call(jsFunctions.getSetter());
         if (written != null) {
             builder.getLocal(written);
-            context.tempVars().release(written);
         }
     }
 
@@ -337,6 +332,9 @@ final class WasmGCJSBodyLowering {
             writeName("__this__", builder);
         } else if (kind == Token.NULL) {
             builder.nullConst(WasmType.EXTERN);
+        } else if (kind == Token.UNDEFINED) {
+            builder.getGlobal(commonGen.jsStringConstant("undefined"));
+            builder.call(jsFunctions.getGlobalReader());
         } else {
             builder.i32Const(kind == Token.TRUE ? 1 : 0);
             builder.call(jsFunctions.getBooleanWrapper());
@@ -344,9 +342,9 @@ final class WasmGCJSBodyLowering {
     }
 
     private void writeName(String identifier, WasmInstructionBuilder builder) {
-        var local = arguments.get(identifier);
-        if (local != null) {
-            builder.getLocal(local);
+        var variable = arguments.get(identifier);
+        if (variable != null) {
+            context.emitLocal(builder, variable);
         } else {
             builder.getGlobal(commonGen.jsStringConstant(identifier));
             builder.call(jsFunctions.getGlobalReader());

@@ -1,5 +1,5 @@
 [versions]
-teavm = "0.15.0"
+teavm = "0.17.0"
 junit = "5.11.4"
 checkstyle = "10.21.1"
 lwjgl2 = "2.9.3"

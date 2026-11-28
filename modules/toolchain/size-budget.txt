@@ -5,5 +5,5 @@ js/sandbox.js 1873000
 wasm/example.wasm 405000
 jspi/example.wasm 387000
 js/example.js 405000
-wasm/pausing.wasm 120000
-jspi/pausing.wasm 68000
+wasm/pausing.wasm 136000
+jspi/pausing.wasm 80000

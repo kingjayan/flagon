@@ -35,6 +35,8 @@ public class WasiTransformation implements ClassHolderTransformer {
                     ValueType.LONG, ValueType.INTEGER),
                     new MethodReference(QUEUE, "offerQueued", ValueType.object(EVENT), ValueType.LONG,
                             ValueType.INTEGER)),
+            new Replacement(QUEUE, new MethodDescriptor("killOutside", int.class, void.class),
+                    new MethodReference(QUEUE, "killQueued", ValueType.INTEGER, ValueType.VOID)),
             new Replacement(QUEUE, new MethodDescriptor("waitFor", long.class, void.class),
                     new MethodReference(WASI, "sleep", ValueType.LONG, ValueType.VOID)),
             new Replacement(QUEUE, new MethodDescriptor("interrupt", void.class), null),
