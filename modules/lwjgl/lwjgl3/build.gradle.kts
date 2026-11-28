@@ -1,5 +1,5 @@
 plugins {
-    id("flagon.published")
+    id("flagon.java")
 }
 
 // the real gl and gl es classes, which the surface tests read and never load
@@ -21,8 +21,4 @@ tasks.named<Test>("test") {
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         listOf("-Dflagon.opengl=${gl.singleFile}", "-Dflagon.opengles=${gles.singleFile}")
     })
-}
-
-publishing.publications.named<MavenPublication>("maven") {
-    artifactId = "lwjgl3-compat"
 }

@@ -74,31 +74,27 @@ val teavmCompiler = configurations.create("teavmCompiler") {
     exclude(group = "org.teavm", module = "teavm-jso-impl")
 }
 
-// a flagon module: the project inside this repository, the published artifact outside it
-fun flagon(path: String, artifact: String): Any =
-    rootProject.findProject(path)?.takeIf { it.group == "dev.flagon" }?.let { project(path) }
-        ?: "dev.flagon:$artifact:${FlagonVersions.flagon}"
+// a toolchain module: the project inside this repository, the published toolchain outside it
+fun toolchain(module: String): Any =
+    rootProject.findProject(":toolchain:$module")?.takeIf { it.group == "dev.flagon" }
+        ?.let { project(it.path) }
+        ?: "dev.flagon:toolchain:${FlagonVersions.flagon}"
 
-val resourcePack = flagon(":toolchain:resource-pack", "resource-pack")
-val patchedCore = "dev.flagon:teavm-core-patched:${FlagonVersions.flagon}"
-val patchedJso = "dev.flagon:teavm-jso-impl-patched:${FlagonVersions.flagon}"
+val resourcePack = toolchain("resource-pack")
+val patched = "dev.flagon:teavm:${FlagonVersions.flagon}"
 
 dependencies {
     bundleTools(resourcePack)
-    typesTool(flagon(":toolchain:js-types", "js-types"))
+    typesTool(toolchain("js-types"))
     compileOnly(resourcePack)
-    compileOnly(patchedCore)
-    compileOnly(patchedJso)
+    compileOnly(patched)
 
-    add(teavmClasspath.name, patchedCore)
-    add(teavmClasspath.name, patchedJso)
+    add(teavmClasspath.name, patched)
     add(teavmClasspath.name, resourcePack)
-    teavmPatched(patchedCore)
-    teavmPatched(patchedJso)
+    teavmPatched(patched)
 
     teavmCompiler("org.teavm:teavm-tooling:${FlagonVersions.teavm}")
-    teavmCompiler(patchedCore)
-    teavmCompiler(patchedJso)
+    teavmCompiler(patched)
 }
 
 teavmClasspath.configure {

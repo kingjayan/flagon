@@ -51,15 +51,15 @@ listOf(
     "toolchain:socket-classlib",
     "toolchain:sound-classlib",
     "toolchain:time-classlib",
+    "artifacts:flagon",
+    "artifacts:toolchain",
 ).forEach(::module)
 
 if (file("vendor").listFiles()?.any { it.name.endsWith(".jar") } == true) {
     module("bundles:app")
 }
 
-includeBuild("modules/teavm/patches") {
-    name = "teavm-patches"
-}
+includeBuild("modules/teavm")
 
 include("example-app")
 project(":example-app").projectDir = file("examples/app")
