@@ -1,5 +1,5 @@
 plugins {
-    id("flagon.published")
+    id("flagon.java")
 }
 
 dependencies {
@@ -18,11 +18,6 @@ val testJar = tasks.register<Jar>("testJar") {
 
 artifacts {
     add(testFixtures.name, testJar)
-}
-
-publishing.publications.named<MavenPublication>("maven") {
-    artifactId = "lwjgl-core"
-    artifact(testJar)
 }
 
 val shaderSources = layout.projectDirectory.dir("src/main/glsl")

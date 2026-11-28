@@ -11,8 +11,7 @@ java {
 }
 
 dependencies {
-    implementation("dev.flagon:runtime:${FlagonVersions.flagon}")
-    implementation("dev.flagon:platform-browser:${FlagonVersions.flagon}")
+    implementation("dev.flagon:flagon:${FlagonVersions.flagon}")
 }
 
 bundle {

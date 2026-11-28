@@ -47,43 +47,42 @@ tasks.register("lintJava") {
     description = "check java style in every module"
     dependsOn(
         subprojects
-            .filter { it.buildFile.exists() }
+            .filter { it.buildFile.exists() && !it.path.startsWith(":dist:") }
             .flatMap { listOf("${it.path}:checkstyleMain", "${it.path}:checkstyleTest") },
     )
 }
 
-val patches = listOf("teavm-core-patched", "teavm-jso-impl-patched")
-
 tasks.named("clean") {
-    dependsOn(patches.map { gradle.includedBuild("teavm-patches").task(":$it:clean") })
+    dependsOn(gradle.includedBuild("teavm").task(":clean"))
 }
 
 tasks.register("test") {
     group = "verification"
     description = "run the tests of the teavm patches"
-    dependsOn(patches.map { gradle.includedBuild("teavm-patches").task(":$it:test") })
+    dependsOn(gradle.includedBuild("teavm").task(":test"))
 }
 
 // the published builds beside this one: the patched teavm and the bundle plugin
-fun includedPublish(task: String) =
-    patches.map { gradle.includedBuild("teavm-patches").task(":$it:$task") } +
-        gradle.includedBuild("build-logic").task(":bundle-plugin:$task")
+fun includedPublish(task: String) = listOf(
+    gradle.includedBuild("teavm").task(":$task"),
+    gradle.includedBuild("build-logic").task(":bundle-plugin:$task"),
+)
 
 val publishAll = tasks.register("publish") {
     group = "publishing"
-    description = "deploy every module to the package registry"
+    description = "deploy every artifact to the package registry"
     dependsOn(includedPublish("publish"))
 }
 
 val publishLocal = tasks.register("publishToMavenLocal") {
     group = "publishing"
-    description = "install every module in the local maven repository"
+    description = "install every artifact in the local maven repository"
     dependsOn(includedPublish("publishToMavenLocal"))
 }
 
 subprojects {
     val module = this
-    plugins.withId("flagon.published") {
+    plugins.withId("flagon.merged") {
         publishAll.configure { dependsOn(module.tasks.named("publish")) }
         publishLocal.configure { dependsOn(module.tasks.named("publishToMavenLocal")) }
     }

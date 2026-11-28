@@ -1,5 +1,5 @@
 plugins {
-    id("flagon.published")
+    id("flagon.java")
 }
 
 // the real openal classes, which the surface test reads and never loads
@@ -20,8 +20,4 @@ tasks.named<Test>("test") {
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         listOf("-Dflagon.openal.lwjgl2=${lwjgl2.singleFile}", "-Dflagon.openal.lwjgl3=${lwjgl3.singleFile}")
     })
-}
-
-publishing.publications.named<MavenPublication>("maven") {
-    artifactId = "lwjgl2-compat"
 }

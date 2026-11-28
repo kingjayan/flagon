@@ -28,6 +28,7 @@ val unpackStock = tasks.register<Sync>("unpackStock") {
     val java: FileTree = main.java
     val resources: FileTree = main.resources
     from(provider { stock.map { zipTree(it) } })
+    exclude("META-INF/MANIFEST.MF")
     exclude { replaces(it.relativePath.pathString, java, resources) }
     inputs.files(java, resources).withPropertyName("patches")
     into(layout.buildDirectory.dir("stock"))

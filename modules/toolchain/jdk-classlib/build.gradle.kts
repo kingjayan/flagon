@@ -1,10 +1,10 @@
 plugins {
     id("flagon.classlib")
-    id("flagon.published")
+    id("flagon.java")
 }
 
 dependencies {
-    compileOnly("dev.flagon:teavm-core-patched:${project.version}")
+    compileOnly("dev.flagon:teavm:${project.version}")
     compileOnly(libs.teavm.jso)
 }
 

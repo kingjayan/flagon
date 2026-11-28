@@ -1764,7 +1764,7 @@ class BrowserWorkers implements Workers
 
 ## dev.flagon.web
 
-`platform/web`, published as `dev.flagon:platform-web`: JSO bindings for the web APIs that TeaVM's `jso-apis` lacks, and an IndexedDB store. Add it to a bundle that uses them.
+`platform/web`: JSO bindings for the web APIs that TeaVM's `jso-apis` lacks, and an IndexedDB store. Add it to a bundle that uses them.
 
 Each binding tells whether the browser has its API: `isSupported()`, or `get()` that returns null. A method that returns a `JSPromise` does not wait. `Promises.await` waits for it.
 

@@ -42,6 +42,11 @@ sourceSets.main {
 }
 
 publishing {
+    // the plugin jar takes the marker's coordinates, so the plugin is one package
+    publications.withType<MavenPublication>().matching { it.name == "pluginMaven" }.configureEach {
+        groupId = "dev.flagon.bundle"
+        artifactId = "dev.flagon.bundle.gradle.plugin"
+    }
     repositories {
         maven {
             name = "github"
@@ -54,4 +59,8 @@ publishing {
             }
         }
     }
+}
+
+tasks.withType<AbstractPublishToMaven>().configureEach {
+    enabled = !name.contains("PluginMarker")
 }

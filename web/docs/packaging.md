@@ -227,9 +227,7 @@ plugins {
 }
 
 dependencies {
-    implementation("dev.flagon:runtime:${FlagonVersions.flagon}")
-    implementation("dev.flagon:platform-browser:${FlagonVersions.flagon}")
-    implementation("dev.flagon:lwjgl2-compat:${FlagonVersions.flagon}")
+    implementation("dev.flagon:flagon:${FlagonVersions.flagon}")
 }
 
 bundle {
@@ -238,7 +236,7 @@ bundle {
 }
 ```
 
-`FlagonVersions.flagon` is the plugin's version, so the modules match it. A module published from `:toolchain:<name>` is `dev.flagon:<name>`, and one from `:platform:<name>` is `dev.flagon:platform-<name>`. `:lwjgl:lwjgl2` and `:lwjgl:lwjgl3` are `lwjgl2-compat` and `lwjgl3-compat`.
+`FlagonVersions.flagon` is the plugin's version, so the modules match it. `dev.flagon:flagon` holds the runtime, the platforms, LWJGL and the class libraries. The plugin adds `dev.flagon:toolchain` and `dev.flagon:teavm` itself.
 
 The entry point, the catalog and the settings are the same as in a [bundle module](#bundle-modules). The tasks are `bundle` and `bundleFast`.
 
@@ -359,5 +357,5 @@ These are stable for downstream use. Everything else may change.
 | `BrowserPlatform.create` | Makes the browser platform. |
 | `@Reflectable`, `flagon.reflect.*` | Controls what reflection keeps. |
 | `window.__flagonHost` | The host page bridge. |
-| `dev.flagon:*` | Published module coordinates. |
+| `dev.flagon:flagon`, `dev.flagon:toolchain`, `dev.flagon:teavm` | Published artifacts. |
 | `dev.flagon.bundle` | The bundle plugin and its `bundle` settings. |
