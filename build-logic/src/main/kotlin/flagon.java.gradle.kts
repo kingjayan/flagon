@@ -3,6 +3,7 @@ import org.gradle.accessors.dm.LibrariesForLibs
 plugins {
     id("flagon.toolchain")
     checkstyle
+    eclipse
 }
 
 val libs = the<LibrariesForLibs>()
@@ -33,3 +34,20 @@ tasks.withType<Test>().configureEach {
 
 configurations.named("testCompileOnly") { extendsFrom(configurations["compileOnly"]) }
 configurations.named("testRuntimeOnly") { extendsFrom(configurations["compileOnly"]) }
+
+// the ide sees the patched teavm as a project, without the stock jars it patches
+val stockTeavm = configurations.create("stockTeavm") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+dependencies {
+    stockTeavm(libs.teavm.core)
+    stockTeavm(libs.teavm.jso.impl)
+    stockTeavm(libs.teavm.classlib)
+}
+afterEvaluate {
+    val patched = configurations["compileOnly"].dependencies.any { it.group == "dev.flagon" && it.name == "teavm" }
+    if (patched) {
+        eclipse.classpath.plusConfigurations.add(stockTeavm)
+    }
+}

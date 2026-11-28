@@ -1,8 +1,12 @@
 import dev.flagon.build.ClasslibExtension
 import dev.flagon.build.UntrackedArguments
 
+import org.gradle.plugins.ide.eclipse.model.Classpath
+import org.gradle.plugins.ide.eclipse.model.Container
+
 plugins {
     id("flagon.java")
+    eclipse
 }
 
 val classlib = extensions.create<ClasslibExtension>("classlib")
@@ -18,4 +22,16 @@ tasks.withType<JavaCompile>().configureEach {
             listOf("--add-reads", "$it=ALL-UNNAMED", "--patch-module", "$it=$patched")
         })
     })
+}
+
+// the ide reads no compiler arguments, so its model patches the module the same way
+eclipse.classpath.file.whenMerged {
+    val module = classlib.module.get()
+    (this as Classpath).entries.filterIsInstance<Container>()
+        .filter { it.path.startsWith("org.eclipse.jdt.launching.JRE_CONTAINER") }
+        .forEach {
+            it.entryAttributes["module"] = "true"
+            it.entryAttributes["patch-module"] = "$module=${eclipse.project.name}"
+            it.entryAttributes["add-reads"] = "$module=ALL-UNNAMED"
+        }
 }
