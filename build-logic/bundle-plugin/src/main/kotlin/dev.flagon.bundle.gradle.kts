@@ -317,6 +317,7 @@ val generateWasi = tasks.register<GenerateWasmGCTask>("generateWasi") {
     // wasm-tools refuses the name section teavm writes, and wasi prints no stack anyway
     obfuscated.set(true)
     strict.set(generateWasmGC.flatMap { it.strict })
+    asyncEnabled.set(generateWasmGC.flatMap { it.asyncEnabled })
     sourceMap.set(false)
     debugInformation.set(false)
     properties.putAll(generateWasmGC.flatMap { it.properties })
