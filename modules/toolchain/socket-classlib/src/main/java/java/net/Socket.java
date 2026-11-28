@@ -1,6 +1,6 @@
 package java.net;
 
-import dev.flagon.runtime.net.NetworkSocket;
+import dev.jayanpatel.flagon.runtime.net.NetworkSocket;
 
 import java.io.IOException;
 import java.io.InputStream;

@@ -1,8 +1,8 @@
 package org.lwjgl.input;
 
-import dev.flagon.lwjgl.internal.InputState;
-import dev.flagon.platform.input.KeyEvent;
-import dev.flagon.platform.input.Scancode;
+import dev.jayanpatel.flagon.lwjgl.internal.InputState;
+import dev.jayanpatel.flagon.platform.input.KeyEvent;
+import dev.jayanpatel.flagon.platform.input.Scancode;
 import org.lwjgl.LWJGLException;
 
 /**

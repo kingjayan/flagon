@@ -1,6 +1,6 @@
 package org.lwjgl.system;
 
-import dev.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

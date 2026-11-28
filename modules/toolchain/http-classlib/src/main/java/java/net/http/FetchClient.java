@@ -1,8 +1,8 @@
 package java.net.http;
 
-import dev.flagon.platform.Platforms;
-import dev.flagon.platform.net.Fetch;
-import dev.flagon.platform.net.NetworkException;
+import dev.jayanpatel.flagon.platform.Platforms;
+import dev.jayanpatel.flagon.platform.net.Fetch;
+import dev.jayanpatel.flagon.platform.net.NetworkException;
 
 import java.io.IOException;
 import java.net.Authenticator;

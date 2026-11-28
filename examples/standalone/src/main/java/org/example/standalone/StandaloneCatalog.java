@@ -1,6 +1,6 @@
 package org.example.standalone;
 
-import dev.flagon.runtime.ProgramCatalog;
+import dev.jayanpatel.flagon.runtime.ProgramCatalog;
 
 import java.io.IOException;
 

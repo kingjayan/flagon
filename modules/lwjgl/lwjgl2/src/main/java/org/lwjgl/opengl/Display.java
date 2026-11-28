@@ -1,11 +1,11 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.GLState;
-import dev.flagon.lwjgl.internal.InputState;
-import dev.flagon.platform.Platform;
-import dev.flagon.platform.Platforms;
-import dev.flagon.platform.UnsupportedCapabilityException;
-import dev.flagon.platform.display.DisplaySurface;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.InputState;
+import dev.jayanpatel.flagon.platform.Platform;
+import dev.jayanpatel.flagon.platform.Platforms;
+import dev.jayanpatel.flagon.platform.UnsupportedCapabilityException;
+import dev.jayanpatel.flagon.platform.display.DisplaySurface;
 import org.lwjgl.LWJGLException;
 
 public final class Display {

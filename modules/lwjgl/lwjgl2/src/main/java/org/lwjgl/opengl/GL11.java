@@ -1,14 +1,14 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.ClientArray;
-import dev.flagon.lwjgl.internal.Lighting;
-import dev.flagon.lwjgl.internal.Ops;
-import dev.flagon.lwjgl.internal.TextureEnvironment;
-import dev.flagon.lwjgl.internal.TextureGeneration;
-import dev.flagon.lwjgl.internal.VertexArrays;
-import dev.flagon.platform.graphics.AttributeType;
-import dev.flagon.platform.graphics.CompareFunc;
-import dev.flagon.platform.graphics.GraphicsError;
+import dev.jayanpatel.flagon.lwjgl.internal.ClientArray;
+import dev.jayanpatel.flagon.lwjgl.internal.Lighting;
+import dev.jayanpatel.flagon.lwjgl.internal.Ops;
+import dev.jayanpatel.flagon.lwjgl.internal.TextureEnvironment;
+import dev.jayanpatel.flagon.lwjgl.internal.TextureGeneration;
+import dev.jayanpatel.flagon.lwjgl.internal.VertexArrays;
+import dev.jayanpatel.flagon.platform.graphics.AttributeType;
+import dev.jayanpatel.flagon.platform.graphics.CompareFunc;
+import dev.jayanpatel.flagon.platform.graphics.GraphicsError;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;

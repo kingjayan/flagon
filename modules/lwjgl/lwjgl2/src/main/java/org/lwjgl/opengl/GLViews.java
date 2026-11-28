@@ -1,6 +1,6 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.Buffers;
+import dev.jayanpatel.flagon.lwjgl.internal.Buffers;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;

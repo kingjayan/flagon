@@ -6,7 +6,7 @@ export interface Demo {
   source: string;
 }
 
-const SANDBOX = 'modules/bundles/sandbox/src/main/java/dev/flagon/sandbox';
+const SANDBOX = 'modules/bundles/sandbox/src/main/java/dev/jayanpatel/flagon/sandbox';
 const EXAMPLES = 'examples/app/src/main/java/org/example';
 
 export const SOURCE_ROOT = 'https://github.com/KingJayan/flagon/blob/main/';

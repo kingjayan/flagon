@@ -1,9 +1,9 @@
 package org.example.standalone;
 
-import dev.flagon.platform.browser.BrowserPlatform;
-import dev.flagon.runtime.FlagonRuntime;
-import dev.flagon.runtime.MainProgram;
-import dev.flagon.runtime.ProgramRegistry;
+import dev.jayanpatel.flagon.platform.browser.BrowserPlatform;
+import dev.jayanpatel.flagon.runtime.FlagonRuntime;
+import dev.jayanpatel.flagon.runtime.MainProgram;
+import dev.jayanpatel.flagon.runtime.ProgramRegistry;
 
 public final class StandaloneMain {
 

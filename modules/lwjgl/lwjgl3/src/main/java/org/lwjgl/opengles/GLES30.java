@@ -1,6 +1,6 @@
 package org.lwjgl.opengles;
 
-import dev.flagon.lwjgl.internal.PixelSizes;
+import dev.jayanpatel.flagon.lwjgl.internal.PixelSizes;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;

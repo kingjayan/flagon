@@ -2,7 +2,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "dev.flagon.build"
+group = "dev.jayanpatel.flagon.build"
 version = "0"
 
 dependencies {

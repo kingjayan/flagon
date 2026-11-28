@@ -1,7 +1,7 @@
 package javax.imageio;
 
-import dev.flagon.platform.Platforms;
-import dev.flagon.platform.graphics.Drawing;
+import dev.jayanpatel.flagon.platform.Platforms;
+import dev.jayanpatel.flagon.platform.graphics.Drawing;
 
 import java.awt.image.BufferedImage;
 import java.awt.image.RenderedImage;

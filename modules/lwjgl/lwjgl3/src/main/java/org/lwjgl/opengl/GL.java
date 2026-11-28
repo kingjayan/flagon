@@ -1,7 +1,7 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.GLState;
-import dev.flagon.platform.graphics.GraphicsInfo;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.platform.graphics.GraphicsInfo;
 
 import java.util.LinkedHashSet;
 import java.util.Set;

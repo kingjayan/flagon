@@ -1,11 +1,11 @@
 package org.lwjgl.openal;
 
-import dev.flagon.lwjgl.internal.ALState;
-import dev.flagon.lwjgl.internal.Buffers;
-import dev.flagon.platform.audio.AudioDevice;
-import dev.flagon.platform.audio.AudioException;
-import dev.flagon.platform.audio.AudioFormat;
-import dev.flagon.platform.audio.SourceState;
+import dev.jayanpatel.flagon.lwjgl.internal.ALState;
+import dev.jayanpatel.flagon.lwjgl.internal.Buffers;
+import dev.jayanpatel.flagon.platform.audio.AudioDevice;
+import dev.jayanpatel.flagon.platform.audio.AudioException;
+import dev.jayanpatel.flagon.platform.audio.AudioFormat;
+import dev.jayanpatel.flagon.platform.audio.SourceState;
 
 import java.nio.ByteBuffer;
 import java.nio.DoubleBuffer;

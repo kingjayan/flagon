@@ -4,6 +4,6 @@ plugins {
 }
 
 dependencies {
-    compileOnly("dev.flagon:teavm:${project.version}")
+    compileOnly("dev.jayanpatel.flagon:teavm:${project.version}")
     compileOnly(libs.teavm.jso)
 }

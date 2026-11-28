@@ -1,4 +1,4 @@
-import dev.flagon.build.replaces
+import dev.jayanpatel.flagon.build.replaces
 import org.gradle.accessors.dm.LibrariesForLibs
 
 plugins {

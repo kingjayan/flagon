@@ -1,7 +1,7 @@
 package java.awt.image;
 
-import dev.flagon.platform.Platforms;
-import dev.flagon.platform.graphics.Canvas2D;
+import dev.jayanpatel.flagon.platform.Platforms;
+import dev.jayanpatel.flagon.platform.graphics.Canvas2D;
 
 import java.awt.Graphics;
 import java.awt.Graphics2D;

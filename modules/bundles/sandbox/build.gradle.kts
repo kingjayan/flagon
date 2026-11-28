@@ -1,4 +1,4 @@
-import dev.flagon.build.RunMain
+import dev.jayanpatel.flagon.build.RunMain
 plugins {
     id("flagon.bundle")
 }
@@ -30,10 +30,10 @@ dependencies {
 }
 
 bundle {
-    mainClass.set("dev.flagon.sandbox.SandboxMain")
-    catalogClass.set("dev.flagon.sandbox.SandboxCatalog")
-    reflectClasses.set("dev.flagon.sandbox.ReflectedBy*")
-    reflectProxies.set("dev.flagon.sandbox.Proxied")
+    mainClass.set("dev.jayanpatel.flagon.sandbox.SandboxMain")
+    catalogClass.set("dev.jayanpatel.flagon.sandbox.SandboxCatalog")
+    reflectClasses.set("dev.jayanpatel.flagon.sandbox.ReflectedBy*")
+    reflectProxies.set("dev.jayanpatel.flagon.sandbox.Proxied")
     reflectConverted.set("java.lang.Integer")
     apartFrom.set(256)
 }

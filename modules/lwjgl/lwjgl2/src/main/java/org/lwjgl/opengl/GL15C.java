@@ -1,13 +1,13 @@
 package org.lwjgl.opengl;
 
 import org.lwjgl.PointerBuffer;
-import dev.flagon.lwjgl.internal.Addresses;
-import dev.flagon.lwjgl.internal.Buffers;
-import dev.flagon.lwjgl.internal.EsWaits;
-import dev.flagon.lwjgl.internal.GLState;
-import dev.flagon.lwjgl.internal.MappedBuffers;
-import dev.flagon.platform.graphics.BufferTarget;
-import dev.flagon.platform.graphics.BufferUsage;
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.lwjgl.internal.Buffers;
+import dev.jayanpatel.flagon.lwjgl.internal.EsWaits;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.MappedBuffers;
+import dev.jayanpatel.flagon.platform.graphics.BufferTarget;
+import dev.jayanpatel.flagon.platform.graphics.BufferUsage;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;

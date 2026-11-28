@@ -1,7 +1,7 @@
 package org.lwjgl.input;
 
-import dev.flagon.lwjgl.internal.InputState;
-import dev.flagon.platform.input.MouseEvent;
+import dev.jayanpatel.flagon.lwjgl.internal.InputState;
+import dev.jayanpatel.flagon.platform.input.MouseEvent;
 import org.lwjgl.LWJGLException;
 
 /**

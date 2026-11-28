@@ -1,7 +1,7 @@
 package java.awt.image;
 
-import dev.flagon.awt.Text;
-import dev.flagon.platform.graphics.Canvas2D;
+import dev.jayanpatel.flagon.awt.Text;
+import dev.jayanpatel.flagon.platform.graphics.Canvas2D;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;

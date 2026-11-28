@@ -1,6 +1,6 @@
 package java.time;
 
-import dev.flagon.time.Names;
+import dev.jayanpatel.flagon.time.Names;
 import java.time.format.TextStyle;
 import java.time.temporal.ChronoField;
 import java.time.temporal.ChronoUnit;

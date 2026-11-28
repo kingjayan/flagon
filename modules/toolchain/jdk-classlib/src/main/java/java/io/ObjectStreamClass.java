@@ -1,7 +1,7 @@
 package java.io;
 
-import dev.flagon.classlib.KeptData;
-import dev.flagon.serial.Unconstructed;
+import dev.jayanpatel.flagon.classlib.KeptData;
+import dev.jayanpatel.flagon.serial.Unconstructed;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;

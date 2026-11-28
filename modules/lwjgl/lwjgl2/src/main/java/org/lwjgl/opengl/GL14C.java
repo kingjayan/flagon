@@ -1,9 +1,9 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.GLState;
-import dev.flagon.lwjgl.internal.Ops;
-import dev.flagon.platform.graphics.BlendEquation;
-import dev.flagon.platform.graphics.BlendFactor;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.Ops;
+import dev.jayanpatel.flagon.platform.graphics.BlendEquation;
+import dev.jayanpatel.flagon.platform.graphics.BlendFactor;
 
 import java.nio.IntBuffer;
 import java.nio.FloatBuffer;

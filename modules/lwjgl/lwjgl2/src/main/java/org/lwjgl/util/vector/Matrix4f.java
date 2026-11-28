@@ -1,6 +1,6 @@
 package org.lwjgl.util.vector;
 
-import dev.flagon.lwjgl.internal.Matrix4;
+import dev.jayanpatel.flagon.lwjgl.internal.Matrix4;
 
 import java.nio.FloatBuffer;
 

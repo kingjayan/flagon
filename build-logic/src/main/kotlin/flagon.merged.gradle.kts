@@ -1,4 +1,4 @@
-import dev.flagon.build.MergeServices
+import dev.jayanpatel.flagon.build.MergeServices
 
 // publishes the modules in `merged` as one artifact
 plugins {

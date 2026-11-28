@@ -1,7 +1,7 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.GLState;
-import dev.flagon.lwjgl.internal.Ops;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.Ops;
 
 /**
  * the core-profile half of gl 1.3: multitexture without the client-side units

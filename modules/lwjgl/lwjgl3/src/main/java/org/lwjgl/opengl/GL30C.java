@@ -1,13 +1,13 @@
 package org.lwjgl.opengl;
 
-import dev.flagon.lwjgl.internal.MappedBuffers;
-import dev.flagon.lwjgl.internal.Framebuffers;
-import dev.flagon.lwjgl.internal.GLEnums;
-import dev.flagon.lwjgl.internal.GLState;
-import dev.flagon.platform.graphics.AttributeType;
-import dev.flagon.platform.graphics.BufferTarget;
-import dev.flagon.platform.graphics.GraphicsDevice;
-import dev.flagon.platform.graphics.GraphicsInfo;
+import dev.jayanpatel.flagon.lwjgl.internal.MappedBuffers;
+import dev.jayanpatel.flagon.lwjgl.internal.Framebuffers;
+import dev.jayanpatel.flagon.lwjgl.internal.GLEnums;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.platform.graphics.AttributeType;
+import dev.jayanpatel.flagon.platform.graphics.BufferTarget;
+import dev.jayanpatel.flagon.platform.graphics.GraphicsDevice;
+import dev.jayanpatel.flagon.platform.graphics.GraphicsInfo;
 
 import java.nio.IntBuffer;
 import java.nio.Buffer;

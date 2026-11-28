@@ -6,7 +6,7 @@ dependencies {
     api(project(":platform:api"))
     api(libs.teavm.jso.apis)
     api(libs.teavm.platform)
-    compileOnly("dev.flagon:teavm:${project.version}")
+    compileOnly("dev.jayanpatel.flagon:teavm:${project.version}")
 }
 
 // ApiReferenceTest reads the site's api reference and the sources it covers

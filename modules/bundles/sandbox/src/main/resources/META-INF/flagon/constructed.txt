@@ -1,1 +1,1 @@
-dev.flagon.sandbox.ConstructedByName
+dev.jayanpatel.flagon.sandbox.ConstructedByName

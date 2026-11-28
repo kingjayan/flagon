@@ -1,6 +1,6 @@
 package org.lwjgl;
 
-import dev.flagon.platform.UnsupportedCapabilityException;
+import dev.jayanpatel.flagon.platform.UnsupportedCapabilityException;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;

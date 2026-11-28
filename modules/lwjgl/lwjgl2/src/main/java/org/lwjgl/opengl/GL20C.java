@@ -1,15 +1,15 @@
 package org.lwjgl.opengl;
 
 import org.lwjgl.PointerBuffer;
-import dev.flagon.lwjgl.internal.Addresses;
-import dev.flagon.lwjgl.internal.ClientArray;
-import dev.flagon.lwjgl.internal.GLState;
-import dev.flagon.lwjgl.internal.GlslTranslator;
-import dev.flagon.lwjgl.internal.UniformDefaults;
-import dev.flagon.platform.graphics.AttributeType;
-import dev.flagon.platform.graphics.BufferTarget;
-import dev.flagon.platform.graphics.GraphicsDevice;
-import dev.flagon.platform.graphics.ShaderStage;
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.lwjgl.internal.ClientArray;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.GlslTranslator;
+import dev.jayanpatel.flagon.lwjgl.internal.UniformDefaults;
+import dev.jayanpatel.flagon.platform.graphics.AttributeType;
+import dev.jayanpatel.flagon.platform.graphics.BufferTarget;
+import dev.jayanpatel.flagon.platform.graphics.GraphicsDevice;
+import dev.jayanpatel.flagon.platform.graphics.ShaderStage;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;

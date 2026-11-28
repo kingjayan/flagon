@@ -1,11 +1,11 @@
 package org.lwjgl.opengles;
 
-import dev.flagon.lwjgl.internal.Buffers;
-import dev.flagon.lwjgl.internal.EsWaits;
-import dev.flagon.lwjgl.internal.GLState;
-import dev.flagon.lwjgl.internal.MappedBuffers;
-import dev.flagon.lwjgl.internal.PixelSizes;
-import dev.flagon.platform.graphics.EsContext;
+import dev.jayanpatel.flagon.lwjgl.internal.Buffers;
+import dev.jayanpatel.flagon.lwjgl.internal.EsWaits;
+import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.internal.MappedBuffers;
+import dev.jayanpatel.flagon.lwjgl.internal.PixelSizes;
+import dev.jayanpatel.flagon.platform.graphics.EsContext;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
