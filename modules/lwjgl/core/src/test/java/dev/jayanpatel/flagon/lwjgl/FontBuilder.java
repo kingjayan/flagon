@@ -74,6 +74,11 @@ public final class FontBuilder {
 
     // each contour is x, y, on triples
     public int glyph(int advance, int[]... contours) {
+        return glyph(advance, new byte[0], contours);
+    }
+
+    // a simple glyph with its own bytecode
+    public int glyph(int advance, byte[] instructions, int[]... contours) {
         if (contours.length == 0) {
             return add(new byte[0], new int[4], advance);
         }
@@ -85,7 +90,7 @@ public final class FontBuilder {
             end += contour.length / 3;
             body.putShort((short) end);
         }
-        body.putShort((short) 0);
+        body.putShort((short) instructions.length).put(instructions);
         for (int[] contour : contours) {
             for (int point = 0; point < contour.length; point += 3) {
                 body.put((byte) contour[point + 2]);

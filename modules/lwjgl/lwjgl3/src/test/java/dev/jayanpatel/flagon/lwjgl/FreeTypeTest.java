@@ -303,7 +303,7 @@ class FreeTypeTest {
         FT_Library_Version(library, major, minor, null);
 
         assertEquals(2, major.get(0));
-        assertEquals(13, minor.get(0));
+        assertEquals(14, minor.get(0));
     }
 
     private static ByteBuffer bytes(byte[] font) {

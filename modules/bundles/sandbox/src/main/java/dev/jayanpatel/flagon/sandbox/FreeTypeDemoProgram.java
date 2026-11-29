@@ -52,7 +52,7 @@ public final class FreeTypeDemoProgram implements Program {
 
     @Override
     public String description() {
-        return "renders glyphs from truetype, cff and bdf fonts with lwjgl 3 freetype";
+        return "renders and hints glyphs from truetype, cff and bdf fonts with lwjgl 3 freetype";
     }
 
     @Override
@@ -122,6 +122,23 @@ public final class FreeTypeDemoProgram implements Program {
                     + (cffSlot.outline().tags().get(2) == FT_CURVE_TAG_CUBIC) + ", advance "
                     + (cffSlot.advance().x() >> 6));
             FT_Done_Face(cff);
+
+            FontBuilder hinted = new FontBuilder(1000, 800, -200, 0);
+            hinted.glyph(700, new byte[] {(byte) 0xB0, 0, 0x2B},
+                    new int[] {110, 0, 1, 110, 710, 1, 600, 710, 1, 600, 0, 1});
+            byte[] hintedBytes = hinted.table("fpgm", new byte[] {(byte) 0xB0, 0, 0x2C, 0x00,
+                (byte) 0xB0, 1, 0x2F, 0x30, 0x2D}).build();
+            ByteBuffer hintedFont = MemoryUtil.memAlloc(hintedBytes.length);
+            hintedFont.put(hintedBytes).flip();
+            FT_New_Memory_Face(library, hintedFont, 0, handle);
+            FT_Face bytecode = FT_Face.create(handle.get(0));
+            FT_Set_Pixel_Sizes(bytecode, 0, 10);
+            FT_Load_Glyph(bytecode, 1, FT_LOAD_NO_HINTING);
+            long soft = bytecode.glyph().outline().points().get(1).y();
+            FT_Load_Glyph(bytecode, 1, FT_LOAD_DEFAULT);
+            console.info("freetype: hinting moves a " + soft + " edge to "
+                    + bytecode.glyph().outline().points().get(1).y());
+            FT_Done_Face(bytecode);
 
             byte[] bdfBytes = BDF.getBytes(StandardCharsets.US_ASCII);
             ByteBuffer bdfFont = MemoryUtil.memAlloc(bdfBytes.length);

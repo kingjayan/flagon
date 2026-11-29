@@ -7,7 +7,9 @@ import static dev.jayanpatel.flagon.lwjgl.internal.Fixed.mulDiv;
 import static dev.jayanpatel.flagon.lwjgl.internal.Fixed.mulFix;
 
 import dev.jayanpatel.flagon.lwjgl.internal.BitmapFont;
+import dev.jayanpatel.flagon.lwjgl.internal.GlyfLoader;
 import dev.jayanpatel.flagon.lwjgl.internal.GlyphRaster;
+import dev.jayanpatel.flagon.lwjgl.internal.Hinter;
 import dev.jayanpatel.flagon.lwjgl.internal.SignedDistance;
 import dev.jayanpatel.flagon.lwjgl.internal.Strikes;
 import dev.jayanpatel.flagon.lwjgl.internal.TrueType;
@@ -60,6 +62,16 @@ final class Face {
     long yScale;
     long hintedXScale;
     long hintedYScale;
+    private int horizontalResolution = 72;
+    private int verticalResolution = 72;
+    private int ttPpem;
+    private long ttScale;
+    private long ttXRatio;
+    private long ttYRatio;
+    private long pointSize;
+    private int deviceWidths = -1;
+    private Hinter hinter;
+    private GlyfLoader glyf;
     long ascender;
     long descender;
     long lineHeight;
@@ -82,6 +94,8 @@ final class Face {
     int points;
     int contours;
     boolean overlap;
+    int outlineFlags;
+    int subglyphs;
     long[] x = new long[0];
     long[] y = new long[0];
     byte[] tags = new byte[0];
@@ -113,12 +127,15 @@ final class Face {
         if (font != null) {
             Strikes strikes = font.strikes;
             boolean sbix = strikes != null && strikes.isSbix();
-            scalable = font.scalable && !sbix;
-            flags = FT_FACE_FLAG_SFNT | FT_FACE_FLAG_HORIZONTAL;
+            scalable = font.scalable && !sbix && !font.notdefOnly;
+            flags = FT_FACE_FLAG_SFNT | FT_FACE_FLAG_HORIZONTAL | FT_FACE_FLAG_HINTER;
             if (scalable) {
                 flags |= FT_FACE_FLAG_SCALABLE;
-            } else if (font.scalable) {
+            } else if (font.scalable && sbix) {
                 flags |= FT_FACE_FLAG_SBIX;
+            }
+            if (font.tricky) {
+                flags |= FT_FACE_FLAG_TRICKY;
             }
             if (strikes != null) {
                 flags |= FT_FACE_FLAG_FIXED_SIZES;
@@ -285,6 +302,8 @@ final class Face {
     int setPixelSizes(int pixelWidth, int pixelHeight) {
         int wide = pixelWidth == 0 ? pixelHeight : pixelWidth;
         int high = pixelHeight == 0 ? pixelWidth : pixelHeight;
+        horizontalResolution = 72;
+        verticalResolution = 72;
         return request(Math.max(1, wide) * 64L, Math.max(1, high) * 64L);
     }
 
@@ -297,6 +316,8 @@ final class Face {
             across = 72;
             down = 72;
         }
+        horizontalResolution = across;
+        verticalResolution = down;
         return request((wide * across + 36) / 72, (high * down + 36) / 72);
     }
 
@@ -339,7 +360,33 @@ final class Face {
         lineHeight = round(mulFix(height, yScale));
         maxAdvance = round(mulFix(font.advanceWidthMax, xScale));
         hint();
+        resetHinting();
+        pointSize = mulDiv(ttPpem, 64 * 72,
+                xPpem > yPpem ? horizontalResolution : verticalResolution);
         return FT_Err_Ok;
+    }
+
+    // tt_size_reset for the bytecode: ttmetrics from the hinted scales
+    private void resetHinting() {
+        ttPpem = 0;
+        if (!scalable || font.isCff() || xPpem == 0 || yPpem == 0) {
+            return;
+        }
+        if (xPpem >= yPpem) {
+            ttScale = hintedXScale;
+            ttPpem = xPpem;
+            ttXRatio = 0x10000;
+            ttYRatio = divFix(yPpem, xPpem);
+        } else {
+            ttScale = hintedYScale;
+            ttPpem = yPpem;
+            ttXRatio = divFix(xPpem, yPpem);
+            ttYRatio = 0x10000;
+        }
+        deviceWidths = font.deviceWidths(xPpem);
+        if (hinter != null) {
+            hinter.cvtReady = -1;
+        }
     }
 
     // truetype hints on integer ppem scales when head flag 8 is set
@@ -384,6 +431,7 @@ final class Face {
             maxAdvance = chosen.maxAdvance;
         }
         hint();
+        resetHinting();
         return FT_Err_Ok;
     }
 
@@ -417,26 +465,30 @@ final class Face {
         if ((flags & FT_LOAD_SBITS_ONLY) != 0) {
             return FT_Err_Invalid_Argument;
         }
-        TrueType.Outline outline;
-        try {
-            outline = font.outline(glyph);
-        } catch (RuntimeException broken) {
-            return FT_Err_Invalid_Outline;
-        }
         boolean unscaled = (flags & FT_LOAD_NO_SCALE) != 0;
         boolean hinted = (flags & FT_LOAD_NO_HINTING) == 0;
-        long sx = unscaled ? 0x10000 : hinted ? hintedXScale : xScale;
-        long sy = unscaled ? 0x10000 : hinted ? hintedYScale : yScale;
-        copy(outline, sx, sy, font.isCff());
         glyphIndex = glyph;
-        format = FT_GLYPH_FORMAT_OUTLINE;
         if (font.isCff()) {
+            TrueType.Outline outline;
+            try {
+                outline = font.outline(glyph);
+            } catch (RuntimeException broken) {
+                return FT_Err_Invalid_Outline;
+            }
+            long sx = unscaled ? 0x10000 : xScale;
+            long sy = unscaled ? 0x10000 : yScale;
+            copy(outline, sx, sy, true);
+            format = FT_GLYPH_FORMAT_OUTLINE;
+            outlineFlags = FT_OUTLINE_REVERSE_FILL | (yPpem < 24 ? FT_OUTLINE_HIGH_PRECISION : 0);
             cffMetrics(glyph, flags, sx, sy);
         } else {
-            glyfMetrics(glyph, unscaled, sx, sy);
+            int error = loadGlyf(glyph, flags);
+            if (error != FT_Err_Ok) {
+                return error;
+            }
         }
         boolean vertical = (flags & FT_LOAD_VERTICAL_LAYOUT) != 0;
-        if (hinted) {
+        if (hinted && format == FT_GLYPH_FORMAT_OUTLINE) {
             gridFit(vertical);
         }
         if (vertical) {
@@ -445,7 +497,7 @@ final class Face {
             advance.set(horiAdvance, 0);
         }
         linear(flags);
-        if (unscaled) {
+        if (unscaled || format != FT_GLYPH_FORMAT_OUTLINE) {
             return FT_Err_Ok;
         }
         int mode = FT_LOAD_TARGET_MODE(flags);
@@ -457,6 +509,217 @@ final class Face {
         }
         preset(mode);
         return FT_Err_Ok;
+    }
+
+    // tt_glyph_load, tt_loader_init and TT_Load_Glyph for glyf outlines
+    private int loadGlyf(int glyph, int flags) {
+        int mode = FT_LOAD_TARGET_MODE(flags);
+        int version = Handles.get(library, Library.class).interpreterVersion;
+        boolean noHinting = (flags & FT_LOAD_NO_HINTING) != 0;
+        // FT_Load_Glyph's autohinter choice; flagon keeps those glyphs unhinted
+        boolean autohint = !noHinting && (flags & FT_LOAD_NO_AUTOHINT) == 0 && scalable
+                && !font.tricky && ((flags & FT_LOAD_FORCE_AUTOHINT) != 0
+                || mode == FT_RENDER_MODE_LIGHT
+                || font.tableSize("fpgm") == 0 && font.tableSize("prep") <= 7);
+        int driver = autohint ? flags | FT_LOAD_NO_HINTING : flags;
+        if ((driver & FT_LOAD_NO_HINTING) != 0) {
+            if (font.tricky) {
+                driver &= ~FT_LOAD_NO_HINTING;
+            }
+            if ((driver & FT_LOAD_NO_AUTOHINT) != 0) {
+                driver |= FT_LOAD_NO_HINTING;
+            }
+        }
+        if ((driver & (FT_LOAD_NO_RECURSE | FT_LOAD_NO_SCALE)) != 0) {
+            driver |= FT_LOAD_NO_BITMAP | FT_LOAD_NO_SCALE;
+            if (!font.tricky) {
+                driver |= FT_LOAD_NO_HINTING;
+            }
+        }
+        boolean hintedMetrics = (driver & FT_LOAD_NO_HINTING) == 0;
+        long sx = hintedMetrics ? hintedXScale : xScale;
+        long sy = hintedMetrics ? hintedYScale : yScale;
+        boolean unscaled = (driver & FT_LOAD_NO_SCALE) != 0;
+        if (!unscaled && ttPpem == 0) {
+            return FT_Err_Invalid_Size_Handle;
+        }
+        Hinter exec = null;
+        int widths = -1;
+        if ((driver & FT_LOAD_NO_HINTING) == 0) {
+            if (hinter == null) {
+                hinter = new Hinter(font, (flags & FT_LOAD_PEDANTIC) != 0);
+            }
+            hinter.version = version;
+            hinter.scale = ttScale;
+            hinter.ppem = ttPpem;
+            hinter.xRatio = ttXRatio;
+            hinter.yRatio = ttYRatio;
+            hinter.pointSize = pointSize;
+            hinter.sizeXScale = sx;
+            hinter.sizeYScale = sy;
+            hinter.sizeXPpem = xPpem;
+            hinter.sizeYPpem = yPpem;
+            if (hinter.bytecodeReady > 0) {
+                return hinter.bytecodeReady;
+            }
+            if (hinter.bytecodeReady < 0) {
+                int error = hinter.initBytecode();
+                if (error != 0) {
+                    return error;
+                }
+            }
+            hinter.backwardCompatibility = 0;
+            boolean grayscale = mode != FT_RENDER_MODE_MONO;
+            boolean reexecute = false;
+            if (version == Hinter.V40) {
+                grayscale = false;
+                if (mode != hinter.mode) {
+                    hinter.mode = mode;
+                    reexecute = true;
+                }
+            }
+            if (grayscale != hinter.grayscale) {
+                hinter.grayscale = grayscale;
+                reexecute = true;
+            }
+            if (hinter.cvtReady > 0) {
+                return hinter.cvtReady;
+            }
+            if (hinter.cvtReady < 0 || reexecute) {
+                int error = hinter.runPrep();
+                if (error != 0) {
+                    return error;
+                }
+            }
+            hinter.loadContext();
+            if ((hinter.instructControl() & 1) != 0) {
+                driver |= FT_LOAD_NO_HINTING;
+            }
+            if ((hinter.instructControl() & 2) != 0) {
+                hinter.resetState();
+            }
+            if (version == Hinter.V40 && mode != FT_RENDER_MODE_MONO && !font.tricky) {
+                hinter.backwardCompatibility = (hinter.instructControl() & 4) ^ 4;
+            }
+            exec = hinter;
+            if ((driver & FT_LOAD_NO_HINTING) == 0 && (driver & FT_LOAD_COMPUTE_METRICS) == 0
+                    && hinter.backwardCompatibility == 0 && !font.fixedPitch) {
+                widths = deviceWidths;
+            }
+        }
+        if ((driver & FT_LOAD_ADVANCE_ONLY) != 0 && (driver & FT_LOAD_VERTICAL_LAYOUT) == 0
+                && widths >= 0) {
+            horiAdvance = (font.data().get(widths + glyph) & 0xFF) * 64L;
+            return FT_Err_Ok;
+        }
+        if (glyf == null) {
+            glyf = new GlyfLoader(font);
+        }
+        boolean hinted = (driver & FT_LOAD_NO_HINTING) == 0;
+        glyf.reset(unscaled, hinted, (driver & FT_LOAD_NO_RECURSE) != 0, sx, sy, exec,
+                exec != null && version == Hinter.V40 && mode != FT_RENDER_MODE_MONO
+                        && mode != FT_RENDER_MODE_LCD && mode != FT_RENDER_MODE_LCD_V);
+        int error = glyf.load(glyph, 0, false);
+        if (error != 0) {
+            return error;
+        }
+        long boxLeft;
+        long boxBottom;
+        long boxRight;
+        long boxTop;
+        if (glyf.composite) {
+            format = FT_GLYPH_FORMAT_COMPOSITE;
+            subglyphs = glyf.subglyphCount;
+            boxLeft = glyf.boxXMin;
+            boxBottom = glyf.boxYMin;
+            boxRight = glyf.boxXMax;
+            boxTop = glyf.boxYMax;
+        } else {
+            format = FT_GLYPH_FORMAT_OUTLINE;
+            int count = glyf.points;
+            if (x.length < count) {
+                x = new long[count];
+                y = new long[count];
+                tags = new byte[count];
+            }
+            if (ends.length < glyf.contourCount) {
+                ends = new short[glyf.contourCount];
+            }
+            for (int point = 0; point < count; point++) {
+                x[point] = glyf.x[point] - glyf.pp1x;
+                y[point] = glyf.y[point];
+                tags[point] = glyf.tags[point];
+            }
+            for (int contour = 0; contour < glyf.contourCount; contour++) {
+                ends[contour] = (short) glyf.contours[contour];
+            }
+            points = count;
+            contours = glyf.contourCount;
+            overlap = glyf.overlap;
+            outlineFlags = (overlap ? FT_OUTLINE_OVERLAP : 0)
+                    | (!unscaled && yPpem < 24 ? FT_OUTLINE_HIGH_PRECISION : 0);
+            if (exec != null && exec.scanControl()) {
+                outlineFlags |= switch (exec.scanType()) {
+                    case 0 -> FT_OUTLINE_INCLUDE_STUBS;
+                    case 1 -> 0;
+                    case 4 -> FT_OUTLINE_SMART_DROPOUTS | FT_OUTLINE_INCLUDE_STUBS;
+                    case 5 -> FT_OUTLINE_SMART_DROPOUTS;
+                    default -> FT_OUTLINE_IGNORE_DROPOUTS;
+                };
+            } else if (exec != null) {
+                outlineFlags |= FT_OUTLINE_IGNORE_DROPOUTS;
+            }
+            boxLeft = Long.MAX_VALUE;
+            boxBottom = Long.MAX_VALUE;
+            boxRight = Long.MIN_VALUE;
+            boxTop = Long.MIN_VALUE;
+            for (int point = 0; point < count; point++) {
+                boxLeft = Math.min(boxLeft, x[point]);
+                boxRight = Math.max(boxRight, x[point]);
+                boxBottom = Math.min(boxBottom, y[point]);
+                boxTop = Math.max(boxTop, y[point]);
+            }
+            if (count == 0) {
+                boxLeft = 0;
+                boxBottom = 0;
+                boxRight = 0;
+                boxTop = 0;
+            }
+        }
+        glyphMetrics(glyph, unscaled ? 0x10000 : sy, unscaled, widths, boxLeft, boxBottom,
+                boxRight, boxTop);
+        return FT_Err_Ok;
+    }
+
+    // compute_glyph_metrics
+    private void glyphMetrics(int glyph, long sy, boolean unscaled, int widths, long boxLeft,
+                              long boxBottom, long boxRight, long boxTop) {
+        linearHoriAdvance = glyf.linear;
+        bearingX = boxLeft;
+        bearingY = boxTop;
+        horiAdvance = widths >= 0 ? (font.data().get(widths + glyph) & 0xFF) * 64L
+                : glyf.pp2x - glyf.pp1x;
+        glyphWidth = boxRight - boxLeft;
+        glyphHeight = boxTop - boxBottom;
+        long top;
+        long vertical;
+        if (font.hasVertical() && font.verticalMetricCount() > 0) {
+            top = (short) divFix(glyf.pp3y - boxTop, sy);
+            vertical = glyf.pp3y <= glyf.pp4y ? 0 : divFix(glyf.pp3y - glyf.pp4y, sy) & 0xFFFF;
+        } else {
+            long tall = (short) divFix(boxTop - boxBottom, sy);
+            vertical = font.hasOs2 ? font.typoAscender - font.typoDescender
+                    : font.hheaAscender - font.hheaDescender;
+            top = (vertical - tall) / 2;
+        }
+        linearVertAdvance = vertical;
+        if (!unscaled) {
+            top = mulFix(top, sy);
+            vertical = mulFix(vertical, sy);
+        }
+        vertBearingX = bearingX - horiAdvance / 2;
+        vertBearingY = top;
+        vertAdvance = vertical;
     }
 
     private void linear(int flags) {
@@ -669,38 +932,6 @@ final class Face {
     private long madeUpVerticalAdvance() {
         return font.hasOs2 ? font.typoAscender - font.typoDescender
                 : font.hheaAscender - font.hheaDescender;
-    }
-
-    private void glyfMetrics(int glyph, boolean unscaled, long sx, long sy) {
-        int units = font.advance(glyph);
-        long origin = font.glyphXMin(glyph) - font.leftBearing(glyph);
-        long left = unscaled ? origin : mulFix(origin, sx);
-        long right = unscaled ? origin + units : mulFix(origin + units, sx);
-        horiAdvance = right - left;
-        linearHoriAdvance = units;
-        long top;
-        long vertical;
-        if (font.hasVertical()) {
-            long above = font.glyphYMax(glyph) + font.topBearing(glyph);
-            long below = above - font.verticalAdvance(glyph);
-            long scaledAbove = unscaled ? above : mulFix(above, sy);
-            long scaledBelow = unscaled ? below : mulFix(below, sy);
-            top = (short) divFix(scaledAbove - bearingY, sy);
-            vertical = scaledAbove <= scaledBelow ? 0
-                    : (divFix(scaledAbove - scaledBelow, sy) & 0xFFFF);
-        } else {
-            long tall = (short) divFix(glyphHeight, sy);
-            vertical = madeUpVerticalAdvance();
-            top = (vertical - tall) / 2;
-        }
-        linearVertAdvance = vertical;
-        if (!unscaled) {
-            top = mulFix(top, sy);
-            vertical = mulFix(vertical, sy);
-        }
-        vertBearingX = bearingX - horiAdvance / 2;
-        vertBearingY = top;
-        vertAdvance = vertical;
     }
 
     private void cffMetrics(int glyph, int flags, long sx, long sy) {
