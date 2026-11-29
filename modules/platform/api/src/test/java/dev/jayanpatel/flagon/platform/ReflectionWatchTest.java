@@ -23,7 +23,7 @@ class ReflectionWatchTest {
     }
 
     @Test
-    void theDeclaredMembersAreTheOnesClassReports() {
+    void matchesDeclared() {
         assertEquals(Sample.class.getDeclaredMethods().length,
                 ReflectionWatch.declaredMethods(Sample.class).length);
         assertEquals(Sample.class.getDeclaredFields().length,
@@ -33,7 +33,7 @@ class ReflectionWatchTest {
     }
 
     @Test
-    void thePublicMembersAreTheOnesClassReports() {
+    void matchesPublic() {
         assertEquals(String.class.getMethods().length,
                 ReflectionWatch.methods(String.class).length);
         assertEquals(String.class.getFields().length, ReflectionWatch.fields(String.class).length);
@@ -43,7 +43,7 @@ class ReflectionWatchTest {
 
     /** an interface has no constructor either, so it must not be mistaken for a stripped class */
     @Test
-    void anEmptyInterfaceIsNotReportedAsStripped() {
+    void keepsEmptyIface() {
         assertEquals(0, ReflectionWatch.declaredMethods(Marker.class).length);
         assertTrue(Marker.class.isInterface());
     }

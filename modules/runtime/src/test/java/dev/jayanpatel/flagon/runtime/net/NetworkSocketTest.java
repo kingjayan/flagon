@@ -45,7 +45,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void carriesBytesBothWays() throws Exception {
+    void roundTrips() throws Exception {
         serve("pong");
         NetworkSocket socket = connected();
 
@@ -57,7 +57,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void aSocketKnowsWhereItWent() throws Exception {
+    void reportsRemote() throws Exception {
         serve("");
         NetworkSocket socket = connected();
 
@@ -68,7 +68,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void aRefusedAddressFailsAsAnIoException() {
+    void throwsOnRefused() {
         NetworkSocket socket = new NetworkSocket(network);
 
         IOException refused = assertThrows(IOException.class,
@@ -77,7 +77,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void aHostWithNoNetworkSaysSoRatherThanHanging() {
+    void rejectsWithoutNetwork() {
         NetworkSocket socket = new NetworkSocket(new UnavailableNetwork("this page has no proxy"));
 
         IOException failed = assertThrows(IOException.class,
@@ -86,7 +86,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void aPortOutsideTheRangeIsNotAPort() {
+    void rejectsBadPort() {
         NetworkSocket socket = new NetworkSocket(network);
 
         assertThrows(IOException.class, () -> socket.connect("host", 0, 0));
@@ -94,7 +94,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void connectingTwiceIsRefused() throws Exception {
+    void rejectsReconnect() throws Exception {
         serve("");
         NetworkSocket socket = connected();
 
@@ -104,7 +104,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void streamsOnAnUnconnectedSocketAreRefused() {
+    void rejectsUnconnectedStreams() {
         NetworkSocket socket = new NetworkSocket(network);
 
         assertThrows(IOException.class, socket::inputStream);
@@ -112,7 +112,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void closingTheSocketClosesWhatReadsThroughIt() throws Exception {
+    void closesStreamsWithSocket() throws Exception {
         serve("data");
         NetworkSocket socket = connected();
         InputStream in = socket.inputStream();
@@ -124,7 +124,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void closingAStreamClosesTheSocketBehindIt() throws Exception {
+    void closesSocketWithStream() throws Exception {
         serve("data");
         NetworkSocket socket = connected();
 
@@ -134,7 +134,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void closingTwiceIsHarmless() throws Exception {
+    void closesTwice() throws Exception {
         serve("");
         NetworkSocket socket = connected();
 
@@ -145,7 +145,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void theEndOfTheStreamReadsAsMinusOne() throws Exception {
+    void returnsEof() throws Exception {
         serve("hi");
         NetworkSocket socket = connected();
         InputStream in = socket.inputStream();
@@ -157,7 +157,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void shuttingTheReadingHalfDownEndsTheStream() throws Exception {
+    void shutsInput() throws Exception {
         serve("data");
         NetworkSocket socket = connected();
         InputStream in = socket.inputStream();
@@ -170,7 +170,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void shuttingTheWritingHalfDownRefusesLaterWrites() throws Exception {
+    void shutsOutput() throws Exception {
         serve("");
         NetworkSocket socket = connected();
         OutputStream out = socket.outputStream();
@@ -183,7 +183,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void aReadTimeoutIsKeptForWhoeverAsksForItBack() throws Exception {
+    void keepsTimeout() throws Exception {
         serve("");
         NetworkSocket socket = connected();
 
@@ -193,7 +193,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void aNegativeTimeoutIsNotAWait() throws Exception {
+    void rejectsNegTimeout() throws Exception {
         serve("");
         NetworkSocket socket = connected();
 
@@ -201,7 +201,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void aRangeOutsideTheBufferIsRefused() throws Exception {
+    void rejectsBadRange() throws Exception {
         serve("data");
         NetworkSocket socket = connected();
 
@@ -212,7 +212,7 @@ class NetworkSocketTest {
     }
 
     @Test
-    void aWriteOfNothingAsksTheHostForNothing() throws Exception {
+    void skipsEmptyWrite() throws Exception {
         serve("ok");
         NetworkSocket socket = connected();
 

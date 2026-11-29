@@ -23,24 +23,24 @@ class AddressesTest {
     }
 
     @Test
-    void givesOneBufferTheSameAddressEveryTime() {
+    void keepsBufAddr() {
         ByteBuffer buffer = bytes(16);
 
         assertEquals(Addresses.of(buffer), Addresses.of(buffer));
     }
 
     @Test
-    void givesTwoBuffersDifferentAddresses() {
+    void splitsBufAddrs() {
         assertNotEquals(Addresses.of(bytes(16)), Addresses.of(bytes(16)));
     }
 
     @Test
-    void hasNoAddressForNothing() {
+    void rejectsNullBuf() {
         assertEquals(Addresses.NULL, Addresses.of(null));
     }
 
     @Test
-    void countsFromThePosition() {
+    void offsetsByPos() {
         ByteBuffer buffer = bytes(16);
         long start = Addresses.of(buffer);
         buffer.position(4);
@@ -49,14 +49,14 @@ class AddressesTest {
     }
 
     @Test
-    void countsAnIndexInElements() {
+    void offsetsByElem() {
         IntBuffer buffer = bytes(16).asIntBuffer();
 
         assertEquals(Addresses.of(buffer, 0) + 8, Addresses.of(buffer, 2));
     }
 
     @Test
-    void readsTheBufferBackFromItsAddress() {
+    void resolvesAddr() {
         ByteBuffer buffer = bytes(4);
         buffer.put(0, (byte) 7);
 
@@ -64,7 +64,7 @@ class AddressesTest {
     }
 
     @Test
-    void readsBackFromAnOffsetAddress() {
+    void resolvesOffsetAddr() {
         ByteBuffer buffer = bytes(8);
         buffer.put(5, (byte) 9);
 
@@ -72,26 +72,26 @@ class AddressesTest {
     }
 
     @Test
-    void refusesToReadPastTheEnd() {
+    void rejectsPastEnd() {
         long address = Addresses.of(bytes(4));
 
         assertThrows(IllegalArgumentException.class, () -> Addresses.bytes(address, 8));
     }
 
     @Test
-    void refusesAnAddressItNeverHandedOut() {
+    void rejectsUnknownAddr() {
         assertFalse(Addresses.isKnown(0xDEAD_BEEFL << 32));
         assertThrows(IllegalArgumentException.class,
                 () -> Addresses.bytes(0xDEAD_BEEFL << 32, 4));
     }
 
     @Test
-    void refusesTheNullAddress() {
+    void rejectsNullAddr() {
         assertThrows(NullPointerException.class, () -> Addresses.bytes(Addresses.NULL, 4));
     }
 
     @Test
-    void forgetsABufferNobodyHoldsAnyMore() {
+    void dropsUnheldBuf() {
         ByteBuffer buffer = bytes(4);
         long address = Addresses.of(buffer);
         assertTrue(Addresses.isKnown(address));
@@ -105,7 +105,7 @@ class AddressesTest {
     }
 
     @Test
-    void handsTheSlotOfAForgottenBufferToTheNextOne() {
+    void reusesFreedSlot() {
         long first = Addresses.of(bytes(4));
         for (int tries = 0; tries < 50 && Addresses.isKnown(first); tries++) {
             System.gc();
@@ -120,7 +120,7 @@ class AddressesTest {
     }
 
     @Test
-    void forgetsWhatWasRegisteredSinceAMark() {
+    void resetsToMark() {
         int mark = Addresses.mark();
         long address = Addresses.of(bytes(4));
         assertTrue(Addresses.isKnown(address));
@@ -131,7 +131,7 @@ class AddressesTest {
     }
 
     @Test
-    void leavesTheSlotAsItWas() {
+    void keepsSlot() {
         ByteBuffer buffer = bytes(16);
         buffer.position(4);
         buffer.limit(12);
@@ -143,7 +143,7 @@ class AddressesTest {
     }
 
     @Test
-    void readsPastTheLimitOfTheSlot() {
+    void readsPastLimit() {
         ByteBuffer buffer = bytes(8);
         buffer.put(6, (byte) 3);
         buffer.limit(2);
@@ -152,7 +152,7 @@ class AddressesTest {
     }
 
     @Test
-    void answersForEveryBufferItRemembers() {
+    void resolvesAllBufs() {
         List<ByteBuffer> buffers = new ArrayList<>();
         List<Long> addresses = new ArrayList<>();
         for (int at = 0; at < 16; at++) {
@@ -169,7 +169,7 @@ class AddressesTest {
     }
 
     @Test
-    void keepsManyBuffersApartAsSlotsComeAndGo() {
+    void separatesChurnedBufs() {
         List<ByteBuffer> kept = new ArrayList<>();
         Set<Long> addresses = new HashSet<>();
         for (int at = 0; at < 500; at++) {

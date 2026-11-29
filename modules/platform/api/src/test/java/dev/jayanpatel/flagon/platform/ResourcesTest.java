@@ -29,7 +29,7 @@ class ResourcesTest {
     }
 
     @Test
-    void readsEveryPackedFile() throws IOException {
+    void readsAll() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one", "b/two.txt", "two")));
 
         assertEquals(2, Resources.count());
@@ -38,7 +38,7 @@ class ResourcesTest {
     }
 
     @Test
-    void readsTheSameFileThroughALeadingSlash() throws IOException {
+    void readsLeadingSlash() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
 
         assertTrue(Resources.has("/a/one.txt"));
@@ -46,7 +46,7 @@ class ResourcesTest {
     }
 
     @Test
-    void opensAStreamOverOneFileOnly() throws IOException {
+    void streamsOneFile() throws IOException {
         Resources.install(pack(names("first", "second")));
 
         try (InputStream stream = Resources.open("first")) {
@@ -55,7 +55,7 @@ class ResourcesTest {
     }
 
     @Test
-    void answersNothingForAFileNobodyPacked() throws IOException {
+    void skipsUnpacked() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
 
         assertFalse(Resources.has("missing.txt"));
@@ -64,7 +64,7 @@ class ResourcesTest {
     }
 
     @Test
-    void answersNothingWithNoPackAtAll() {
+    void handlesNoPack() {
         Resources.clear();
 
         assertEquals(0, Resources.count());
@@ -72,7 +72,7 @@ class ResourcesTest {
     }
 
     @Test
-    void readsBackAWholeFileByEveryRoute() throws IOException {
+    void readsByAllRoutes() throws IOException {
         String text = "abcdefgh".repeat(100);
         Resources.install(pack(Map.of("big.txt", text)));
 
@@ -84,13 +84,13 @@ class ResourcesTest {
     }
 
     @Test
-    void refusesBytesThatAreNotAPack() {
+    void rejectsNonPack() {
         assertThrows(IllegalArgumentException.class,
                 () -> Resources.install("not a pack at all".getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test
-    void refusesAPackThatEndsEarly() throws IOException {
+    void rejectsTruncated() throws IOException {
         byte[] whole = pack(Map.of("a/one.txt", "one"));
         byte[] cut = new byte[whole.length - 1];
         System.arraycopy(whole, 0, cut, 0, cut.length);
@@ -99,7 +99,7 @@ class ResourcesTest {
     }
 
     @Test
-    void fetchesAResourceKeptApartOnlyWhenItIsRead() throws IOException {
+    void fetchesLooseOnRead() throws IOException {
         String hash = "ab".repeat(32);
         Map<String, String> fetched = new LinkedHashMap<>();
         Resources.install(Resources.of(apartPack("music/calm.ogg", 5, hash)), asked -> {
@@ -119,7 +119,7 @@ class ResourcesTest {
     }
 
     @Test
-    void findsNothingWhenAResourceKeptApartCannotBeHad() throws IOException {
+    void skipsMissingLoose() throws IOException {
         byte[] pack = apartPack("music/calm.ogg", 5, "cd".repeat(32));
 
         Resources.install(Resources.of(pack), hash -> "too long".getBytes(StandardCharsets.UTF_8));
@@ -133,7 +133,7 @@ class ResourcesTest {
     }
 
     @Test
-    void opensAResourceKeptApartBeforeItArrives() throws IOException {
+    void opensPendingLoose() throws IOException {
         String hash = "ef".repeat(32);
         boolean[] arrived = {false};
         Resources.install(Resources.of(apartPack("music/calm.ogg", 5, hash)),
@@ -146,7 +146,7 @@ class ResourcesTest {
     }
 
     @Test
-    void knowsTheFilesShippedBesideTheJarsAndTheirFolders() throws IOException {
+    void listsShippedFiles() throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
         out.write("FLGNPK04".getBytes(StandardCharsets.US_ASCII));
@@ -224,7 +224,7 @@ class ResourcesTest {
     }
 
     @Test
-    void readsEachFileItCarries() throws IOException {
+    void readsEach() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one", "b/two.txt", "two")));
 
         assertArrayEquals("one".getBytes(StandardCharsets.UTF_8), Resources.read("a/one.txt"));
@@ -232,7 +232,7 @@ class ResourcesTest {
     }
 
     @Test
-    void handsEveryReaderItsOwnCopy() throws IOException {
+    void copiesPerReader() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
 
         byte[] first = Resources.read("a/one.txt");
@@ -243,7 +243,7 @@ class ResourcesTest {
     }
 
     @Test
-    void fillsAnArrayTheCallerBrought() throws IOException {
+    void fillsCallerArray() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
         byte[] into = new byte[8];
 
@@ -252,7 +252,7 @@ class ResourcesTest {
     }
 
     @Test
-    void fillsAnArrayOfExactlyTheFilesSize() throws IOException {
+    void fillsExactArray() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
         byte[] into = new byte[3];
 
@@ -261,7 +261,7 @@ class ResourcesTest {
     }
 
     @Test
-    void keepsThePackWhenTheReaderChangesItsArray() throws IOException {
+    void isolatesPack() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
         byte[] into = new byte[3];
         Resources.readInto("a/one.txt", into);
@@ -272,7 +272,7 @@ class ResourcesTest {
     }
 
     @Test
-    void refusesAnArrayTooSmallToHoldTheFile() throws IOException {
+    void rejectsSmallArray() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
 
         assertThrows(IllegalArgumentException.class,
@@ -280,7 +280,7 @@ class ResourcesTest {
     }
 
     @Test
-    void readsNothingIntoAnArrayForAFileNobodyPacked() throws IOException {
+    void skipsUnpackedIntoArray() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
 
         assertEquals(-1, Resources.readInto("missing.txt", new byte[8]));

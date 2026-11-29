@@ -21,7 +21,7 @@ class UniformDefaultsTest {
             """;
 
     @Test
-    void readsEachConstantStartingValue() {
+    void readsConstInits() {
         List<UniformDefaults.Default> found = UniformDefaults.of(SOURCE);
 
         assertEquals(List.of("Resolution", "Gray", "Steps", "On"),
@@ -34,7 +34,7 @@ class UniformDefaultsTest {
     }
 
     @Test
-    void dropsOnlyTheInitializersItCanSet() {
+    void dropsSettableInits() {
         String stripped = UniformDefaults.strip(SOURCE, SOURCE);
 
         assertTrue(stripped.contains("uniform highp float Resolution;\n"), stripped);

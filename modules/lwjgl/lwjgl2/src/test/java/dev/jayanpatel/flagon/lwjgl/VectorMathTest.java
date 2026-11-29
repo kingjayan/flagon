@@ -16,7 +16,7 @@ class VectorMathTest {
     }
 
     @Test
-    void aNewMatrixIsTheIdentity() {
+    void startsAsIdentity() {
         Matrix4f matrix = new Matrix4f();
         assertClose(1.0f, matrix.m00);
         assertClose(1.0f, matrix.m33);
@@ -25,7 +25,7 @@ class VectorMathTest {
     }
 
     @Test
-    void aTranslationMovesThePointItTransforms() {
+    void translates() {
         Matrix4f move = new Matrix4f();
         move.m30 = 2.0f;
         move.m31 = 3.0f;
@@ -36,7 +36,7 @@ class VectorMathTest {
     }
 
     @Test
-    void aProductAppliesTheRightMatrixFirst() {
+    void multsRightFirst() {
         Matrix4f move = new Matrix4f();
         move.m30 = 1.0f;
         Matrix4f stretch = new Matrix4f();
@@ -47,7 +47,7 @@ class VectorMathTest {
     }
 
     @Test
-    void aQuarterTurnAboutZSendsXToY() {
+    void rotatesQuarterTurn() {
         Matrix4f turned = Matrix4f.rotate((float) Math.PI / 2.0f, new Vector3f(0.0f, 0.0f, 1.0f),
                 new Matrix4f(), null);
         Vector4f point = Matrix4f.transform(turned, new Vector4f(1.0f, 0.0f, 0.0f, 1.0f), null);
@@ -56,7 +56,7 @@ class VectorMathTest {
     }
 
     @Test
-    void anInverseUndoesTheMatrixItCameFrom() {
+    void inverts() {
         Matrix4f matrix = new Matrix4f();
         matrix.m00 = 2.0f;
         matrix.m11 = 4.0f;
@@ -69,12 +69,12 @@ class VectorMathTest {
     }
 
     @Test
-    void aMatrixWithNoInverseAnswersNull() {
+    void returnsNullForSingular() {
         assertNull(new Matrix4f().setZero().invert());
     }
 
     @Test
-    void theCrossProductPointsAwayFromBothVectors() {
+    void crosses() {
         Vector3f across = Vector3f.cross(new Vector3f(1.0f, 0.0f, 0.0f),
                 new Vector3f(0.0f, 1.0f, 0.0f), null);
         assertClose(0.0f, across.x);
@@ -83,7 +83,7 @@ class VectorMathTest {
     }
 
     @Test
-    void aVectorAddsSubtractsAndScales() {
+    void addsSubsScales() {
         Vector3f sum = Vector3f.add(new Vector3f(1.0f, 2.0f, 3.0f),
                 new Vector3f(1.0f, 1.0f, 1.0f), null);
         assertClose(2.0f, sum.x);
@@ -95,7 +95,7 @@ class VectorMathTest {
     }
 
     @Test
-    void normalisingLeavesAVectorOfLengthOne() {
+    void normalizes() {
         Vector3f direction = new Vector3f(0.0f, 3.0f, 4.0f);
         direction.normalise();
         assertClose(1.0f, direction.length());
@@ -103,7 +103,7 @@ class VectorMathTest {
     }
 
     @Test
-    void twoVectorsOfTheSameNumbersAreEqual() {
+    void equalsByValue() {
         assertTrue(new Vector3f(1.0f, 2.0f, 3.0f).equals(new Vector3f(1.0f, 2.0f, 3.0f)));
         assertEquals(new Vector3f(1.0f, 2.0f, 3.0f).hashCode(),
                 new Vector3f(1.0f, 2.0f, 3.0f).hashCode());

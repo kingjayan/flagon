@@ -31,7 +31,7 @@ class ALC10Test {
 
     /** what a game does before its first al* call, and what has to work for the rest to */
     @Test
-    void opensADeviceAndMakesAContextOnItCurrent() {
+    void opensDeviceCtx() {
         ALCdevice device = ALC10.alcOpenDevice((String) null);
         assertNotNull(device);
 
@@ -45,7 +45,7 @@ class ALC10Test {
     }
 
     @Test
-    void destroyingTheCurrentContextTakesTheMixerWithIt() {
+    void closesMixerWithCtx() {
         ALCdevice device = ALC10.alcOpenDevice("");
         ALCcontext context = ALC10.alcCreateContext(device, null);
         ALC10.alcMakeContextCurrent(context);
@@ -59,7 +59,7 @@ class ALC10Test {
     }
 
     @Test
-    void namesTheOutputItOpened() {
+    void namesOutput() {
         ALCdevice device = ALC10.alcOpenDevice("Flagon Mixer");
 
         assertEquals("Flagon Mixer", ALC10.alcGetString(device, ALC10.ALC_DEVICE_SPECIFIER));
@@ -68,7 +68,7 @@ class ALC10Test {
     }
 
     @Test
-    void latchesAnErrorForSomethingThatWasNeverOpened() {
+    void latchesUnopened() {
         assertNull(ALC10.alcCreateContext(null, null));
 
         assertEquals(ALC10.ALC_INVALID_DEVICE, ALC10.alcGetError(null));
@@ -76,7 +76,7 @@ class ALC10Test {
     }
 
     @Test
-    void refusesAContextThatHasBeenDestroyed() {
+    void rejectsDestroyedCtx() {
         ALCdevice device = ALC10.alcOpenDevice((String) null);
         ALCcontext context = ALC10.alcCreateContext(device, null);
         ALC10.alcDestroyContext(context);

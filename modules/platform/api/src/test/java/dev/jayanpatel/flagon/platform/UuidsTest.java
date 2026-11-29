@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class UuidsTest {
 
     @Test
-    void readsATextTheWayTheJdkDoes() {
+    void parsesLikeJdk() {
         for (String text : new String[] {
             "123e4567-e89b-12d3-a456-426614174000", "0-0-0-0-0", "ABCDEF01-2-3-4-5"}) {
             UUID read = Uuids.fromString(text);
@@ -22,7 +22,7 @@ class UuidsTest {
 
     /** a launcher run without --uuid hands the game its player name, which it then tries */
     @Test
-    void refusesWhatIsNotAUuid() {
+    void rejectsBadUuid() {
         for (String text : new String[] {
             "Player456", "1-2-3-4", "1-2-3-4-5-6", "1--3-4-5", "g-0-0-0-0"}) {
             assertThrows(IllegalArgumentException.class, () -> Uuids.fromString(text), text);

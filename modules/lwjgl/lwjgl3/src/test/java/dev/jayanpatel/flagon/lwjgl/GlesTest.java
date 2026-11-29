@@ -39,7 +39,7 @@ class GlesTest {
     }
 
     @Test
-    void reportsGlEsThreeAndTheExtensionsWebglHas() {
+    void reportsEs3Exts() {
         es.answers.put("extensions",
                 new String[] {"EXT_color_buffer_float", "WEBGL_compressed_texture_s3tc"});
         GLESCapabilities capabilities = GLES.createCapabilities();
@@ -51,13 +51,13 @@ class GlesTest {
     }
 
     @Test
-    void needsACurrentContext() {
+    void requiresCurrentCtx() {
         GLState.detach();
         assertThrows(IllegalStateException.class, GLES::createCapabilities);
     }
 
     @Test
-    void uploadsAClientArrayBeforeTheDraw() {
+    void uploadsClientArray() {
         es.parameters.put(GL_ARRAY_BUFFER_BINDING, new double[] {7});
         glVertexAttribPointer(0, 2, GL_FLOAT, false, 0, FloatBuffer.wrap(new float[] {1, 2}));
         glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -74,7 +74,7 @@ class GlesTest {
     }
 
     @Test
-    void drawsClientIndicesThroughAScratchBuffer() {
+    void drawsClientIdx() {
         glDrawElements(GL_TRIANGLES, ShortBuffer.wrap(new short[] {0, 1, 2}));
         assertEquals(List.of("getParameter 34965", "createBuffer", "bindBuffer 34963 1",
                 "bufferData 34963 [0, 0, 1, 0, 2, 0] 35040", "drawElements 4 3 5123 0",
@@ -82,14 +82,14 @@ class GlesTest {
     }
 
     @Test
-    void readsAnOffsetIntoTheBoundElementBuffer() {
+    void readsEboOffset() {
         es.parameters.put(GL_ELEMENT_ARRAY_BUFFER_BINDING, new double[] {3});
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, 4L);
         assertEquals("drawElements 4 6 5123 4", es.calls.getLast());
     }
 
     @Test
-    void writesAMappedRangeBackAtUnmap() {
+    void writesMappedRange() {
         ByteBuffer mapped = glMapBufferRange(GL_ARRAY_BUFFER, 4, 3,
                 GL_MAP_READ_BIT | GL_MAP_WRITE_BIT);
         assertEquals(2, mapped.get(1));
@@ -101,7 +101,7 @@ class GlesTest {
     }
 
     @Test
-    void copiesANameTheWayGlDoes() {
+    void copiesName() {
         es.answers.put("getActiveUniform",
                 new EsContext.Variable("lightColor", 1, GL_FLOAT_VEC3));
         IntBuffer length = IntBuffer.allocate(1);
@@ -117,7 +117,7 @@ class GlesTest {
     }
 
     @Test
-    void passesArraysAsTheirBuffers() {
+    void passesArrays() {
         glUniform4fv(2, new float[] {1, 2, 3, 4});
         assertEquals("uniformfv 2 4 [1.0, 2.0, 3.0, 4.0]", es.calls.getLast());
         int[] textures = new int[2];
@@ -127,14 +127,14 @@ class GlesTest {
     }
 
     @Test
-    void raisesTheErrorsWebglHasNoCallFor() {
+    void raisesUnsupported() {
         glShaderBinary(IntBuffer.allocate(1), 0, ByteBuffer.allocate(1));
         assertEquals(GL_INVALID_ENUM, glGetError());
         assertEquals(GL_NO_ERROR, glGetError());
     }
 
     @Test
-    void waitsForAFenceAcrossTurns() {
+    void waitsForFence() {
         int[] polls = {0};
         es.answers.put("clientWaitSync", (Supplier<Integer>) () ->
                 ++polls[0] < 3 ? GL_TIMEOUT_EXPIRED : GL_ALREADY_SIGNALED);
@@ -145,7 +145,7 @@ class GlesTest {
     }
 
     @Test
-    void readsAPixelPointerAsAnAddressOrAnOffset() {
+    void readsPixelPtr() {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 2, 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0L);
         assertEquals("texImage2D 3553 0 32856 2 2 0 6408 5121 null", es.calls.getLast());
         es.parameters.put(0x88EF, new double[] {5});
@@ -154,7 +154,7 @@ class GlesTest {
     }
 
     @Test
-    void readsPixelsIntoAFloatBuffer() {
+    void readsFloatPixels() {
         FloatBuffer pixels = ByteBuffer.allocateDirect(8).order(ByteOrder.nativeOrder())
                 .asFloatBuffer();
         glReadPixels(0, 0, 1, 1, GL_RG, GL_FLOAT, pixels);

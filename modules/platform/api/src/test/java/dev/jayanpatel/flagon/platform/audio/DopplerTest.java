@@ -17,32 +17,32 @@ class DopplerTest {
     }
 
     @Test
-    void nothingMovingDoesNotShift() {
+    void skipsStill() {
         assertEquals(1.0f, shift(STILL, STILL), 1.0e-6f);
     }
 
     @Test
-    void aSourceApproachingRaisesThePitch() {
+    void raisesOnSrcApproach() {
         assertTrue(shift(new float[] {0.0f, 0.0f, 30.0f}, STILL) > 1.0f);
     }
 
     @Test
-    void aSourceRecedingLowersThePitch() {
+    void lowersOnRecede() {
         assertTrue(shift(new float[] {0.0f, 0.0f, -30.0f}, STILL) < 1.0f);
     }
 
     @Test
-    void aListenerApproachingRaisesThePitch() {
+    void raisesOnListenerApproach() {
         assertTrue(shift(STILL, new float[] {0.0f, 0.0f, -30.0f}) > 1.0f);
     }
 
     @Test
-    void motionAcrossTheLineDoesNotShift() {
+    void skipsCrossMotion() {
         assertEquals(1.0f, shift(new float[] {30.0f, 0.0f, 0.0f}, STILL), 1.0e-6f);
     }
 
     @Test
-    void theShiftIsTheRatioOpenAlSpecifies() {
+    void matchesAlRatio() {
         float speed = 340.0f;
         float closing = 34.0f;
         float shifted = Doppler.shift(ORIGIN, new float[] {0.0f, 0.0f, closing}, LISTENER, STILL,
@@ -52,7 +52,7 @@ class DopplerTest {
     }
 
     @Test
-    void theFactorScalesTheShift() {
+    void scalesByFactor() {
         float[] approaching = {0.0f, 0.0f, 30.0f};
         float once = Doppler.shift(ORIGIN, approaching, LISTENER, STILL, 1.0f,
                 Doppler.DEFAULT_SPEED_OF_SOUND);
@@ -63,14 +63,14 @@ class DopplerTest {
     }
 
     @Test
-    void aZeroFactorSwitchesTheShiftOff() {
+    void skipsZeroFactor() {
         assertEquals(1.0f, Doppler.shift(ORIGIN, new float[] {0.0f, 0.0f, 30.0f}, LISTENER, STILL,
                 0.0f, Doppler.DEFAULT_SPEED_OF_SOUND), 1.0e-6f);
     }
 
     /** a source outrunning its own sound must not invert the shift */
     @Test
-    void aSourceFasterThanSoundIsClamped() {
+    void clampsSupersonic() {
         float shifted = Doppler.shift(ORIGIN, new float[] {0.0f, 0.0f, 5_000.0f}, LISTENER, STILL,
                 1.0f, Doppler.DEFAULT_SPEED_OF_SOUND);
 
@@ -78,7 +78,7 @@ class DopplerTest {
     }
 
     @Test
-    void aSourceOnTheListenerHasNoLineToMeasureAlong() {
+    void skipsColocated() {
         assertEquals(1.0f, Doppler.shift(LISTENER, new float[] {0.0f, 0.0f, 30.0f}, LISTENER,
                 STILL, 1.0f, Doppler.DEFAULT_SPEED_OF_SOUND), 1.0e-6f);
     }

@@ -36,13 +36,13 @@ class WebGLGraphicsDeviceTest {
 
     /** webgl2 core draws nothing without one, and no application knows to bind it */
     @Test
-    void bindsAVertexArrayBeforeAnythingElse() {
+    void bindsVaoFirst() {
         assertEquals(1, context.count("createVertexArray"));
         assertEquals(1, context.count("bindVertexArray"));
     }
 
     @Test
-    void scissorsAndCullsThroughTheCallsWebglNamesThemBy() {
+    void mapsScissorCull() {
         device.setScissorTest(true);
         device.setScissor(1, 2, 3, 4);
         device.setCulledFaces(CullFace.FRONT_AND_BACK);
@@ -55,7 +55,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void clearsOnlyTheBuffersItWasAskedFor() {
+    void clearsMasked() {
         device.clear(true, false, false);
         assertEquals("clear(16384)", context.lastCall("clear"));
 
@@ -67,7 +67,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void turnsCapabilitiesOnAndOffRatherThanSettingThem() {
+    void togglesCaps() {
         device.setDepthTest(true);
         device.setBlend(false);
         device.setCullFace(true);
@@ -78,7 +78,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void mapsEveryCompareFunc() {
+    void mapsCompareFuncs() {
         for (CompareFunc func : CompareFunc.values()) {
             device.setDepthFunc(func);
         }
@@ -88,7 +88,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void mapsEveryBlendFactor() {
+    void mapsBlendFactors() {
         for (BlendFactor factor : BlendFactor.values()) {
             device.setBlendFunc(factor, BlendFactor.ONE);
         }
@@ -98,7 +98,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void mapsEveryPrimitive() {
+    void mapsPrims() {
         for (Primitive primitive : Primitive.values()) {
             device.drawArrays(primitive, 0, 3);
         }
@@ -110,7 +110,7 @@ class WebGLGraphicsDeviceTest {
     // names
 
     @Test
-    void handsOutADistinctNameForEveryObject() {
+    void genUniqueNames() {
         int first = device.createBuffer();
         int second = device.createBuffer();
         int texture = device.createTexture();
@@ -121,7 +121,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void refusesToUseANameThatWasDeleted() {
+    void rejectsDeleted() {
         int buffer = device.createBuffer();
         device.deleteBuffer(buffer);
 
@@ -131,7 +131,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void bindsNothingForNameZeroInsteadOfLookingItUp() {
+    void unbindsZero() {
         // bound to something first: unbinding what is already unbound is a call the device skips
         device.bindBuffer(dev.jayanpatel.flagon.platform.graphics.BufferTarget.ARRAY,
                 device.createBuffer());
@@ -142,7 +142,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void bindsTheSameBufferOnlyOnce() {
+    void dedupsBufBind() {
         int buffer = device.createBuffer();
         device.bindBuffer(dev.jayanpatel.flagon.platform.graphics.BufferTarget.ARRAY, buffer);
         device.bindBuffer(dev.jayanpatel.flagon.platform.graphics.BufferTarget.ARRAY, buffer);
@@ -151,7 +151,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void setsTheSameUniformOnlyOnce() {
+    void dedupsUniform() {
         int program = device.createProgram("vertex", "fragment");
         int location = device.uniformLocation(program, "u_value");
 
@@ -163,7 +163,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void enablesACapabilityOnlyOnce() {
+    void dedupsEnable() {
         device.setDepthTest(true);
         device.setDepthTest(true);
         device.setDepthTest(false);
@@ -173,7 +173,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void unbindsAProgramWithoutLookingUpZero() {
+    void unbindsProgram() {
         device.useProgram(device.createProgram());
 
         device.useProgram(GraphicsDevice.NO_PROGRAM);
@@ -182,7 +182,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void bindsAProgramOnlyOnce() {
+    void dedupsProgramBind() {
         int program = device.createProgram();
 
         device.useProgram(program);
@@ -192,7 +192,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void bindsAReusedProgramNameAgain() {
+    void rebindsReusedName() {
         int program = device.createProgram();
         device.useProgram(program);
         device.deleteProgram(program);
@@ -205,7 +205,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void reportsADeletedShaderAsNoLongerAShader() {
+    void forgetsDeletedShader() {
         int shader = device.createShader(ShaderStage.VERTEX);
         assertTrue(device.isShader(shader));
 
@@ -217,7 +217,7 @@ class WebGLGraphicsDeviceTest {
     // shaders
 
     @Test
-    void namesTheStageAShaderFailedIn() {
+    void namesFailedStage() {
         context.answer("getShaderParameter", false).answer("getShaderInfoLog", "syntax error");
 
         ShaderException thrown = assertThrows(ShaderException.class,
@@ -229,7 +229,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void givesUpTheProgramWhenItWillNotLink() {
+    void dropsUnlinked() {
         context.answer("getProgramParameter", false).answer("getProgramInfoLog", "no main");
 
         ShaderException thrown = assertThrows(ShaderException.class,
@@ -240,7 +240,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void dropsTheShadersOnceTheProgramHasLinked() {
+    void dropsLinkedShaders() {
         device.createProgram("void main() {}", "void main() {}");
 
         assertEquals(2, context.count("deleteShader"));
@@ -248,7 +248,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void answersAnEmptyLogRatherThanNullWhereThereIsNone() {
+    void returnsEmptyLog() {
         context.answer("getShaderInfoLog", null);
         int shader = device.createShader(ShaderStage.FRAGMENT);
 
@@ -258,7 +258,7 @@ class WebGLGraphicsDeviceTest {
     // uniforms
 
     @Test
-    void resolvesAUniformOnceAndRemembersIt() {
+    void cachesUniformLoc() {
         int program = device.createProgram();
 
         int first = device.uniformLocation(program, "u_scale");
@@ -269,7 +269,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void reportsAUniformTheShaderDoesNotDeclareAsMinusOne() {
+    void returnsMinusOneLoc() {
         context.answer("getUniformLocation", null);
         int program = device.createProgram();
 
@@ -278,19 +278,19 @@ class WebGLGraphicsDeviceTest {
 
     /** writing to a uniform the shader dropped is a no-op in gl, and has to stay one here */
     @Test
-    void writingToAnAbsentUniformDoesNothing() {
+    void ignoresAbsentUniform() {
         device.uniform1f(-1, 0.5f);
 
         assertEquals(0, context.count("uniform1f"));
     }
 
     @Test
-    void refusesALocationThatBelongsToNoProgram() {
+    void rejectsOrphanLoc() {
         assertThrows(IllegalArgumentException.class, () -> device.uniform1i(9999, 1));
     }
 
     @Test
-    void lettingAProgramGoLetsItsUniformLocationsGoToo() {
+    void dropsLocsWithProgram() {
         int program = device.createProgram();
         int location = device.uniformLocation(program, "u_scale");
 
@@ -300,7 +300,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void resolvesTheSameNameAgainForANewProgram() {
+    void reresolvesForNewProgram() {
         int first = device.createProgram();
         device.uniformLocation(first, "u_scale");
         device.deleteProgram(first);
@@ -316,7 +316,7 @@ class WebGLGraphicsDeviceTest {
     // attributes
 
     @Test
-    void namesAnUnalignedAttributeRatherThanDrawingNothing() {
+    void rejectsUnalignedAttrib() {
         UnsupportedCapabilityException thrown = assertThrows(UnsupportedCapabilityException.class,
                 () -> device.attributePointer(0, 3, AttributeType.FLOAT, false, 15, 0));
 
@@ -327,7 +327,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void acceptsAnAlignedAttribute() {
+    void acceptsAlignedAttrib() {
         device.attributePointer(1, 3, AttributeType.FLOAT, false, 16, 4);
 
         assertEquals("vertexAttribPointer(1, 3, 5126, false, 16, 4)",
@@ -336,7 +336,7 @@ class WebGLGraphicsDeviceTest {
 
     /** a byte attribute is aligned at every offset, which the check must not get in the way of */
     @Test
-    void leavesAByteAttributeAlone() {
+    void keepsByteAttrib() {
         device.attributePointer(2, 4, AttributeType.UNSIGNED_BYTE, true, 15, 3);
 
         assertEquals(1, context.count("vertexAttribPointer"));
@@ -345,14 +345,14 @@ class WebGLGraphicsDeviceTest {
     // errors
 
     @Test
-    void reportsNoErrorWhereGlHasNone() {
+    void reportsNoError() {
         context.answer("getError", 0);
 
         assertEquals(GraphicsError.NONE, device.takeError());
     }
 
     @Test
-    void namesTheErrorGlRaised() {
+    void namesGlError() {
         context.answer("getError", 0x0501);
 
         assertEquals(GraphicsError.INVALID_VALUE, device.takeError());
@@ -360,21 +360,21 @@ class WebGLGraphicsDeviceTest {
 
     /** a code webgl does not document is a lost context; every call after it fails anyway. */
     @Test
-    void treatsAnUnknownCodeAsALostContext() {
+    void mapsUnknownToLostCtx() {
         context.answer("getError", 0x9999);
 
         assertEquals(GraphicsError.CONTEXT_LOST, device.takeError());
     }
 
     @Test
-    void passesOnWhatTheHostSaysAboutItself() {
+    void reportsHostInfo() {
         context.answer("getParameterString", "WebGL 2.0");
 
         assertEquals("WebGL 2.0", device.information(GraphicsInfo.VERSION));
     }
 
     @Test
-    void aHostThatSaysNothingDescribesItselfAsNothing() {
+    void reportsEmptyHostInfo() {
         context.answer("getParameterString", null);
         context.answer("getSupportedExtensions", null);
 
@@ -383,7 +383,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void readsEachLimitFromTheParameterThatCarriesIt() {
+    void readsLimits() {
         context.answer("getParameter", 8192);
 
         assertEquals(8192, device.limit(GraphicsLimit.MAX_TEXTURE_SIZE));
@@ -397,7 +397,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void bindsATextureToTheUnitItWasGiven() {
+    void bindsTexToUnit() {
         int texture = device.createTexture();
 
         device.bindTexture(3, texture);
@@ -406,7 +406,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void setsTheLevelRangeWithFloatParameters() {
+    void setsLevelRangeFloat() {
         device.setTextureMinLod(0.5f);
         device.setTextureMaxLod(4f);
 
@@ -415,7 +415,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void makesANewTextureWhenADeletedNameIsBound() {
+    void recreatesDeletedTex() {
         int texture = device.createTexture();
         device.deleteTexture(texture);
 
@@ -425,7 +425,7 @@ class WebGLGraphicsDeviceTest {
     }
 
     @Test
-    void makesATextureForANameItNeverHandedOut() {
+    void createsTexForNewName() {
         device.bindTexture(0, 7);
 
         assertEquals(1, context.count("createTexture"));

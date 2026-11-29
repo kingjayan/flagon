@@ -85,7 +85,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void aFileShippedBesideTheJarsReadsAsAFile() throws IOException {
+    void readsShipped() throws IOException {
         ship("assets/indexes/1.8.json", "{}", "assets/objects/ab/abcd", "pack");
 
         assertTrue(fs.getFile("/assets").isDirectory());
@@ -98,7 +98,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void aShippedFolderTakesNewFilesBesideWhatShipped() throws IOException {
+    void writesIntoShippedDir() throws IOException {
         ship("assets/indexes/1.8.json", "{}");
 
         assertTrue(fs.getFile("/assets").createDirectory("skins"));
@@ -111,7 +111,7 @@ class StoreFileSystemTest {
 
     /** a read of a shipped file never asks the store, which may suspend */
     @Test
-    void aShippedFileIsFoundWithoutTheStore() throws IOException {
+    void findsShippedWithoutStore() throws IOException {
         ship("options.txt", "shipped");
         store.write("/options.txt", bytes("saved"));
 
@@ -119,7 +119,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void aShippedFileThatLoadsLaterOpensNowAndReadsOnceItIsIn() throws IOException {
+    void opensPendingShipped() throws IOException {
         ship("assets/music.ogg", null);
 
         VirtualFileAccessor opened = fs.getFile("/assets/music.ogg").createAccessor(true, false,
@@ -131,14 +131,14 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void theUserDirectoryIsTheRoot() {
+    void rootsUserDir() {
         assertEquals("/", fs.getUserDir());
         assertFalse(fs.isWindows());
         assertEquals("/a/b", fs.canonicalize("/a/./c/../b"));
     }
 
     @Test
-    void writingThroughAnAccessorReachesTheStore() throws IOException {
+    void writesViaAccessor() throws IOException {
         VirtualFileAccessor accessor = fs.getFile("/notes.txt").createAccessor(true, true, false);
         accessor.write(bytes("hello"), 0, 5);
         accessor.close();
@@ -148,7 +148,7 @@ class StoreFileSystemTest {
 
     /** a stream holds its contents until it is closed, which is when it closes its accessor. */
     @Test
-    void aStreamReachesTheStoreOnFlush() throws IOException {
+    void writesOnFlush() throws IOException {
         store.createFile("/notes.txt");
         VirtualFileAccessor accessor = fs.getFile("/notes.txt").createAccessor(false, true, false);
         accessor.write(bytes("hello"), 0, 5);
@@ -162,7 +162,7 @@ class StoreFileSystemTest {
 
     /** a read-write file is written once, when it is closed, so a chunk of writes never yields */
     @Test
-    void aReadWriteFileReachesTheStoreOnClose() throws IOException {
+    void writesOnClose() throws IOException {
         store.write("/notes.txt", bytes("hello world"));
         VirtualFileAccessor accessor = fs.getFile("/notes.txt").createAccessor(true, true, false);
         accessor.seek(6);
@@ -177,7 +177,7 @@ class StoreFileSystemTest {
 
     /** until the writer runs, an open or a length sees what was closed, not the store */
     @Test
-    void aClosedFileIsReadBackBeforeItIsWritten() throws IOException {
+    void readsBeforeWriteBack() throws IOException {
         List<Runnable> writer = new ArrayList<>();
         VirtualFileSystem behind = new StoreFileSystem(store, writer::add);
         store.write("/notes.txt", bytes("old"));
@@ -201,7 +201,7 @@ class StoreFileSystemTest {
 
     /** a file that goes between the check and the read opens as missing, as java.io has it */
     @Test
-    void aFileThatVanishesWhileOpeningIsMissing() {
+    void handlesVanishedFile() {
         store.write("/level.dat", bytes("x"));
         FileStore vanishing = (FileStore) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[] {FileStore.class}, (proxy, method, arguments) -> {
@@ -220,7 +220,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void readingReturnsMinusOneAtTheEnd() throws IOException {
+    void returnsEof() throws IOException {
         store.write("/notes.txt", bytes("ab"));
         VirtualFileAccessor accessor = fs.getFile("/notes.txt").createAccessor(true, false, false);
 
@@ -231,7 +231,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void seekingOverwritesInPlace() throws IOException {
+    void overwritesOnSeek() throws IOException {
         store.write("/notes.txt", bytes("hello world"));
         VirtualFileAccessor accessor = fs.getFile("/notes.txt").createAccessor(true, true, false);
         accessor.seek(6);
@@ -242,7 +242,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void appendingStartsAtTheEnd() throws IOException {
+    void appends() throws IOException {
         store.write("/notes.txt", bytes("one"));
         VirtualFileAccessor accessor = fs.getFile("/notes.txt").createAccessor(true, true, true);
         assertEquals(3, accessor.tell());
@@ -253,7 +253,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void resizingTruncatesAndZeroFills() throws IOException {
+    void resizes() throws IOException {
         store.write("/notes.txt", bytes("hello"));
 
         VirtualFileAccessor shrink = fs.getFile("/notes.txt").createAccessor(true, true, false);
@@ -268,7 +268,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void aReadOnlyAccessorRefusesToWrite() throws IOException {
+    void rejectsReadOnlyWrite() throws IOException {
         store.write("/notes.txt", bytes("x"));
         VirtualFileAccessor accessor = fs.getFile("/notes.txt").createAccessor(true, false, false);
 
@@ -279,13 +279,13 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void openingAMissingFileForReadingFails() {
+    void rejectsMissingRead() {
         assertNull(fs.getFile("/absent").createAccessor(true, false, false));
     }
 
     /** what new FileOutputStream("/absent") does: the file appears. */
     @Test
-    void openingAMissingFileForWritingCreatesIt() throws IOException {
+    void createsOnWrite() throws IOException {
         VirtualFileAccessor accessor = fs.getFile("/fresh.txt").createAccessor(true, true, false);
 
         assertNotNull(accessor);
@@ -294,14 +294,14 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void aDirectoryCannotBeOpenedAsAFile() {
+    void rejectsDirOpen() {
         store.createDirectory("/saves");
 
         assertNull(fs.getFile("/saves").createAccessor(true, false, false));
     }
 
     @Test
-    void directoriesAreCreatedListedAndDeleted() throws IOException {
+    void managesDirs() throws IOException {
         VirtualFile root = fs.getFile("/");
         assertTrue(root.createDirectory("saves"));
         assertTrue(fs.getFile("/saves").createFile("one.dat"));
@@ -316,14 +316,14 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void aFileListsAsNothingRatherThanAsEmpty() {
+    void listsFileAsNull() {
         store.write("/notes.txt", bytes("x"));
 
         assertNull(fs.getFile("/notes.txt").listFiles());
     }
 
     @Test
-    void renamingAdoptsTheFileIntoAnotherDirectory() {
+    void renamesAcrossDirs() {
         store.createDirectory("/saves");
         store.write("/scratch.dat", bytes("data"));
 
@@ -333,7 +333,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void nameAndLengthComeFromThePath() {
+    void readsNameAndLen() {
         store.write("/saves.dat", bytes("12345"));
         VirtualFile file = fs.getFile("/saves.dat");
 
@@ -344,7 +344,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void aClosedAccessorRefusesEverything() throws IOException {
+    void rejectsClosed() throws IOException {
         store.write("/notes.txt", bytes("x"));
         VirtualFileAccessor accessor = fs.getFile("/notes.txt").createAccessor(true, true, false);
         accessor.close();
@@ -356,7 +356,7 @@ class StoreFileSystemTest {
     }
 
     @Test
-    void aFileGrownByWritingKeepsEverythingWritten() throws IOException {
+    void keepsGrownWrites() throws IOException {
         VirtualFileAccessor accessor = fs.getFile("/big.txt").createAccessor(true, true, false);
         byte[] chunk = new byte[64];
         Arrays.fill(chunk, (byte) 'x');

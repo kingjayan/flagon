@@ -33,7 +33,7 @@ class CoreProfileTest {
     }
 
     @Test
-    void bindsAVertexArray() {
+    void bindsVao() {
         int array = GL30.glGenVertexArrays();
         GL30.glBindVertexArray(array);
         assertEquals(array, GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING));
@@ -44,13 +44,13 @@ class CoreProfileTest {
     }
 
     @Test
-    void reportsThreePointTwo() {
+    void reportsGl32() {
         assertEquals(3, GL30.glGetInteger(GL30.GL_MAJOR_VERSION));
         assertEquals(2, GL30.glGetInteger(GL30.GL_MINOR_VERSION));
     }
 
     @Test
-    void splitsTheExtensionStringIntoIndexedNames() {
+    void indexesExts() {
         device.extensions = "EXT_one EXT_two";
         assertEquals(2, GL30.glGetInteger(GL30.GL_NUM_EXTENSIONS));
         assertEquals("EXT_one", GL30.glGetStringi(GL30.GL_EXTENSIONS, 0));
@@ -60,7 +60,7 @@ class CoreProfileTest {
     }
 
     @Test
-    void capabilitiesCarryTheReportedExtensions() {
+    void reportsCapExts() {
         device.extensions = "EXT_one EXT_two";
         GLCapabilities capabilities = GL.createCapabilities();
         assertTrue(capabilities.OpenGL32);
@@ -70,7 +70,7 @@ class CoreProfileTest {
     }
 
     @Test
-    void pointsAnAttributeAtIntegersWithoutConverting() {
+    void setsIntAttrib() {
         int program = program();
         int buffer = device.createBuffer();
         GL30.glBindVertexArray(GL30.glGenVertexArrays());
@@ -84,7 +84,7 @@ class CoreProfileTest {
     }
 
     @Test
-    void stepsAnAttributePerInstance() {
+    void setsDivisor() {
         program();
         int buffer = device.createBuffer();
         bindArrayBuffer(buffer);
@@ -96,7 +96,7 @@ class CoreProfileTest {
     }
 
     @Test
-    void rendersIntoAFramebuffer() {
+    void rendersToFb() {
         int framebuffer = GL30.glGenFramebuffers();
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
         assertEquals(framebuffer, GL30.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING));
@@ -123,7 +123,7 @@ class CoreProfileTest {
     }
 
     @Test
-    void reportsAnIncompleteFramebuffer() {
+    void reportsIncompleteFb() {
         device.status =
                 dev.jayanpatel.flagon.platform.graphics.FramebufferStatus.INCOMPLETE_ATTACHMENT;
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, GL30.glGenFramebuffers());
@@ -132,7 +132,7 @@ class CoreProfileTest {
     }
 
     @Test
-    void refusesASecondColourAttachment() {
+    void rejectsSecondColorAttachment() {
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, GL30.glGenFramebuffers());
         assertThrows(UnsupportedOperationException.class,
                 () -> GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER,
@@ -140,24 +140,24 @@ class CoreProfileTest {
     }
 
     @Test
-    void refusesANegativeDivisor() {
+    void rejectsNegDivisor() {
         assertThrows(IllegalArgumentException.class, () -> GL33.glVertexAttribDivisor(0, -1));
     }
 
     @Test
-    void refusesAnInstancedDrawWithNoProgram() {
+    void rejectsInstancedNoProgram() {
         assertThrows(UnsupportedOperationException.class,
                 () -> GL31.glDrawArraysInstanced(GL_TRIANGLES, 0, 3, 2));
     }
 
     @Test
-    void refusesABaseVertexItCannotHonour() {
+    void rejectsBaseVertex() {
         assertThrows(UnsupportedOperationException.class,
                 () -> GL32.glDrawElementsBaseVertex(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, 0L, 4));
     }
 
     @Test
-    void refusesAFragmentOutputItCannotRename() {
+    void rejectsFragOutputRename() {
         assertThrows(UnsupportedOperationException.class,
                 () -> GL30.glBindFragDataLocation(1, 1, "colour"));
     }

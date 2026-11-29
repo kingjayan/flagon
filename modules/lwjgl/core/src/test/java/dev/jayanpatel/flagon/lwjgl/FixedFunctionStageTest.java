@@ -16,7 +16,7 @@ class FixedFunctionStageTest {
     }
 
     @Test
-    void aVertexShaderAloneGetsAFragmentStageOverTheVaryingsItWrites() {
+    void addsFragStage() {
         String vertex = translated("""
                 #version 120
                 void main() {
@@ -38,7 +38,7 @@ class FixedFunctionStageTest {
 
     /** a vertex output nothing reads is legal, so a varying of the shader's own is ignored */
     @Test
-    void aVaryingOfItsOwnIsNotCarriedIntoTheWrittenStage() {
+    void skipsOwnVarying() {
         String vertex = translated("""
                 #version 120
                 varying vec2 uv;
@@ -55,7 +55,7 @@ class FixedFunctionStageTest {
     }
 
     @Test
-    void aVertexShaderThatWritesNoColorStillGetsAStageThatDraws() {
+    void drawsWithoutColor() {
         String vertex = translated(
                 "void main() { gl_Position = ftransform(); }", ShaderStage.VERTEX);
 
@@ -66,7 +66,7 @@ class FixedFunctionStageTest {
     }
 
     @Test
-    void aFragmentShaderAloneGetsAVertexStageThatFeedsIt() {
+    void addsVertStage() {
         String fragment = translated("""
                 #version 120
                 void main() { gl_FragColor = gl_Color * gl_TexCoord[0]; }
@@ -82,7 +82,7 @@ class FixedFunctionStageTest {
     }
 
     @Test
-    void fogIsCarriedOnlyWhenTheVertexStageWritesTheCoordinate() {
+    void carriesFogCoord() {
         String withFog = FixedFunctionStage.companionFor(translated("""
                 #version 120
                 void main() { gl_FogFragCoord = 1.0; gl_Position = ftransform(); }
@@ -97,7 +97,7 @@ class FixedFunctionStageTest {
 
     /** nothing can write a varying only the application's fragment shader knows about */
     @Test
-    void aFragmentShaderReadingItsOwnVaryingIsRefused() {
+    void rejectsOwnVaryingRead() {
         String fragment = translated("""
                 #version 150 core
                 in vec2 uv;

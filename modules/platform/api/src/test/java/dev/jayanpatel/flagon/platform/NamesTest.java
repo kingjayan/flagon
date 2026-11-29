@@ -17,14 +17,14 @@ class NamesTest {
     private final Names<String> names = new Names<>();
 
     @Test
-    void handsOutNamesFromOne() {
+    void startsAtOne() {
         assertEquals(1, names.add("a"));
         assertEquals(2, names.add("b"));
         assertEquals("a", names.get(1));
     }
 
     @Test
-    void givesAFreedNameBackBeforeMakingANewOne() {
+    void reusesFreed() {
         names.add("a");
         int second = names.add("b");
         names.add("c");
@@ -36,7 +36,7 @@ class NamesTest {
     }
 
     @Test
-    void treatsAnUnknownNameAsEmpty() {
+    void mapsUnknownToNull() {
         assertNull(names.get(0));
         assertNull(names.get(-1));
         assertNull(names.get(99));
@@ -45,7 +45,7 @@ class NamesTest {
     }
 
     @Test
-    void putsAnObjectUnderAChosenName() {
+    void putsAtName() {
         names.put(4, "d");
 
         assertEquals("d", names.get(4));
@@ -54,7 +54,7 @@ class NamesTest {
     }
 
     @Test
-    void fillsTheGapBeforeAChosenNameWithFreeNames() {
+    void fillsGap() {
         names.put(3, "c");
 
         assertEquals(1, names.add("a"));
@@ -64,12 +64,12 @@ class NamesTest {
     }
 
     @Test
-    void refusesANameBelowOne() {
+    void rejectsZeroName() {
         assertThrows(IllegalArgumentException.class, () -> names.put(0, "a"));
     }
 
     @Test
-    void walksOnlyTheNamesInUse() {
+    void iteratesLive() {
         names.add("a");
         int second = names.add("b");
         names.add("c");
@@ -84,7 +84,7 @@ class NamesTest {
     }
 
     @Test
-    void startsOverAfterAClear() {
+    void resetsOnClear() {
         names.add("a");
         names.add("b");
 
@@ -96,7 +96,7 @@ class NamesTest {
     }
 
     @Test
-    void keepsHandingOutNamesPastTheFreeListSize() {
+    void growsPastFreeList() {
         for (int at = 1; at <= 40; at++) {
             assertEquals(at, names.add("x" + at));
         }
@@ -109,12 +109,12 @@ class NamesTest {
     }
 
     @Test
-    void neverHandsOutZero() {
+    void skipsZero() {
         assertNotEquals(0, names.add("a"));
     }
 
     @Test
-    void forgetsWhatWasRemoved() {
+    void forgetsRemoved() {
         int name = names.add("a");
 
         names.remove(name);
@@ -124,7 +124,7 @@ class NamesTest {
     }
 
     @Test
-    void removingTwiceFreesTheNameOnce() {
+    void freesOnce() {
         int first = names.add("a");
         names.remove(first);
         names.remove(first);
@@ -133,7 +133,7 @@ class NamesTest {
     }
 
     @Test
-    void doesNotHandOutAFreedNameThatWasPutAgain() {
+    void skipsReputName() {
         int first = names.add("a");
         names.remove(first);
         names.put(first, "b");
@@ -143,7 +143,7 @@ class NamesTest {
 
     /** the leak this table exists to not have: a session that churns objects at a steady count */
     @Test
-    void doesNotGrowWhileTheLiveCountHolds() {
+    void staysBounded() {
         for (int at = 0; at < 8; at++) {
             names.add("held " + at);
         }

@@ -34,7 +34,7 @@ class GlSurfaceTest {
             "glGetBooleani_v");
 
     @Test
-    void everyFormOfACallMadeHere() throws Exception {
+    void coversCallForms() throws Exception {
         List<String> missing = new ArrayList<>();
         try (ZipFile jar = new ZipFile(System.getProperty("flagon.opengl"))) {
             for (String version : VERSIONS) {

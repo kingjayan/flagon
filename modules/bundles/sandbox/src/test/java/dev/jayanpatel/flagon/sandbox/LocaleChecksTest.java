@@ -16,7 +16,7 @@ class LocaleChecksTest {
 
     /** run with -Dflagon.locale.update=true to write the fixture again */
     @Test
-    void theFixtureIsWhatTheJdkSays() throws IOException {
+    void matchesJdkFixture() throws IOException {
         List<String> lines = LocaleChecks.run();
         if (Boolean.getBoolean("flagon.locale.update")) {
             Files.write(FIXTURE, lines);

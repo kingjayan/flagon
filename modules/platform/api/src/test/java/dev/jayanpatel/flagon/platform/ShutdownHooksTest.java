@@ -25,7 +25,7 @@ class ShutdownHooksTest {
     }
 
     @Test
-    void runsEveryHookInTheOrderItWasAdded() {
+    void runsInOrder() {
         List<String> ran = new ArrayList<>();
         ShutdownHooks.add(runtime, hook(ran, "first"));
         ShutdownHooks.add(runtime, hook(ran, "second"));
@@ -36,7 +36,7 @@ class ShutdownHooksTest {
     }
 
     @Test
-    void runsTheHooksOnlyOnce() {
+    void runsOnce() {
         List<String> ran = new ArrayList<>();
         ShutdownHooks.add(runtime, hook(ran, "once"));
 
@@ -47,7 +47,7 @@ class ShutdownHooksTest {
     }
 
     @Test
-    void keepsGoingWhenOneHookThrows() {
+    void survivesThrow() {
         List<String> ran = new ArrayList<>();
         ShutdownHooks.add(runtime, new Thread(() -> {
             throw new IllegalStateException("this hook is broken");
@@ -60,7 +60,7 @@ class ShutdownHooksTest {
     }
 
     @Test
-    void forgetsAHookThatWasRemoved() {
+    void skipsRemoved() {
         List<String> ran = new ArrayList<>();
         Thread going = hook(ran, "going");
         ShutdownHooks.add(runtime, going);
@@ -73,7 +73,7 @@ class ShutdownHooksTest {
     }
 
     @Test
-    void refusesTheSameHookTwice() {
+    void rejectsDuplicate() {
         Thread same = hook(new ArrayList<>(), "same");
         ShutdownHooks.add(runtime, same);
 
@@ -81,7 +81,7 @@ class ShutdownHooksTest {
     }
 
     @Test
-    void refusesAHookOnceShutdownHasStarted() {
+    void rejectsLateHook() {
         ShutdownHooks.runAll();
 
         assertThrows(IllegalStateException.class,
@@ -89,7 +89,7 @@ class ShutdownHooksTest {
     }
 
     @Test
-    void countsWhatIsStillWaiting() {
+    void countsPending() {
         assertEquals(0, ShutdownHooks.pending());
         ShutdownHooks.add(runtime, hook(new ArrayList<>(), "waiting"));
 

@@ -52,7 +52,7 @@ class GLUTest {
     }
 
     @Test
-    void perspectiveBuildsTheFrustumItsFieldOfViewDescribes() {
+    void buildsPerspective() {
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glLoadIdentity();
         GLU.gluPerspective(90.0f, 2.0f, 1.0f, 101.0f);
@@ -65,13 +65,13 @@ class GLUTest {
     }
 
     @Test
-    void aPerspectiveWithNoDepthIsRefused() {
+    void rejectsFlatPerspective() {
         assertThrows(IllegalArgumentException.class,
                 () -> GLU.gluPerspective(90.0f, 1.0f, 1.0f, 1.0f));
     }
 
     @Test
-    void lookAtPutsTheEyeAtTheOriginLookingDownNegativeZ() {
+    void buildsLookAt() {
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glLoadIdentity();
         GLU.gluLookAt(0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
@@ -85,7 +85,7 @@ class GLUTest {
     }
 
     @Test
-    void ortho2DIsGlOrthoWithTheNearAndFarGlUses() {
+    void buildsOrtho2D() {
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glLoadIdentity();
         GLU.gluOrtho2D(0.0f, 640.0f, 360.0f, 0.0f);
@@ -97,7 +97,7 @@ class GLUTest {
     }
 
     @Test
-    void projectPutsThecenterOfClipSpaceAtThecenterOfTheViewport() {
+    void projectsCenter() {
         FloatBuffer modelView = identity();
         FloatBuffer projection = identity();
         FloatBuffer window = floats(3);
@@ -111,7 +111,7 @@ class GLUTest {
     }
 
     @Test
-    void unProjectUndoesWhatProjectDid() {
+    void unprojects() {
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glLoadIdentity();
         GLU.gluPerspective(60.0f, 16.0f / 9.0f, 1.0f, 100.0f);
@@ -135,7 +135,7 @@ class GLUTest {
     }
 
     @Test
-    void aPointBehindTheEyeHasNoWindowPosition() {
+    void rejectsBehindEye() {
         FloatBuffer modelView = identity();
         FloatBuffer projection = floats(16);
         projection.put(new float[16]).flip();
@@ -145,7 +145,7 @@ class GLUTest {
     }
 
     @Test
-    void aShortMatrixNamesItself() {
+    void rejectsShortMatrix() {
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> GLU.gluProject(0.0f, 0.0f, 0.0f, floats(4), identity(),
                         viewport(0, 0, 1, 1), floats(3)));
@@ -153,7 +153,7 @@ class GLUTest {
     }
 
     @Test
-    void thePickMatrixNarrowsTheProjectionOntoTheCursor() {
+    void buildsPickMatrix() {
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glLoadIdentity();
         GLU.gluPickMatrix(320.0f, 180.0f, 64.0f, 36.0f, viewport(0, 0, 640, 360));
@@ -165,13 +165,13 @@ class GLUTest {
     }
 
     @Test
-    void anEmptyPickBoxIsRefused() {
+    void rejectsEmptyPickBox() {
         assertThrows(IllegalArgumentException.class,
                 () -> GLU.gluPickMatrix(0.0f, 0.0f, 0.0f, 4.0f, viewport(0, 0, 640, 360)));
     }
 
     @Test
-    void buildingMipmapsUploadsTheBaseLevelAndBuildsTheRest() {
+    void buildsMipmaps() {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, GL11.glGenTextures());
         device.calls.clear();
 
@@ -183,13 +183,13 @@ class GLUTest {
     }
 
     @Test
-    void anEmptyMipmapUploadIsRefusedByItsReturn() {
+    void rejectsEmptyMipmaps() {
         assertEquals(100901, GLU.gluBuild2DMipmaps(GL11.GL_TEXTURE_2D, 4, 0, 0,
                 GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, rgba(1)));
     }
 
     @Test
-    void scalingAnImageSamplesItAcrossTheNewSize() {
+    void scalesImg() {
         ByteBuffer source = BufferUtils.createByteBuffer(2 * 2 * 4);
         put(source, 0, 10);
         put(source, 1, 20);
@@ -204,19 +204,19 @@ class GLUTest {
     }
 
     @Test
-    void scalingRefusesAFormatItCannotRead() {
+    void rejectsScaleFormat() {
         assertEquals(100900, GLU.gluScaleImage(0x1907, 2, 2, GL11.GL_UNSIGNED_BYTE, rgba(4),
                 1, 1, GL11.GL_UNSIGNED_BYTE, rgba(1)));
     }
 
     @Test
-    void scalingRefusesABufferTooSmallToHold() {
+    void rejectsSmallScaleBuf() {
         assertEquals(100902, GLU.gluScaleImage(GL11.GL_RGBA, 4, 4, GL11.GL_UNSIGNED_BYTE, rgba(2),
                 1, 1, GL11.GL_UNSIGNED_BYTE, rgba(1)));
     }
 
     @Test
-    void everyErrorAProgramCanSeeHasAName() {
+    void namesErrors() {
         assertEquals("no error", GLU.gluErrorString(GL11.GL_NO_ERROR));
         assertEquals("invalid enum", GLU.gluErrorString(GL11.GL_INVALID_ENUM));
         assertEquals("out of memory", GLU.gluErrorString(GLU.GLU_OUT_OF_MEMORY));

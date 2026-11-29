@@ -35,7 +35,7 @@ class GlfwTest {
     }
 
     @Test
-    void opensAWindowOverTheSurface() {
+    void opensWindow() {
         assertNotEquals(NULL, window);
         int[] width = new int[1];
         int[] height = new int[1];
@@ -46,19 +46,19 @@ class GlfwTest {
     }
 
     @Test
-    void refusesASecondWindow() {
+    void rejectsSecondWindow() {
         assertEquals(NULL, glfwCreateWindow(320, 240, "second", NULL, NULL));
     }
 
     @Test
-    void presentsAFrameWhenBuffersAreSwapped() {
+    void presentsOnSwap() {
         glfwSwapBuffers(window);
 
         assertEquals(1, platform.presented());
     }
 
     @Test
-    void closesWhenAskedTo() {
+    void closesOnRequest() {
         assertFalse(glfwWindowShouldClose(window));
 
         glfwSetWindowShouldClose(window, true);
@@ -67,7 +67,7 @@ class GlfwTest {
     }
 
     @Test
-    void reportsKeysInGlfwNumbering() {
+    void reportsGlfwKeys() {
         List<Integer> seen = new ArrayList<>();
         glfwSetKeyCallback(window, (handle, key, scancode, action, mods) -> {
             if (action == GLFW_PRESS) {
@@ -83,7 +83,7 @@ class GlfwTest {
     }
 
     @Test
-    void reportsTheTextAKeyProduced() {
+    void reportsChars() {
         StringBuilder typed = new StringBuilder();
         glfwSetCharCallback(window, (handle, codepoint) -> typed.append((char) codepoint));
         platform.input().pressKey(dev.jayanpatel.flagon.platform.input.Scancode.W, 'w');
@@ -94,7 +94,7 @@ class GlfwTest {
     }
 
     @Test
-    void carriesTheModifiersHeldAtTheTime() {
+    void reportsMods() {
         List<Integer> mods = new ArrayList<>();
         platform.input().pressKey(dev.jayanpatel.flagon.platform.input.Scancode.LEFT_SHIFT, '\0');
         glfwPollEvents();
@@ -107,7 +107,7 @@ class GlfwTest {
     }
 
     @Test
-    void reportsMouseButtonsAndTheWheel() {
+    void reportsMouseBtns() {
         List<Integer> buttons = new ArrayList<>();
         List<Double> scrolled = new ArrayList<>();
         glfwSetMouseButtonCallback(window, (handle, button, action, mods) -> {
@@ -126,7 +126,7 @@ class GlfwTest {
     }
 
     @Test
-    void countsThePointerDownFromTheTop() {
+    void reportsCursorPos() {
         platform.input().moveTo(10, 359);
         glfwPollEvents();
         double[] x = new double[1];
@@ -139,7 +139,7 @@ class GlfwTest {
     }
 
     @Test
-    void grabsThePointerWhenTheCursorIsDisabled() {
+    void grabsOnDisabledCursor() {
         glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
         assertEquals(GLFW_CURSOR_DISABLED, glfwGetInputMode(window, GLFW_CURSOR));
@@ -147,7 +147,7 @@ class GlfwTest {
     }
 
     @Test
-    void tellsTheCallerWhenAGrabWasRefused() {
+    void reportsRefusedGrab() {
         platform.input().grantGrab = false;
 
         glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
@@ -156,12 +156,12 @@ class GlfwTest {
     }
 
     @Test
-    void reportsAMonitorTheSizeOfTheSurface() {
+    void reportsMonitor() {
         assertEquals(640, glfwGetVideoMode(glfwGetPrimaryMonitor()).width());
     }
 
     @Test
-    void movesTimeForwardFromInit() {
+    void advancesTime() {
         assertTrue(glfwGetTime() >= 0.0);
 
         glfwSetTime(5.0);
@@ -170,7 +170,7 @@ class GlfwTest {
     }
 
     @Test
-    void destroysTheSurfaceWithTheWindow() {
+    void destroysSurface() {
         glfwDestroyWindow(window);
 
         assertTrue(platform.destroyed());

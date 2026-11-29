@@ -12,14 +12,14 @@ class ClassLoadersTest {
     private final ClassLoader loader = ClassLoadersTest.class.getClassLoader();
 
     @Test
-    void findsAClassTheBuildKept() throws Exception {
+    void findsKeptClass() throws Exception {
         String name = ClassLoaders.class.getName();
 
         assertEquals(ClassLoaders.class, ClassLoaders.loadClass(loader, name));
     }
 
     @Test
-    void saysWhyAClassNobodyCompiledIsNotThere() {
+    void explainsMissingClass() {
         ClassNotFoundException thrown = assertThrows(ClassNotFoundException.class,
             () -> ClassLoaders.loadClass(loader, "com.example.NeverCompiled"));
 
@@ -28,7 +28,7 @@ class ClassLoadersTest {
     }
 
     @Test
-    void findsNoCopiesOfAResource() {
+    void findsNoResCopies() {
         assertFalse(ClassLoaders.getResources(loader, "META-INF/services/anything")
                 .hasMoreElements());
     }

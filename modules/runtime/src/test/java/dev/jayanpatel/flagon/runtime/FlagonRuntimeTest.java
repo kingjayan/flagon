@@ -40,7 +40,7 @@ class FlagonRuntimeTest {
     }
 
     @Test
-    void reportsPhasesInOrderAndExitsCleanly() {
+    void reportsPhases() {
         List<String> ran = new ArrayList<>();
         FakePlatform platform = new FakePlatform("hello", "world");
         ProgramRegistry registry = new ProgramRegistry().register(program("hello", ran));
@@ -61,7 +61,7 @@ class FlagonRuntimeTest {
     }
 
     @Test
-    void installsPlatformBeforeRunningProgram() {
+    void installsPlatformFirst() {
         List<String> ran = new ArrayList<>();
         FakePlatform platform = new FakePlatform();
         ProgramRegistry registry = new ProgramRegistry().register(new Program() {
@@ -86,7 +86,7 @@ class FlagonRuntimeTest {
     }
 
     @Test
-    void defaultsToTheFirstRegisteredProgramWhenNoArgumentsAreGiven() {
+    void defaultsToFirst() {
         List<String> ran = new ArrayList<>();
         FakePlatform platform = new FakePlatform();
         ProgramRegistry registry = new ProgramRegistry()
@@ -98,7 +98,7 @@ class FlagonRuntimeTest {
     }
 
     @Test
-    void announcesEveryProgramEvenWhenTheSelectionFails() {
+    void announcesOnFailedSelect() {
         FakePlatform platform = new FakePlatform("nope");
         ProgramRegistry registry = new ProgramRegistry()
                 .register(program("first", new ArrayList<>()))
@@ -111,7 +111,7 @@ class FlagonRuntimeTest {
     }
 
     @Test
-    void reportsUnknownProgramAsFatalInTheSelectPhase() {
+    void rejectsUnknownProgram() {
         FakePlatform platform = new FakePlatform("nope");
         ProgramRegistry registry = new ProgramRegistry().register(program("hello",
                 new ArrayList<>()));
@@ -123,7 +123,7 @@ class FlagonRuntimeTest {
     }
 
     @Test
-    void reportsProgramFailureAsFatalWithoutThrowing() {
+    void reportsProgramFailure() {
         FakePlatform platform = new FakePlatform("boom");
         ProgramRegistry registry = new ProgramRegistry().register(new Program() {
             @Override
@@ -149,7 +149,7 @@ class FlagonRuntimeTest {
     }
 
     @Test
-    void rejectsDuplicateProgramIds() {
+    void rejectsDupIds() {
         ProgramRegistry registry = new ProgramRegistry().register(program("dup",
                 new ArrayList<>()));
         assertThrows(IllegalStateException.class, () -> registry.register(program("dup",
@@ -157,7 +157,7 @@ class FlagonRuntimeTest {
     }
 
     @Test
-    void reportsAnEmptyRegistryAsFatal() {
+    void rejectsEmptyRegistry() {
         FakePlatform platform = new FakePlatform();
         assertEquals(-1, FlagonRuntime.boot(platform, new ProgramRegistry()));
         assertTrue(platform.events.contains("fatal:select"), platform.events.toString());

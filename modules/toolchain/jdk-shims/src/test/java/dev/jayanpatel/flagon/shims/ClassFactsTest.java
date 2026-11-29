@@ -101,7 +101,7 @@ class ClassFactsTest {
     }
 
     @Test
-    void computesTheJdksDefaultSerialVersionUid() throws IOException {
+    void computesSuid() throws IOException {
         for (Class<?> type : List.of(Plain.class, Hidden.class, Base.class, Contract.class,
                 Marker.class)) {
             assertEquals(ObjectStreamClass.lookupAny(type).getSerialVersionUID(),
@@ -110,7 +110,7 @@ class ClassFactsTest {
     }
 
     @Test
-    void writesWhatTeavmDropsForAReflectedClass() throws IOException {
+    void writesDroppedFacts() throws IOException {
         Set<String> classes = new LinkedHashSet<>();
         String box = ReflectionLines.write(facts(Box.class), true, false, classes);
         assertTrue(box.contains("S <T::Ljava/lang/Comparable<TT;>;>Ljava/util/ArrayList<TT;>;"),
@@ -141,11 +141,11 @@ class ClassFactsTest {
         String inside = ReflectionLines.write(facts(Inside.class), true, false,
                 new LinkedHashSet<>());
         assertTrue(inside.contains("E dev/jayanpatel/flagon/shims/ClassFactsTest "
-                + "writesWhatTeavmDropsForAReflectedClass ()V"), inside);
+                + "writesDroppedFacts ()V"), inside);
     }
 
     @Test
-    void readsClassNamesOutOfSignatures() {
+    void parsesSigNames() {
         Set<String> names = new LinkedHashSet<>();
         new ReflectionLines.Names("<Left:Ljava/lang/Object;>Lpkg/Outer<TLeft;>.Inner<[TLeft;>;",
                 names).classSignature();

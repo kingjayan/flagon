@@ -14,14 +14,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class JdkGapsTest {
 
     @Test
-    void theMemoryCeilingIsANumberAProgramCanSizeACacheFrom() {
+    void reportsMaxMem() {
         long ceiling = Runtimes.maxMemory(Runtime.getRuntime());
         assertTrue(ceiling > 0, "a ceiling of " + ceiling + " sizes nothing");
         assertEquals(ceiling, Runtimes.maxMemory(Runtime.getRuntime()));
     }
 
     @Test
-    void startingAProcessIsRefusedByName() {
+    void rejectsProcess() {
         assertThrows(UnsupportedCapabilityException.class,
                 () -> Runtimes.exec(Runtime.getRuntime(), "ls"));
         assertThrows(UnsupportedCapabilityException.class,
@@ -29,7 +29,7 @@ class JdkGapsTest {
     }
 
     @Test
-    void loadingANativeLibraryIsRefusedByName() {
+    void rejectsNativeLib() {
         UnsupportedCapabilityException refused = assertThrows(
                 UnsupportedCapabilityException.class, () -> Systems.loadLibrary("lwjgl"));
         assertTrue(refused.getMessage().contains("lwjgl"), refused.getMessage());
@@ -37,19 +37,19 @@ class JdkGapsTest {
     }
 
     @Test
-    void aGenericTypeAnswersThePlainClassBehindIt() {
+    void resolvesRawClass() {
         assertEquals(Object.class, Classes.getGenericSuperclass(String.class));
         assertTrue(List.of(Classes.getGenericInterfaces(String.class))
                 .contains(Serializable.class));
     }
 
     @Test
-    void nothingSignsABundle() {
+    void lacksSigners() {
         assertArrayEquals(new Object[0], Classes.getSigners(String.class));
     }
 
     @Test
-    void anAnonymousClassIsTheOneWithANumberForAName() {
+    void detectsAnonClass() {
         Runnable anonymous = new Runnable() {
             @Override
             public void run() {

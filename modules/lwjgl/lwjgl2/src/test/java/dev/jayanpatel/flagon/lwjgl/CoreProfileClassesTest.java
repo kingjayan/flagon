@@ -63,7 +63,7 @@ class CoreProfileClassesTest {
     }
 
     @Test
-    void everyVersionExtendsItsCoreProfileHalf() {
+    void extendsCoreHalf() {
         assertTrue(GL11C.class.isAssignableFrom(GL11.class));
         assertTrue(GL12C.class.isAssignableFrom(GL12.class));
         assertTrue(GL13C.class.isAssignableFrom(GL13.class));
@@ -73,7 +73,7 @@ class CoreProfileClassesTest {
     }
 
     @Test
-    void noneOfTheFixedFunctionPipelineLeaksOntoACoreProfileClass() {
+    void hidesFixedFnFromCore() {
         List<String> leaked = new ArrayList<>();
         for (Class<?> core : List.of(GL11C.class, GL12C.class, GL13C.class, GL14C.class,
                 GL15C.class, GL20C.class)) {
@@ -89,7 +89,7 @@ class CoreProfileClassesTest {
 
     /** the compatibility class still answers for the core half, as it did before the split */
     @Test
-    void theCompatibilityClassStillCarriesTheCoreEntryPoints() {
+    void keepsCoreInCompat() {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
         GL11C.glClear(GL11C.GL_COLOR_BUFFER_BIT);
 
@@ -101,7 +101,7 @@ class CoreProfileClassesTest {
     }
 
     @Test
-    void aCoreProfileCallGoesToTheSameDeviceTheCompatibilityCallWould() {
+    void sharesDevice() {
         int texture = GL11C.glGenTextures();
         GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, texture);
         GL13C.glActiveTexture(GL13C.GL_TEXTURE1);

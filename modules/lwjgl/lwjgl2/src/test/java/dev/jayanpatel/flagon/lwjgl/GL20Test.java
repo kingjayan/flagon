@@ -57,7 +57,7 @@ class GL20Test {
     }
 
     @Test
-    void aProgramWithOnlyAVertexShaderLinksAgainstAWrittenFragmentStage() {
+    void linksVertOnly() {
         int vertex = GL20.glCreateShader(GL20.GL_VERTEX_SHADER);
         GL20.glShaderSource(vertex, """
                 #version 120
@@ -83,7 +83,7 @@ class GL20Test {
     }
 
     @Test
-    void theWrittenStageGoesAwayWithItsProgram() {
+    void freesGenStage() {
         int fragment = GL20.glCreateShader(GL20.GL_FRAGMENT_SHADER);
         GL20.glShaderSource(fragment, """
                 #version 120
@@ -102,7 +102,7 @@ class GL20Test {
     }
 
     @Test
-    void aShaderIsCompiledThroughItsOwnLifecycle() {
+    void compilesShader() {
         int shader = GL20.glCreateShader(GL20.GL_VERTEX_SHADER);
         GL20.glShaderSource(shader, "void main() { gl_Position = vec4(0.0); }");
         GL20.glCompileShader(shader);
@@ -113,7 +113,7 @@ class GL20Test {
     }
 
     @Test
-    void aFailedCompileIsReportedRatherThanThrown() {
+    void reportsCompileFailure() {
         device.compilesShaders = false;
         int shader = GL20.glCreateShader(GL20.GL_FRAGMENT_SHADER);
         GL20.glShaderSource(shader, "void main() { gl_FragColor = vec4(1.0); }");
@@ -124,7 +124,7 @@ class GL20Test {
     }
 
     @Test
-    void shaderSourceReachesTheDeviceAsGlslEs() {
+    void sendsGlslEs() {
         int shader = GL20.glCreateShader(GL20.GL_FRAGMENT_SHADER);
         GL20.glShaderSource(shader, "#version 120\nvoid main() { gl_FragColor = vec4(1.0); }");
 
@@ -134,7 +134,7 @@ class GL20Test {
     }
 
     @Test
-    void aUniformsStartingValueIsSetWhenTheProgramLinks() {
+    void setsUniformInit() {
         int vertex = GL20.glCreateShader(GL20.GL_VERTEX_SHADER);
         GL20.glShaderSource(vertex,
                 "attribute vec3 a; void main() { gl_Position = vec4(a, 1.0); }");
@@ -160,14 +160,14 @@ class GL20Test {
     }
 
     @Test
-    void theShaderTypeIsRememberedForTheStageItWasCreatedFor() {
+    void keepsShaderType() {
         int shader = GL20.glCreateShader(GL20.GL_FRAGMENT_SHADER);
 
         assertEquals(GL20.GL_FRAGMENT_SHADER, GL20.glGetShaderi(shader, GL20.GL_SHADER_TYPE));
     }
 
     @Test
-    void anUnknownShaderStageIsRejectedByName() {
+    void rejectsUnknownStage() {
         UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
                 () -> GL20.glCreateShader(0x8DD9));
 
@@ -175,7 +175,7 @@ class GL20Test {
     }
 
     @Test
-    void aProgramIsLinkedFromItsShaders() {
+    void linksProgram() {
         int program = program();
 
         assertEquals(GL11.GL_TRUE, GL20.glGetProgrami(program, GL20.GL_LINK_STATUS));
@@ -184,7 +184,7 @@ class GL20Test {
     }
 
     @Test
-    void aBoundProgramDrawsThroughItsOwnAttributes() {
+    void drawsProgramAttribs() {
         int program = program();
         GL20.glUseProgram(program);
 
@@ -208,7 +208,7 @@ class GL20Test {
 
     /** the fixed-function client arrays are separate state and must not leak into a program. */
     @Test
-    void fixedFunctionArraysAreNotReadWhileAProgramIsBound() {
+    void skipsFixedFnArrays() {
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glVertexPointer(3, 0, floats(0, 0, 0));
 
@@ -224,7 +224,7 @@ class GL20Test {
     }
 
     @Test
-    void returningToTheFixedFunctionPipelineRestoresIt() {
+    void restoresFixedFn() {
         GL20.glUseProgram(program());
         GL20.glUseProgram(0);
 
@@ -239,7 +239,7 @@ class GL20Test {
     }
 
     @Test
-    void immediateModeIsRejectedWhileAProgramIsBound() {
+    void rejectsImmediateWithProgram() {
         GL20.glUseProgram(program());
 
         UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
@@ -249,7 +249,7 @@ class GL20Test {
     }
 
     @Test
-    void quadsAreStillExpandedForABoundProgram() {
+    void splitsQuadsWithProgram() {
         GL20.glUseProgram(program());
         GL20.glEnableVertexAttribArray(0);
         GL20.glVertexAttribPointer(0, 3, false, 0, floats(new float[12]));
@@ -262,7 +262,7 @@ class GL20Test {
     }
 
     @Test
-    void anOffsetPointerWithoutABufferIsRejected() {
+    void rejectsUnbufferedOffset() {
         GL20.glUseProgram(program());
 
         UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
@@ -272,7 +272,7 @@ class GL20Test {
     }
 
     @Test
-    void anAttributeBeyondTheHardwareLimitIsRejected() {
+    void rejectsExcessAttrib() {
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
                 () -> GL20.glEnableVertexAttribArray(64));
 
@@ -280,7 +280,7 @@ class GL20Test {
     }
 
     @Test
-    void uniformVectorsAreSetFromABuffer() {
+    void setsUniformVecs() {
         int location = GL20.glGetUniformLocation(program(), "u_color");
         GL20.glUniform3(location, floats(0.25f, 0.5f, 0.75f));
 
@@ -289,7 +289,7 @@ class GL20Test {
     }
 
     @Test
-    void aBufferOfSeveralVectorsSetsThemAll() {
+    void setsUniformArray() {
         int location = GL20.glGetUniformLocation(program(), "u_offsets");
         GL20.glUniform2(location, floats(1, 2, 3, 4, 5, 6));
 
@@ -297,7 +297,7 @@ class GL20Test {
     }
 
     @Test
-    void aMatrixUniformIsSetAtItsOwnSize() {
+    void setsUniformMatrix() {
         int location = GL20.glGetUniformLocation(program(), "u_transform");
         GL20.glUniformMatrix4(location, false, floats(new float[16]));
 
@@ -307,7 +307,7 @@ class GL20Test {
 
     /** gl reads a uniform buffer from its position, and leaves the position where it was. */
     @Test
-    void aUniformBufferIsReadFromItsPositionAndNotConsumed() {
+    void keepsUniformBufPos() {
         FloatBuffer values = floats(9, 9, 0.25f, 0.5f, 0.75f);
         values.position(2);
 
@@ -318,7 +318,7 @@ class GL20Test {
     }
 
     @Test
-    void anAttributeLocationCanBeBoundBeforeLinking() {
+    void bindsAttribPreLink() {
         int program = GL20.glCreateProgram();
         GL20.glBindAttribLocation(program, 3, "in_position");
 
@@ -327,7 +327,7 @@ class GL20Test {
     }
 
     @Test
-    void aShaderCanBeDetachedAndDeletedAfterLinking() {
+    void detachesAfterLink() {
         int shader = GL20.glCreateShader(GL20.GL_VERTEX_SHADER);
         int program = GL20.glCreateProgram();
         GL20.glAttachShader(program, shader);

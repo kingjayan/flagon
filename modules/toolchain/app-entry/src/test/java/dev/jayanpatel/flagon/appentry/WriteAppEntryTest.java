@@ -29,14 +29,14 @@ class WriteAppEntryTest {
     Path directory;
 
     @Test
-    void takesTheClassTheManifestNames() throws Exception {
+    void usesManifestMain() throws Exception {
         Path jar = jar("real.Entry", "real.Entry");
 
         assertTrue(entryFor(jar).contains("real.Entry.main(arguments)"));
     }
 
     @Test
-    void givesMinecraftWhatItsLauncherWouldWhenTheRunHasNoArguments() throws Exception {
+    void defaultsMcArgs() throws Exception {
         Path built = jar("net.minecraft.client.main.Main", "net.minecraft.client.main.Main");
         Path jar = Files.move(built, built.resolveSibling("1.8.9.jar"));
 
@@ -46,7 +46,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void pointsMinecraftAtTheAssetIndexBesideItsJars() throws Exception {
+    void setsMcAssetIndex() throws Exception {
         Path built = jar("net.minecraft.client.main.Main", "net.minecraft.client.main.Main");
         Files.move(built, built.resolveSibling("1.8.9.jar"));
         Files.createDirectories(directory.resolve("assets/indexes"));
@@ -57,7 +57,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void findsTheRealMainWhenTheManifestNamesAClassTheJarLacks() throws Exception {
+    void findsRealMain() throws Exception {
         Path jar = jar("real.deep.Entry", "real.Entry");
 
         String written = entryFor(jar);
@@ -66,14 +66,14 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void saysSoWhenTheJarRunsNothing() throws Exception {
+    void rejectsNoMain() throws Exception {
         Path jar = jar(null, null);
 
         assertTrue(entryFor(jar).contains("no jar in vendor/"));
     }
 
     @Test
-    void runsTheJarThatNamesAMainClassAndNotItsLibraries() throws Exception {
+    void prefersAppJar() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
         Files.move(jar("real.Entry", "real.Entry"), vendor.resolve("app.jar"));
         Files.move(jar("library.Tool", null), vendor.resolve("library.jar"));
@@ -84,7 +84,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void namesTheClassesTwoJarsBothCarry() throws Exception {
+    void namesDupClasses() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
         Files.move(jar("shared.Thing", null), vendor.resolve("a-library.jar"));
         Files.move(jar("shared.Thing", "shared.Thing"), vendor.resolve("z-app.jar"));
@@ -98,7 +98,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void saysNothingWhenTheJarsShareNoClass() throws Exception {
+    void skipsNoDups() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
         Files.move(jar("real.Entry", "real.Entry"), vendor.resolve("app.jar"));
         Files.move(jar("library.Tool", null), vendor.resolve("library.jar"));
@@ -108,7 +108,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void searchesEveryJarWhenNoneNamesAMainClass() throws Exception {
+    void searchesAllJars() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
         Files.move(jar("real.Entry", null), vendor.resolve("app.jar"));
 
@@ -120,7 +120,7 @@ class WriteAppEntryTest {
      * literal or a string, one a signature names, and the types gson fills their fields with
      */
     @Test
-    void listsTheClassesTheJarsCanConstructByName() throws Exception {
+    void listsReflectable() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
         sources(vendor.resolve("app.jar"), Map.of(
                 "app.Entry", """
@@ -159,7 +159,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void keepsOnlyTheClassesAGlobNames() throws Exception {
+    void filtersByGlob() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
         sources(vendor.resolve("app.jar"), naming("real.Made", "library.Tool"));
         Path listed = directory.resolve("listed/classes.txt");
@@ -171,7 +171,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void takesSeveralGlobsAndStopsAPackageGlobAtItsBoundary() throws Exception {
+    void boundsPkgGlob() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
         sources(vendor.resolve("app.jar"), naming("real.deep.Made", "library.Tool"));
         Path shallow = directory.resolve("listed/shallow.txt");
@@ -188,7 +188,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void listsEverythingWhenGivenNoGlobs() throws Exception {
+    void listsAllWithoutGlobs() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
         sources(vendor.resolve("app.jar"), naming("real.Made"));
         Path listed = directory.resolve("listed/classes.txt");
@@ -200,7 +200,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void listsNothingWhenTheBuildAsksForNoList() throws Exception {
+    void skipsList() throws Exception {
         Path jar = jar("real.Entry", "real.Entry");
 
         WriteAppEntry.main(new String[] {
@@ -210,7 +210,7 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void loadsAClassThatOnlyAResourceNames() throws Exception {
+    void loadsResNamedClass() throws Exception {
         Path jar = jarNaming("real.Entry", "LoggerFactory = real.Entry\n");
 
         String written = entryFor(jar);
@@ -219,14 +219,14 @@ class WriteAppEntryTest {
     }
 
     @Test
-    void ignoresANameNoJarCarries() throws Exception {
+    void ignoresMissingName() throws Exception {
         Path jar = jarNaming("real.Entry", "LoggerFactory = other.Missing\n");
 
         assertEquals(List.of(), WriteAppEntry.namedByResources(List.of(jar)));
     }
 
     @Test
-    void loadsNothingWhenNoResourceNamesAClass() throws Exception {
+    void skipsNoResNames() throws Exception {
         Path jar = jar("real.Entry", "real.Entry");
 
         assertFalse(entryFor(jar).contains("loadNamedClasses"));

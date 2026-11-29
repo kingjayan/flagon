@@ -32,7 +32,7 @@ class DisplayTest {
 
     /** a 144 Hz host asked for 60 spends most of its frames waiting rather than drawing */
     @Test
-    void holdsFramesUntilTheAskedForRateHasPassed() throws LWJGLException {
+    void throttlesToRate() throws LWJGLException {
         Display.create();
 
         for (int frame = 0; frame < 10; frame++) {
@@ -48,7 +48,7 @@ class DisplayTest {
 
     /** one frame an iteration at the host's rate */
     @Test
-    void presentsOneFrameAnIterationAtTheHostsOwnRate() throws LWJGLException {
+    void presentsPerIter() throws LWJGLException {
         platform.frameNanos = 1_000_000_000L / 60;
         // browsers round performance.now() down
         platform.clockGrain = 1_000_000L;
@@ -63,7 +63,7 @@ class DisplayTest {
     }
 
     @Test
-    void leavesALoopSlowerThanTheRateAlone() throws LWJGLException {
+    void skipsSlowLoop() throws LWJGLException {
         platform.frameNanos = 1_000_000_000L / 20;
         Display.create();
 
@@ -76,7 +76,7 @@ class DisplayTest {
     }
 
     @Test
-    void doesNotMakeUpForTimeItFellBehind() throws LWJGLException {
+    void skipsCatchUp() throws LWJGLException {
         Display.create();
         Display.update();
         Display.sync(60);
@@ -95,7 +95,7 @@ class DisplayTest {
     }
 
     @Test
-    void paysNoAttentionToTheRateWhereThereIsNone() throws LWJGLException {
+    void ignoresZeroRate() throws LWJGLException {
         Display.create();
 
         Display.update();
@@ -106,7 +106,7 @@ class DisplayTest {
     }
 
     @Test
-    void reportsTheRateItWasAskedFor() throws LWJGLException {
+    void reportsRate() throws LWJGLException {
         Display.create();
 
         Display.sync(75);
@@ -115,7 +115,7 @@ class DisplayTest {
     }
 
     @Test
-    void opensAnotherDisplayAfterOneIsDestroyed() throws LWJGLException {
+    void reopensDisplay() throws LWJGLException {
         Display.setDisplayMode(new DisplayMode(640, 360));
         Display.create();
         Display.destroy();
@@ -130,7 +130,7 @@ class DisplayTest {
     }
 
     @Test
-    void followsTheSurfaceInAndOutOfFocus() throws LWJGLException {
+    void tracksFocus() throws LWJGLException {
         Display.create();
 
         assertTrue(Display.isActive());
@@ -142,7 +142,7 @@ class DisplayTest {
     }
 
     @Test
-    void followsTheSurfaceOutOfSight() throws LWJGLException {
+    void tracksVisibility() throws LWJGLException {
         Display.create();
 
         platform.show(false);
@@ -152,7 +152,7 @@ class DisplayTest {
 
     /** an app polls these before it has a display and after it has given one up */
     @Test
-    void isNeitherActiveNorVisibleWithoutADisplay() throws LWJGLException {
+    void reportsNoDisplay() throws LWJGLException {
         assertFalse(Display.isActive());
         assertFalse(Display.isVisible());
 

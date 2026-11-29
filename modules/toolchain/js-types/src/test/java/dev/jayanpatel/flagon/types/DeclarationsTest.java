@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class DeclarationsTest {
 
     @Test
-    void declaresExportsAndTheTypesTheyName() {
+    void declaresExports() {
         String expected = """
                 // generated from dev.jayanpatel.flagon.types.fixture.FixtureMain
                 export function main(args: string[]): void;

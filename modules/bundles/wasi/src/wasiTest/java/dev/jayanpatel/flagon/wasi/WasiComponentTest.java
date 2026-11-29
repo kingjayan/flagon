@@ -23,7 +23,7 @@ class WasiComponentTest {
     }
 
     @Test
-    void greetsItsArgumentsOnStdoutAndWritesStderrApart() throws Exception {
+    void printsArgsAndStderr() throws Exception {
         Run run = run(List.of(), "hello", "Ada", "Lovelace");
         assertEquals(0, run.status());
         assertEquals("""
@@ -53,7 +53,7 @@ class WasiComponentTest {
     }
 
     @Test
-    void sleepsThreadsTogether() throws Exception {
+    void sleepsThreads() throws Exception {
         Run run = run(List.of(), "threads");
         assertEquals("""
                 woke in order: quick, middle, slow
@@ -62,7 +62,7 @@ class WasiComponentTest {
     }
 
     @Test
-    void exitsWithTheStatusAfterTheShutdownHooks() throws Exception {
+    void exitsAfterHooks() throws Exception {
         Run failed = run(List.of(), "exit", "3");
         assertEquals("exiting\nhook ran\n", failed.out());
         // a preview 2 exit is success or failure, so every other status arrives as 1
@@ -71,7 +71,7 @@ class WasiComponentTest {
     }
 
     @Test
-    void failsOnAProgramItDoesNotCarry() throws Exception {
+    void failsOnUnknownProgram() throws Exception {
         Run run = run(List.of(), "nosuch");
         assertEquals(1, run.status());
         String expected = "unknown program 'nosuch'; available: hello, files, threads, exit";
@@ -79,7 +79,7 @@ class WasiComponentTest {
     }
 
     @Test
-    void exportsNumbersWithNoProgramRunning() throws Exception {
+    void exportsWithoutProgram() throws Exception {
         assertEquals("42\n", run(List.of("--invoke", "add(40, 2)")).out());
         assertEquals("2880067194370816120\n", run(List.of("--invoke", "fibonacci(90)")).out());
     }

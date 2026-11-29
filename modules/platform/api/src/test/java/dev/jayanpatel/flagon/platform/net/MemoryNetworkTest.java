@@ -21,7 +21,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void refusesAnAddressNothingServes() {
+    void rejectsUnservedAddr() {
         NetworkException refused =
                 assertThrows(NetworkException.class, () -> network.connect("example.com", 80));
 
@@ -29,7 +29,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void carriesARequestToTheServiceAndTheAnswerBack() {
+    void roundTripsRequest() {
         network.serve("host", 7, request -> reverse(request));
 
         Connection connection = network.connect("host", 7);
@@ -39,7 +39,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void tellsTheAddressItWasOpenedFor() {
+    void reportsAddr() {
         network.serve("host", 7, request -> request);
 
         Connection connection = network.connect("host", 7);
@@ -49,7 +49,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void readsAsMuchAsTheCallerAsksFor() {
+    void readsAskedLen() {
         network.serve("host", 7, request -> "abcdef".getBytes(StandardCharsets.UTF_8));
 
         Connection connection = network.connect("host", 7);
@@ -63,7 +63,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void countsWhatIsReadableWithoutBlocking() {
+    void reportsAvailable() {
         network.serve("host", 7, request -> new byte[] {1, 2, 3});
 
         Connection connection = network.connect("host", 7);
@@ -74,7 +74,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void isOpenUntilTheAnswerRunsOut() {
+    void staysOpenUntilEnd() {
         network.serve("host", 7, request -> new byte[] {1});
 
         Connection connection = network.connect("host", 7);
@@ -86,7 +86,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void sendsEverythingWrittenBeforeTheFirstRead() {
+    void flushesBeforeRead() {
         network.serve("host", 7, request -> request);
 
         Connection connection = network.connect("host", 7);
@@ -97,7 +97,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void refusesToWriteAfterTheServiceHasAnswered() {
+    void rejectsLateWrite() {
         network.serve("host", 7, request -> new byte[] {1});
 
         Connection connection = network.connect("host", 7);
@@ -108,7 +108,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void refusesToReadOnceClosed() {
+    void rejectsClosedRead() {
         network.serve("host", 7, request -> new byte[] {1});
 
         Connection connection = network.connect("host", 7);
@@ -119,7 +119,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void closingTwiceIsNotAnError() {
+    void closesTwice() {
         network.serve("host", 7, request -> new byte[0]);
 
         Connection connection = network.connect("host", 7);
@@ -130,7 +130,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void refusesARangeOutsideTheBuffer() {
+    void rejectsBadRange() {
         network.serve("host", 7, request -> new byte[0]);
         Connection connection = network.connect("host", 7);
 
@@ -141,7 +141,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void stopsServingAnAddressItWasToldToRefuse() {
+    void refusesBlockedAddr() {
         network.serve("host", 7, request -> new byte[0]);
         network.refuse("host", 7);
 
@@ -149,7 +149,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void answersNothingWhereAServiceAnswersNull() {
+    void handlesNullAnswer() {
         network.serve("host", 7, request -> null);
 
         Connection connection = network.connect("host", 7);
@@ -159,7 +159,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void aHostWithoutOneRefusesEveryAddressByName() {
+    void rejectsWithoutNetwork() {
         Network none = new UnavailableNetwork("this host has no way out");
 
         assertFalse(none.isAvailable());
@@ -170,7 +170,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void servesEachAddressSeparately() {
+    void separatesAddrs() {
         network.serve("host", 7, request -> "seven".getBytes(StandardCharsets.UTF_8));
         network.serve("host", 8, request -> "eight".getBytes(StandardCharsets.UTF_8));
 
@@ -184,7 +184,7 @@ class MemoryNetworkTest {
     }
 
     @Test
-    void carriesBytesThatAreNotText() {
+    void carriesBinary() {
         byte[] raw = {0, -1, 127, -128};
         network.serve("host", 7, request -> request);
 

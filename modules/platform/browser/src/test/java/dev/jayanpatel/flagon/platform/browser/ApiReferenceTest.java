@@ -43,7 +43,7 @@ class ApiReferenceTest {
             "dev.jayanpatel.flagon.web.usb");
 
     @Test
-    void namesEveryPublicTypeAndMember() throws IOException {
+    void listsPublicApi() throws IOException {
         String reference = Files.readString(ROOT.resolve("web/docs/api.md"));
         JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
         StandardJavaFileManager files = javac.getStandardFileManager(null, null, null);

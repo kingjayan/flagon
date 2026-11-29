@@ -16,7 +16,7 @@ class CryptoChecksTest {
 
     /** run with -Dflagon.crypto.update=true to write the fixture again */
     @Test
-    void theFixtureIsWhatTheJdkSays() throws IOException {
+    void matchesJdkFixture() throws IOException {
         List<String> lines = CryptoChecks.run();
         if (Boolean.getBoolean("flagon.crypto.update")) {
             Files.write(FIXTURE, lines);

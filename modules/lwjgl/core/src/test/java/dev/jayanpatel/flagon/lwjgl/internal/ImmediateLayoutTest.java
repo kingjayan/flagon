@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ImmediateLayoutTest {
 
     @Test
-    void everyMaskPacksItsAttributesInOrder() {
+    void packsAttribsInOrder() {
         for (int mask = 0; mask < ImmediateLayout.MASKS; mask++) {
             int at = 3;
             if (ImmediateLayout.has(mask, ImmediateLayout.COLOR)) {

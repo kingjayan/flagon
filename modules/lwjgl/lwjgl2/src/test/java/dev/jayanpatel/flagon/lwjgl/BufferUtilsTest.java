@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BufferUtilsTest {
 
     @Test
-    void buffersAreDirectAndSizedInElements() {
+    void sizesDirectBufs() {
         assertTrue(BufferUtils.createByteBuffer(16).isDirect());
         assertEquals(16, BufferUtils.createByteBuffer(16).capacity());
         assertEquals(4, BufferUtils.createFloatBuffer(4).capacity());
@@ -27,12 +27,12 @@ class BufferUtilsTest {
 
     /** a big-endian default would scramble every typed view of the same bytes. */
     @Test
-    void buffersUseNativeByteOrder() {
+    void usesNativeOrder() {
         assertEquals(ByteOrder.nativeOrder(), BufferUtils.createByteBuffer(4).order());
     }
 
     @Test
-    void typedViewsSeeTheSameBytes() {
+    void sharesViewBytes() {
         ByteBuffer bytes = BufferUtils.createByteBuffer(8);
         FloatBuffer floats = bytes.asFloatBuffer();
         floats.put(0, 1.5f);
@@ -43,7 +43,7 @@ class BufferUtilsTest {
     }
 
     @Test
-    void elementSizeExponentMatchesTheElementWidth() {
+    void matchesElemShift() {
         assertEquals(0, BufferUtils.getElementSizeExponent(BufferUtils.createByteBuffer(1)));
         assertEquals(1, BufferUtils.getElementSizeExponent(BufferUtils.createShortBuffer(1)));
         assertEquals(2, BufferUtils.getElementSizeExponent(BufferUtils.createIntBuffer(1)));
@@ -52,7 +52,7 @@ class BufferUtilsTest {
     }
 
     @Test
-    void zeroBufferClearsOnlyTheRemainingElements() {
+    void zerosRemaining() {
         IntBuffer buffer = BufferUtils.createIntBuffer(4);
         for (int i = 0; i < 4; i++) {
             buffer.put(i, 7);
@@ -67,21 +67,21 @@ class BufferUtilsTest {
     }
 
     @Test
-    void textRoundTripsThroughEveryEncoding() {
+    void roundTripsEncodings() {
         assertEquals("flagon", MemoryUtil.decodeASCII(MemoryUtil.encodeASCII("flagon")));
         assertEquals("héllo ☃", MemoryUtil.decodeUTF8(MemoryUtil.encodeUTF8("héllo ☃")));
         assertEquals("héllo ☃", MemoryUtil.decodeUTF16(MemoryUtil.encodeUTF16("héllo ☃")));
     }
 
     @Test
-    void utf8EncodesToBytesNotChars() {
+    void encodesUtf8Bytes() {
         assertEquals(1, MemoryUtil.encodeUTF8("a").remaining());
         assertEquals(2, MemoryUtil.encodeUTF8("é").remaining());
         assertEquals(3, MemoryUtil.encodeUTF8("☃").remaining());
     }
 
     @Test
-    void decodingLeavesThePositionAlone() {
+    void keepsPosOnDecode() {
         ByteBuffer encoded = MemoryUtil.encodeUTF8("flagon");
         MemoryUtil.decodeUTF8(encoded);
         assertEquals(0, encoded.position());
@@ -89,7 +89,7 @@ class BufferUtilsTest {
     }
 
     @Test
-    void addressesAreRefusedRatherThanFaked() {
+    void rejectsAddrs() {
         UnsupportedCapabilityException failure = assertThrows(UnsupportedCapabilityException.class,
                 () -> MemoryUtil.getAddress(BufferUtils.createByteBuffer(4)));
         assertTrue(failure.getMessage().contains("no address"), failure.getMessage());
