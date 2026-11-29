@@ -3,22 +3,28 @@ plugins {
 }
 
 // read by the surface tests, never loaded
-val realGl = configurations.create("realGl") { isTransitive = false }
-val realGles = configurations.create("realGles") { isTransitive = false }
+val realJars = mapOf(
+    "opengl" to libs.lwjgl3.opengl,
+    "opengles" to libs.lwjgl3.opengles,
+    "glfw" to libs.lwjgl3.glfw,
+    "vulkan" to libs.lwjgl3.vulkan,
+).mapValues { (name, library) ->
+    configurations.create("real${name.replaceFirstChar(Char::uppercase)}") {
+        isTransitive = false
+    }.also { dependencies.add(it.name, library) }
+}
 
 dependencies {
     api(project(":lwjgl:core"))
     api(project(":lwjgl:lwjgl2"))
     testImplementation(project(path = ":lwjgl:core", configuration = "testFixtures"))
-    realGl(libs.lwjgl3.opengl)
-    realGles(libs.lwjgl3.opengles)
 }
 
 tasks.named<Test>("test") {
-    val gl = files(realGl)
-    val gles = files(realGles)
-    inputs.files(gl, gles).withPropertyName("realLwjgl").withNormalizer(ClasspathNormalizer::class)
+    val jars = realJars.mapValues { (_, configuration) -> files(configuration) }
+    inputs.files(jars.values).withPropertyName("realLwjgl")
+        .withNormalizer(ClasspathNormalizer::class)
     jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf("-Dflagon.opengl=${gl.singleFile}", "-Dflagon.opengles=${gles.singleFile}")
+        jars.map { (name, jar) -> "-Dflagon.$name=${jar.singleFile}" }
     })
 }

@@ -16,7 +16,7 @@
 
   <module name="LineLength">
     <property name="max" value="100"/>
-    <property name="ignorePattern" value="^import |^package |https?://"/>
+    <property name="ignorePattern" value="^import |^package |https?://|^ +[A-Z0-9_]+ =$"/>
   </module>
 
   <module name="TreeWalker">

@@ -228,7 +228,7 @@ A [WASI component](packaging.md#wasi) runs headless in a WASI preview 2 host. wa
 | Module | Supplies |
 | --- | --- |
 | `lwjgl/lwjgl2` | `Display`, `GL11` to `GL21` and `GL11C` to `GL21C`, the common ARB and EXT extensions, `Keyboard`, `Mouse`, OpenAL, `BufferUtils`, `GLU`, `util.vector` and `WaveData`. |
-| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack` and `PointerBuffer`. |
+| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack`, `PointerBuffer`, and the Vulkan instance calls with `GLFWVulkan`. |
 
 `lwjgl/lwjgl3` brings `lwjgl/lwjgl2`. A class that LWJGL 2 and LWJGL 3 both name is in `lwjgl/lwjgl2` and has both forms. For example, `ALC10` takes an `ALCdevice` or a `long` handle, and `GL20` has `glUniformMatrix4` and `glUniformMatrix4fv`.
 
@@ -289,6 +289,15 @@ GL ES 2.0 and 3.0 through LWJGL 3's `GLES20` and `GLES30`. WebGL 2 is GL ES 3.0,
 - `glGetQueryObjectui(GL_QUERY_RESULT)` and `glClientWaitSync` let the page run until WebGL answers. WebGL answers only between frames.
 - No shader or program binaries: `glShaderBinary` and `glProgramBinary` raise `GL_INVALID_ENUM`.
 - Use GL ES or desktop GL in a program, not both.
+
+## Vulkan
+
+Browsers have no Vulkan. `org.lwjgl.vulkan` acts as a Vulkan loader with no driver, so a program falls back to OpenGL.
+
+- `glfwVulkanSupported()` returns false. `glfwGetRequiredInstanceExtensions()` returns null and `glfwCreateWindowSurface` returns `VK_ERROR_INITIALIZATION_FAILED`. Both report `GLFW_API_UNAVAILABLE`.
+- `vkCreateInstance` returns `VK_ERROR_INCOMPATIBLE_DRIVER`.
+- `vkEnumerateInstanceExtensionProperties` and `vkEnumerateInstanceLayerProperties` list nothing. The instance version is 1.0.
+- `VK10` to `VK13` have every core constant. Other Vulkan classes are absent: a call into one fails only when it runs.
 
 ## Audio
 

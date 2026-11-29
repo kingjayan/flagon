@@ -199,6 +199,7 @@ public final class GLFW {
     public static final int GLFW_NOT_INITIALIZED = 0x00010001;
     public static final int GLFW_INVALID_ENUM = 0x00010003;
     public static final int GLFW_INVALID_VALUE = 0x00010004;
+    public static final int GLFW_API_UNAVAILABLE = 0x00010006;
     public static final int GLFW_PLATFORM_ERROR = 0x00010008;
 
     private static final int DEFAULT_REFRESH_RATE = 60;
@@ -700,7 +701,7 @@ public final class GLFW {
         }
     }
 
-    private static void fail(int error, String description) {
+    static void fail(int error, String description) {
         lastError = error;
         if (onError != null) {
             onError.invoke(error, Addresses.of(
