@@ -5,7 +5,7 @@ import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { OPENED, PAUSE, TCP_PROXY_PATH } from './wire';
+import { OPENED, PAUSE, TCP_PROXY_PATH, TOKEN_PROTOCOL } from './wire';
 
 export { TCP_PROXY_PATH } from './wire';
 
@@ -74,7 +74,7 @@ export function attachTcpProxy(server: Upgradable, options: TcpProxyOptions = {}
         if (asked.pathname !== TCP_PROXY_PATH) {
             return;
         }
-        if (!isOurs(request, hosts) || !isAsked(request, origins) || !isTold(asked, token)) {
+        if (!isOurs(request, hosts) || !isAsked(request, origins) || !isTold(request, token)) {
             socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
             socket.destroy();
             return;
@@ -123,11 +123,15 @@ function isAsked(request: IncomingMessage, origins: string[]): boolean {
     }
 }
 
-function isTold(asked: URL, token: string): boolean {
+function isTold(request: IncomingMessage, token: string): boolean {
     if (token === '') {
         return true;
     }
-    const given = Buffer.from(asked.searchParams.get('token') ?? '');
+    const offered = (request.headers['sec-websocket-protocol'] ?? '')
+        .split(',')
+        .map((one) => one.trim());
+    const told = offered.find((one) => one.startsWith(TOKEN_PROTOCOL)) ?? '';
+    const given = Buffer.from(told.slice(TOKEN_PROTOCOL.length), 'base64url');
     const wanted = Buffer.from(token);
     return given.length === wanted.length && timingSafeEqual(given, wanted);
 }

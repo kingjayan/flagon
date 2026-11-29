@@ -123,16 +123,13 @@ for (const backend of BACKENDS) {
 
 test('passes proxy token', async ({ page, baseURL }) => {
     const host = hostOf(baseURL);
-    const opened: string[] = [];
-    page.on('websocket', (socket) => opened.push(socket.url()));
+    let told: (protocols: string[]) => void = () => {};
+    const offered = new Promise<string[]>((resolve) => (told = resolve));
+    await page.context().routeWebSocket(/\/__flagon\/tcp/, (socket) => told(socket.protocols()));
 
     await open(page, 'js', `program=net&arg=${host}&proxytoken=hunter2`);
-    await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });
 
-    await expect(page.getByTestId('log')).toContainText(`connected to ${host}`);
-    const sockets = opened.filter((url) => url.includes('/__flagon/tcp'));
-    expect(sockets.length).toBeGreaterThan(0);
-    expect(sockets.every((url) => url.includes('token=hunter2'))).toBe(true);
+    expect(await offered).toEqual(['flagon', 'flagon.aHVudGVyMg']);
 });
 
 test('reports missing proxy', async ({ page }) => {

@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { settingsFrom, startProxyServer } from '../proxy-server';
 import { ruleOf } from '../tcp-proxy';
+import { protocolsOf } from '../src/tunnel';
 import { BULK_PROBE, BULK_PROBE_SIZE, FLOOD } from '../net-probes';
 
 const VITE = 'ws://127.0.0.1:5273/__flagon/tcp?host=127.0.0.1&port=5273';
@@ -33,11 +34,11 @@ function portOf(server: http.Server): number {
     return (server.address() as AddressInfo).port;
 }
 
-function ask(page: Page, to: string): Promise<string> {
+function ask(page: Page, to: string, protocols: string[] = []): Promise<string> {
     return page.evaluate(
-        (target) =>
+        ([target, offered]) =>
             new Promise<string>((resolve) => {
-                const socket = new WebSocket(target);
+                const socket = new WebSocket(target, offered);
                 socket.onmessage = (event) => {
                     resolve(String(event.data));
                     socket.close();
@@ -45,7 +46,7 @@ function ask(page: Page, to: string): Promise<string> {
                 socket.onerror = () => resolve('refused');
                 socket.onclose = () => resolve('refused');
             }),
-        to,
+        [to, protocols] as const,
     );
 }
 
@@ -204,8 +205,9 @@ test.describe('public bind', () => {
 
         const tcp = `ws://${LOOPBACK}:${at}/__flagon/tcp?host=${LOOPBACK}&port=${at}`;
         expect(await ask(page, tcp)).toBe('refused');
-        expect(await ask(page, `${tcp}&token=wrong`)).toBe('refused');
-        expect(await ask(page, `${tcp}&token=hunter2`)).toBe('open');
+        expect(await ask(page, `${tcp}&token=hunter2`)).toBe('refused');
+        expect(await ask(page, tcp, protocolsOf('wrong'))).toBe('refused');
+        expect(await ask(page, tcp, protocolsOf('hunter2'))).toBe('open');
 
         await new Promise<void>((closed) => server.close(() => closed()));
     });
