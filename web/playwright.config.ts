@@ -62,6 +62,7 @@ export default defineConfig({
                 '**/shutdownhook.spec.ts',
                 '**/tls.spec.ts',
                 '**/tunnel.spec.ts',
+                '**/vulkan.spec.ts',
                 '**/webapis.spec.ts',
                 '**/workers.spec.ts',
             ],
