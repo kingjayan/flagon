@@ -306,6 +306,7 @@ Browsers have no Vulkan. `org.lwjgl.vulkan` acts as a Vulkan loader with no driv
 - `FT_New_Memory_Face` and `FT_New_Face` open TrueType and OpenType fonts and collections, with `glyf`, `CFF ` or `CFF2` outlines. CID-keyed CFF works. `CFF2` fonts use their default instance. They also open BDF and PCF fonts, gzipped or not.
 - Embedded bitmaps load from `EBLC`/`EBDT`, `CBLC`/`CBDT`, `sbix` and Apple `bloc`/`bdat` tables. `FT_Set_Pixel_Sizes` picks a strike of the same size, and `FT_Select_Size` picks one by index. Color glyphs need `FT_LOAD_COLOR` and give premultiplied BGRA. Without it, they give gray. PNG images decode. JPEG and TIFF images return `FT_Err_Unknown_File_Format`, as in FreeType.
 - `FT_Get_BDF_Charset_ID` and `FT_Get_BDF_Property` read BDF and PCF properties.
+- `FT_Get_Glyph_Name` and `FT_Get_Name_Index` read `post` table and CFF charset names.
 - Sizes, metrics, kerning and charmaps follow FreeType 2.14: scaled, then rounded to whole pixels unless `FT_LOAD_NO_HINTING` is set. The `kern` table gives kerning. `GPOS` does not.
 - TrueType bytecode runs as in FreeType 2.14. The interpreter is v40 by default. The `truetype` module's `interpreter-version` property selects v35. Fonts on the tricky list are always hinted.
 - FreeType uses its autohinter for `FT_LOAD_TARGET_LIGHT`, `FT_LOAD_FORCE_AUTOHINT` and TrueType fonts without bytecode. Flagon loads those glyphs unhinted, with grid-fitted metrics. CFF glyphs are also unhinted.

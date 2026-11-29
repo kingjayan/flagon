@@ -3,6 +3,7 @@ package dev.jayanpatel.flagon.lwjgl;
 import static dev.jayanpatel.flagon.lwjgl.FontBuilder.RING;
 import static dev.jayanpatel.flagon.lwjgl.FontBuilder.SQUARE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.system.MemoryUtil.NULL;
@@ -10,6 +11,7 @@ import static org.lwjgl.util.freetype.FreeType.*;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -153,6 +155,42 @@ class FreeTypeTest {
         assertEquals(FT_Err_Ok, FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL));
         assertEquals(5, slot.bitmap().width());
         assertEquals(7, slot.bitmap().rows());
+        FT_Done_Face(cff);
+    }
+
+    @Test
+    void namesGlyphs() {
+        ByteBuffer name = MemoryUtil.memCalloc(16);
+        assertFalse(FT_HAS_GLYPH_NAMES(face));
+        assertEquals(FT_Err_Invalid_Argument, FT_Get_Glyph_Name(face, 1, name));
+
+        ByteBuffer post = ByteBuffer.allocate(48);
+        post.putInt(0x00020000).position(32);
+        post.putShort((short) 3).putShort((short) 0).putShort((short) 36).putShort((short) 258);
+        post.put((byte) 6).put("flagon".getBytes(StandardCharsets.US_ASCII));
+        FontBuilder named = new FontBuilder(1000, 800, -200, 0);
+        named.glyph(500);
+        named.glyph(500);
+        FT_Face truetype = open(named.table("post", post.array()).build());
+        assertTrue(FT_HAS_GLYPH_NAMES(truetype));
+        assertEquals(FT_Err_Ok, FT_Get_Glyph_Name(truetype, 1, name));
+        assertEquals("A", MemoryUtil.memASCII(MemoryUtil.memAddress(name)));
+        assertEquals(2, FT_Get_Name_Index(truetype, "flagon"));
+        assertEquals(0, FT_Has_PS_Glyph_Names(truetype));
+        ByteBuffer small = MemoryUtil.memCalloc(4);
+        assertEquals(FT_Err_Ok, FT_Get_Glyph_Name(truetype, 2, small));
+        assertEquals("fla", MemoryUtil.memASCII(MemoryUtil.memAddress(small)));
+        assertEquals(FT_Err_Invalid_Glyph_Index, FT_Get_Glyph_Name(truetype, 3, name));
+        FT_Done_Face(truetype);
+
+        FontBuilder compact = new FontBuilder(1000, 800, -200, 0).cff("CFF ",
+                new CffBuilder().glyph("endchar").glyph("endchar", 34).build());
+        compact.glyph(500);
+        FT_Face cff = open(compact.build());
+        assertEquals(FT_Err_Ok, FT_Get_Glyph_Name(cff, 1, name));
+        assertEquals("A", MemoryUtil.memASCII(MemoryUtil.memAddress(name)));
+        assertEquals(1, FT_Get_Name_Index(cff, "A"));
+        assertEquals(1, FT_Has_PS_Glyph_Names(cff));
         FT_Done_Face(cff);
     }
 
@@ -304,6 +342,12 @@ class FreeTypeTest {
 
         assertEquals(2, major.get(0));
         assertEquals(14, minor.get(0));
+    }
+
+    private FT_Face open(byte[] font) {
+        PointerBuffer handle = PointerBuffer.allocateDirect(1);
+        assertEquals(FT_Err_Ok, FT_New_Memory_Face(library, bytes(font), 0, handle));
+        return FT_Face.create(handle.get(0));
     }
 
     private static ByteBuffer bytes(byte[] font) {

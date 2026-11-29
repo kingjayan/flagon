@@ -36,6 +36,11 @@ public final class TrueType {
     public final Strikes strikes;
     public final boolean scalable;
     public final boolean notdefOnly;
+    public final boolean glyphNames;
+    private final int maxpGlyphs;
+    private final int post;
+    private int[] postIndices;
+    private String[] postNames;
     public final boolean tricky;
     public final int maxTwilightPoints;
     public final int maxStorage;
@@ -141,6 +146,7 @@ public final class TrueType {
         }
 
         int glyphs = maxp < 0 ? 0 : u16(maxp + 4);
+        maxpGlyphs = glyphs;
         boolean profile = maxp >= 0 && data.getInt(maxp) >= 0x10000;
         maxTwilightPoints = profile ? Math.min(u16(maxp + 16), 0xFFFF - 4) : 0;
         maxStorage = profile ? u16(maxp + 18) : 0;
@@ -184,7 +190,7 @@ public final class TrueType {
         vmtxSize = vmtx < 0 ? 0 : Integer.toUnsignedLong(tableLength(base, "vmtx"));
         advanceHeightMax = vmtx >= 0 ? u16(vhea + 10) : height;
 
-        int post = table(base, "post");
+        post = tableLength(base, "post") >= 32 ? table(base, "post") : -1;
         underlineThickness = post < 0 ? 0 : data.getShort(post + 10);
         underlinePosition = post < 0 ? 0 : data.getShort(post + 8);
         fixedPitch = post >= 0 && data.getInt(post + 12) != 0;
@@ -224,13 +230,14 @@ public final class TrueType {
         numLocations = locations;
         glyphCount = glyphs;
         hdmx = hdmx(table(base, "hdmx"), tableLength(base, "hdmx"));
-        notdefOnly = strikes != null && locations > 0 && notdefOnly(table(base, "post"));
+        notdefOnly = cff == null && strikes != null && locations > 0 && notdefOnly();
 
         int name = table(base, "name");
         family = name < 0 ? null : name(name, 1);
         style = name < 0 ? null : name(name, 2);
         charmaps = charmaps(table(base, "cmap"));
         tricky = cff == null && Tricky.check(family, data, directoryEntries(base));
+        glyphNames = post >= 0 && data.getInt(post) != 0x00030000 || cff != null && cff.hasNames();
     }
 
     // bytes from a table to the next table or the end of the file
@@ -259,7 +266,7 @@ public final class TrueType {
     }
 
     // tt_check_single_notdef: a strike font whose only outline is .notdef
-    private boolean notdefOnly(int post) {
+    private boolean notdefOnly() {
         int count = 0;
         int only = 0;
         for (int glyph = 0; glyph < numLocations; glyph++) {
@@ -277,21 +284,104 @@ public final class TrueType {
         if (only == 0) {
             return true;
         }
-        if (post < 0 || data.getInt(post) != 0x00020000 || only >= u16(post + 32)) {
-            return false;
+        // freetype reads the name into eight bytes
+        String name = post >= 0 && data.getInt(post) != 0x00030000 ? glyphName(only) : null;
+        return name != null && name.startsWith(".notdef");
+    }
+
+    // FT_Get_Glyph_Name: the name, or null when the glyph is out of range
+    public String glyphName(int glyph) {
+        if (cff != null && !cff.isCff2()) {
+            String name = cff.glyphName(glyph);
+            return name == null ? "" : name;
         }
-        int index = u16(post + 34 + 2 * only);
-        if (index < 258) {
-            return index == 0;
+        if (glyph < 0 || glyph >= maxpGlyphs) {
+            return null;
         }
-        int at = post + 34 + 2 * u16(post + 32);
-        for (int skip = 258; skip < index && at < data.limit(); skip++) {
-            at += 1 + (data.get(at) & 0xFF);
+        int format = post < 0 ? 0 : data.getInt(post);
+        if (format == 0x00020000 || format == 0x00025000) {
+            if (postIndices == null) {
+                loadPostNames(format);
+            }
+            if (glyph < postIndices.length) {
+                int index = postIndices[glyph];
+                return index < 258 ? GlyphNames.MACINTOSH[index] : postNames[index - 258];
+            }
+        } else if (format == 0x00010000 && maxpGlyphs == 258) {
+            return GlyphNames.MACINTOSH[glyph];
         }
-        if (at >= data.limit() || (data.get(at) & 0xFF) != 7 || at + 8 > data.limit()) {
-            return false;
+        return GlyphNames.MACINTOSH[0];
+    }
+
+    // FT_Get_Name_Index
+    public int nameIndex(String name) {
+        if (cff != null && !cff.isCff2()) {
+            return cff.nameIndex(name);
         }
-        return ".notdef".equals(new String(bytes(at + 1, 7), StandardCharsets.US_ASCII));
+        for (int glyph = 0; glyph < glyphCount; glyph++) {
+            if (name.equals(glyphName(glyph))) {
+                return glyph;
+            }
+        }
+        return 0;
+    }
+
+    // load_post_names; a broken table leaves every glyph .notdef
+    private void loadPostNames(int format) {
+        postIndices = new int[0];
+        postNames = new String[0];
+        long length = Integer.toUnsignedLong(tableLength(directory, "post"));
+        if (length < 34) {
+            return;
+        }
+        int count = u16(post + 32);
+        if (count > maxpGlyphs || count == 0) {
+            return;
+        }
+        long left = length - 34;
+        int at = post + 34;
+        if (format == 0x00020000) {
+            if (count * 2L > left) {
+                return;
+            }
+            int[] indices = new int[count];
+            int highest = 0;
+            for (int glyph = 0; glyph < count; glyph++) {
+                indices[glyph] = u16(at + 2 * glyph);
+                highest = Math.max(highest, indices[glyph]);
+            }
+            int names = highest > 257 ? highest - 257 : 0;
+            String[] strings = new String[names];
+            int cursor = at + 2 * count;
+            int end = (int) (at + left);
+            int name = 0;
+            for (; cursor < end && name < names; name++) {
+                int size = data.get(cursor) & 0xFF;
+                int from = cursor + 1;
+                int to = Math.min(from + size, end);
+                StringBuilder text = new StringBuilder();
+                for (int index = from; index < to && data.get(index) != 0; index++) {
+                    text.append((char) (data.get(index) & 0xFF));
+                }
+                strings[name] = text.toString();
+                cursor = from + size;
+            }
+            for (; name < names; name++) {
+                strings[name] = "";
+            }
+            postIndices = indices;
+            postNames = strings;
+        } else {
+            if (count > left || count > 258 + 128) {
+                return;
+            }
+            int[] indices = new int[count];
+            for (int glyph = 0; glyph < count; glyph++) {
+                int index = glyph + data.get(at + glyph);
+                indices[glyph] = index < 0 || index > 257 ? 0 : index;
+            }
+            postIndices = indices;
+        }
     }
 
     // hdmx record offsets sorted by ppem, as tt_face_load_hdmx keeps them
