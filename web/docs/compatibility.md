@@ -310,7 +310,7 @@ Browsers have no Vulkan. `org.lwjgl.vulkan` acts as a Vulkan loader with no driv
 - Sizes, metrics, kerning and charmaps follow FreeType 2.14: scaled, then rounded to whole pixels unless `FT_LOAD_NO_HINTING` is set. The `kern` table gives kerning. `GPOS` does not.
 - TrueType bytecode runs as in FreeType 2.14. The interpreter is v40 by default. The `truetype` module's `interpreter-version` property selects v35. Fonts on the tricky list are always hinted.
 - FreeType uses its autohinter for `FT_LOAD_TARGET_LIGHT`, `FT_LOAD_FORCE_AUTOHINT` and TrueType fonts without bytecode. Flagon loads those glyphs unhinted, with grid-fitted metrics. CFF glyphs are also unhinted.
-- Gray glyphs match desktop FreeType bit for bit, hinted and unhinted. Mono glyphs can differ by a few pixels. LCD modes return `FT_Err_Cannot_Render_Glyph`.
+- Gray and mono glyphs match desktop FreeType bit for bit, hinted and unhinted. Mono glyphs keep the dropout control that the bytecode sets. LCD modes return `FT_Err_Cannot_Render_Glyph`.
 - `FT_RENDER_MODE_SDF` renders signed distance fields from outlines and from bitmaps, as FreeType's `sdf` and `bsdf` modules do. `FT_Property_Set` and `FT_Property_Get` take their `spread`, `flip_sign`, `flip_y` and `overlaps` properties.
 - `FT_GlyphSlot.outline()` gives the points, tags and contours. `FT_Outline_Decompose`, strokers and caches are absent.
 

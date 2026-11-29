@@ -7,6 +7,7 @@ import static dev.jayanpatel.flagon.lwjgl.internal.Fixed.mulDiv;
 import static dev.jayanpatel.flagon.lwjgl.internal.Fixed.mulFix;
 
 import dev.jayanpatel.flagon.lwjgl.internal.BitmapFont;
+import dev.jayanpatel.flagon.lwjgl.internal.BlackRaster;
 import dev.jayanpatel.flagon.lwjgl.internal.GlyfLoader;
 import dev.jayanpatel.flagon.lwjgl.internal.GlyphRaster;
 import dev.jayanpatel.flagon.lwjgl.internal.Hinter;
@@ -1044,10 +1045,9 @@ final class Face {
                 || mode > FT_RENDER_MODE_MONO) {
             return FT_Err_Cannot_Render_Glyph;
         }
-        boolean mono = mode == FT_RENDER_MODE_MONO;
         preset(mode);
-        format = FT_GLYPH_FORMAT_BITMAP;
         if (width == 0 || rows == 0) {
+            format = FT_GLYPH_FORMAT_BITMAP;
             return FT_Err_Ok;
         }
         long[] px = new long[points];
@@ -1060,21 +1060,22 @@ final class Face {
         for (int contour = 0; contour < contours; contour++) {
             last[contour] = ends[contour];
         }
-        byte[] coverage = GlyphRaster.fill(px, py, tags, last, contours, width, rows, overlap);
-        if (mono) {
-            pixels = MemoryUtil.memCalloc(pitch * rows);
-            for (int row = 0; row < rows; row++) {
-                for (int column = 0; column < width; column++) {
-                    if ((coverage[row * width + column] & 0xFF) >= 128) {
-                        int at = row * pitch + (column >> 3);
-                        pixels.put(at, (byte) (pixels.get(at) | (0x80 >> (column & 7))));
-                    }
-                }
+        if (mode == FT_RENDER_MODE_MONO) {
+            byte[] bits = new byte[pitch * rows];
+            int error = BlackRaster.render(px, py, tags, last, contours, points, outlineFlags,
+                    bits, width, rows, pitch);
+            if (error != BlackRaster.OK) {
+                return error;
             }
+            pixels = MemoryUtil.memAlloc(bits.length);
+            pixels.put(bits).flip();
         } else {
+            byte[] coverage = GlyphRaster.fill(px, py, tags, last, contours, width, rows,
+                    overlap);
             pixels = MemoryUtil.memAlloc(coverage.length);
             pixels.put(coverage).flip();
         }
+        format = FT_GLYPH_FORMAT_BITMAP;
         return FT_Err_Ok;
     }
 
