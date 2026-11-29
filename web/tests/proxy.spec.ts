@@ -16,6 +16,8 @@ const LOOPBACK = '127.0.0.1';
 
 let elsewhere: http.Server;
 let elsewhereUrl: string;
+// an origin to open sockets from; the web folder takes seconds to load
+let blank: string;
 
 test.beforeAll(async () => {
     elsewhere = http.createServer((_asked, response) => {
@@ -24,10 +26,13 @@ test.beforeAll(async () => {
     });
     await new Promise<void>((listening) => elsewhere.listen(0, LOOPBACK, listening));
     elsewhereUrl = `http://${LOOPBACK}:${portOf(elsewhere)}/`;
+    blank = await fs.mkdtemp(path.join(os.tmpdir(), 'flagon-blank-'));
+    await fs.writeFile(path.join(blank, 'index.html'), '<title>blank</title>');
 });
 
 test.afterAll(async () => {
     await new Promise<void>((closed) => elsewhere.close(() => closed()));
+    await fs.rm(blank, { recursive: true, force: true });
 });
 
 function portOf(server: http.Server): number {
@@ -162,7 +167,7 @@ test.describe('allow list', () => {
         const server = await startProxyServer({
             host: LOOPBACK,
             port: 0,
-            root: '.',
+            root: blank,
             allow: [`${LOOPBACK}:${portOf(elsewhere)}`],
             origins: [],
             token: '',
@@ -192,7 +197,7 @@ test.describe('public bind', () => {
         const server = await startProxyServer({
             host: LOOPBACK,
             port: 0,
-            root: '.',
+            root: blank,
             allow: [`${LOOPBACK}:*`],
             origins: [],
             token: 'hunter2',
@@ -217,7 +222,7 @@ async function probeOn(probes: boolean, route: string): Promise<number> {
     const server = await startProxyServer({
         host: LOOPBACK,
         port: 0,
-        root: '.',
+        root: blank,
         allow: [`${LOOPBACK}:*`],
         origins: [],
         token: '',
@@ -280,7 +285,7 @@ test.describe('host check', () => {
         server = await startProxyServer({
             host: LOOPBACK,
             port: 0,
-            root: '.',
+            root: blank,
             allow: [`${LOOPBACK}:*`],
             origins: [],
             token: '',
