@@ -1,10 +1,6 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
-/**
- * 4x4 float matrix
- */
 public final class Matrix4 {
-
     private static final float[] SCRATCH = new float[16];
     private static final float[] OPERAND = new float[16];
 
@@ -26,7 +22,6 @@ public final class Matrix4 {
         return m;
     }
 
-    /** {@code target = target * right}. */
     public static void multiply(float[] target, float[] right) {
         for (int column = 0; column < 4; column++) {
             for (int row = 0; row < 4; row++) {
@@ -135,7 +130,7 @@ public final class Matrix4 {
             return out;
         }
         float scale = 1.0f / determinant;
-        // the transpose of the inverse, written out column-major
+        // inverse transpose, column-major
         out[0] = (e * i - f * h) * scale;
         out[1] = (g * f - d * i) * scale;
         out[2] = (d * h - g * e) * scale;
@@ -165,7 +160,6 @@ public final class Matrix4 {
         return out;
     }
 
-/** @return the inverse, or null when the matrix is singular and has none */
     public static float[] invert(float[] m) {
         float[] inverse = new float[16];
         inverse[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15]

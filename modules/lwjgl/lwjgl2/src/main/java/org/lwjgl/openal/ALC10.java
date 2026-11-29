@@ -8,12 +8,7 @@ import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * the context calls in both forms: lwjgl 2 passes {@link ALCdevice} and {@link ALCcontext}, and
- * lwjgl 3 passes a handle to the same objects
- */
 public class ALC10 {
-
     public static final int ALC_INVALID = -1;
     public static final int ALC_FALSE = 0;
     public static final int ALC_TRUE = 1;
@@ -155,7 +150,6 @@ public class ALC10 {
         alcDestroyContext(CONTEXTS.get(context));
     }
 
-    /** the mixer runs itself; there is nothing to start or stop. */
     public static void alcProcessContext(ALCcontext context) {
         require(context);
     }
@@ -206,7 +200,6 @@ public class ALC10 {
         return Enums.valueOf(Enums.text(name));
     }
 
-    /** there is no native function to hand out */
     public static long alcGetProcAddress(long device, CharSequence name) {
         return 0L;
     }

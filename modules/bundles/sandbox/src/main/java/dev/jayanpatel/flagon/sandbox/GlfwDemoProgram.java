@@ -9,9 +9,7 @@ import dev.jayanpatel.flagon.runtime.Program;
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.opengl.GL11;
 
-/** the window and loop a 1.13+ client opens: glfw hints, a window, callbacks and a swap */
 public final class GlfwDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int FRAMES = 30;

@@ -2,9 +2,7 @@ package javax.crypto.spec;
 
 import java.security.spec.AlgorithmParameterSpec;
 
-/** the block a stream cipher starts from */
 public class IvParameterSpec implements AlgorithmParameterSpec {
-
     private final byte[] iv;
 
     public IvParameterSpec(byte[] iv) {

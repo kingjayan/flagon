@@ -10,7 +10,6 @@ import org.teavm.jso.dom.html.HTMLCanvasElement;
 import org.teavm.jso.dom.html.HTMLDocument;
 
 final class Canvas {
-
     private Canvas() {
     }
 
@@ -61,7 +60,7 @@ final class Canvas {
     static WebGL2 context(JSObject canvas) {
         ContextOptions wanted = JSObjects.create();
 
-        // drawing goes to a back buffer with its own depth and stencil
+        // back buffer has its own depth and stencil
         wanted.setAlpha(false);
         wanted.setDepth(false);
         wanted.setStencil(false);

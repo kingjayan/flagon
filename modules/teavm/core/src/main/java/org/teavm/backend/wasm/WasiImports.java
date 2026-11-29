@@ -1,4 +1,4 @@
-// flagon: under wasi, each javascript import becomes a function that calls java in its place
+// flagon: under wasi, js imports call java instead
 package org.teavm.backend.wasm;
 
 import java.util.ArrayDeque;
@@ -59,7 +59,6 @@ final class WasiImports {
         }
     }
 
-    /** @throws IllegalStateException naming each import that only javascript could give */
     static void retarget(WasmModule module, WasmGCDeclarationsGenerator declarations, DependencyInfo reached) {
         var unknown = new ArrayList<String>();
         var converted = new ArrayList<WasmFunction>();
@@ -81,7 +80,7 @@ final class WasiImports {
             becomeCall(function, declarations.functions().forStaticMethod(target));
             converted.add(function);
         }
-        // a defined function comes after every import, and the collection numbers them again
+        // defined functions follow imports; renumbered
         module.functions.removeIf(converted::contains);
         for (var function : converted) {
             module.functions.add(function);
@@ -93,7 +92,6 @@ final class WasiImports {
         }
     }
 
-    /** the methods outside teavm whose calls lead into org.teavm.jso, nearest first */
     private static TreeSet<String> callersOfJso(DependencyInfo reached) {
         var graph = reached.getCallGraph();
         var queue = new ArrayDeque<MethodReference>();

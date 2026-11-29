@@ -1,8 +1,6 @@
 package java.awt.geom;
 
-/** a path iterator over segments already worked out, moved by an optional transform */
 final class Segments implements PathIterator {
-
     private final int[] types;
     private final double[] coords;
     private final int count;

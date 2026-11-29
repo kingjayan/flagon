@@ -1,15 +1,10 @@
 package java.security;
 
-/**
- * md5, sha-1 and the sha-2 family
- */
 final class Digests {
-
     private Digests() {
     }
 
     abstract static class Running {
-
         final byte[] block;
         long taken;
         int held;
@@ -54,11 +49,10 @@ final class Digests {
             }
         }
 
-        /** @param bigEndian whether the length goes in with its highest byte first */
         final void pad(boolean bigEndian) {
             long bits = taken * 8L;
             block[held++] = (byte) 0x80;
-            // the length takes the last eighth of a block, of which only 8 bytes are used
+            // length takes the last eighth; 8 bytes used
             if (held > block.length - block.length / 8) {
                 java.util.Arrays.fill(block, held, block.length, (byte) 0);
                 compress(block, 0);
@@ -74,9 +68,7 @@ final class Digests {
         }
     }
 
-    /** sha-1, from FIPS 180-4 */
     static final class Sha1 extends Running {
-
         private final int[] state = {0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0};
         private final int[] schedule = new int[80];
 
@@ -165,9 +157,7 @@ final class Digests {
         }
     }
 
-    /** sha-256, from FIPS 180-4 */
     static final class Sha256 extends Running {
-
         private static final int[] ROUND_CONSTANTS = {
             0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
             0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
@@ -277,9 +267,7 @@ final class Digests {
         }
     }
 
-    /** sha-512, and sha-384 cut from it with its own start, from FIPS 180-4 */
     static final class Sha512 extends Running {
-
         private static final long[] ROUND_CONSTANTS = {
             0x428a2f98d728ae22L, 0x7137449123ef65cdL, 0xb5c0fbcfec4d3b2fL,
             0xe9b5dba58189dbbcL, 0x3956c25bf348b538L, 0x59f111f1b605d019L,
@@ -428,7 +416,6 @@ final class Digests {
     }
 
     static final class Md5 extends Running {
-
         private static final int[] SHIFTS = {
             7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
             5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,

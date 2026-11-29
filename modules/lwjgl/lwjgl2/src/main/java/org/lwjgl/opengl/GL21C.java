@@ -2,11 +2,7 @@ package org.lwjgl.opengl;
 
 import java.nio.FloatBuffer;
 
-/**
- * gl 2.1: matrices that are not square, pixel buffer and srgb names
- */
 public class GL21C extends GL20 {
-
     protected GL21C() {
     }
 

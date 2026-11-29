@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class DopplerTest {
-
     private static final float[] ORIGIN = {0.0f, 0.0f, 0.0f};
     private static final float[] STILL = {0.0f, 0.0f, 0.0f};
     private static final float[] LISTENER = {0.0f, 0.0f, 10.0f};
@@ -68,7 +67,7 @@ class DopplerTest {
                 0.0f, Doppler.DEFAULT_SPEED_OF_SOUND), 1.0e-6f);
     }
 
-    /** a source outrunning its own sound must not invert the shift */
+    // supersonic sources must not invert the shift
     @Test
     void clampsSupersonic() {
         float shifted = Doppler.shift(ORIGIN, new float[] {0.0f, 0.0f, 5_000.0f}, LISTENER, STILL,

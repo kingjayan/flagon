@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GL20Test {
-
     private RecordingGraphicsDevice device;
 
     @BeforeEach
@@ -198,7 +197,6 @@ class GL20Test {
         device.calls.clear();
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
 
-        // nothing switched program: the one the application bound is the one that draws
         assertEquals(List.of(), device.calls("useProgram"));
         assertEquals(List.of("enableAttribute 0"), device.calls("enableAttribute"));
         assertEquals(List.of("attributePointer 0 3 FLOAT false 12 0"),
@@ -206,7 +204,6 @@ class GL20Test {
         assertEquals(List.of("drawArrays TRIANGLES 0 3"), device.calls("drawArrays"));
     }
 
-    /** the fixed-function client arrays are separate state and must not leak into a program. */
     @Test
     void skipsFixedFnArrays() {
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
@@ -233,7 +230,7 @@ class GL20Test {
         device.calls.clear();
         GL11.glDrawArrays(GL11.GL_POINTS, 0, 1);
 
-        // the fixed-function shader binds itself back before drawing
+        // fixed fn rebinds itself before drawing
         assertEquals(1, device.calls("useProgram").size());
         assertEquals(List.of("drawArrays POINTS 0 1"), device.calls("drawArrays"));
     }
@@ -305,7 +302,6 @@ class GL20Test {
                 device.calls("uniformMatrices"));
     }
 
-    /** gl reads a uniform buffer from its position, and leaves the position where it was. */
     @Test
     void keepsUniformBufPos() {
         FloatBuffer values = floats(9, 9, 0.25f, 0.5f, 0.75f);

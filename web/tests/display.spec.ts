@@ -24,7 +24,7 @@ for (const backend of BACKENDS) {
         test('caps frame rate', async ({ page }) => {
             await start(page, backend);
 
-            // unpaced, thirty animation frames take about half a second
+            // unpaced, 30 frames take ~0.5 s
             expect(await pacedMillis(page)).toBeGreaterThan((FRAMES / RATE) * 1000 * 0.8);
         });
 
@@ -49,7 +49,7 @@ for (const backend of BACKENDS) {
             const log = page.getByTestId('log');
             await expect(log).toContainText('pausing mid-frame', { timeout: 30_000 });
 
-            // each sample runs between the program's turns, so it lands inside some of the pauses
+            // samples land between turns, inside some pauses
             const blue: number[] = [];
             while (!((await log.textContent()) ?? '').includes('paused mid-frame 20 times')) {
                 blue.push(
@@ -106,7 +106,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText(/active=false[\s\S]*active=true/, { timeout: 10_000 });
         });
 
-        // headless chromium keeps a backgrounded tab visible, so the state itself is what moves here
+        // headless chromium keeps background tabs visible
         test('tracks visibility', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');

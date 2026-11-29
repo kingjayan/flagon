@@ -7,12 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * a method's or constructor's parameter. the build sends getParameters here; names come from
- * what javac -parameters wrote, or are argN as on the jvm.
- */
 public final class Parameter implements AnnotatedElement {
-
     private final Executable executable;
     private final int index;
     private final String name;

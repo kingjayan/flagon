@@ -1,10 +1,6 @@
 package org.lwjgl.opengl;
 
-/**
- * the ARB_vertex_shader names for what gl 2.0 took into core
- */
 public final class ARBVertexShader {
-
     public static final int GL_VERTEX_SHADER_ARB = 0x8B31;
     public static final int GL_MAX_VERTEX_ATTRIBS_ARB = 0x8869;
 

@@ -3,7 +3,7 @@ package dev.jayanpatel.flagon.web.codecs;
 import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
 
-/** takes each frame a video decoder makes, which it must close */
+// receiver must close each frame
 @JSFunctor
 public interface VideoFrameOutputCallback extends JSObject {
     void call(VideoFrame frame);

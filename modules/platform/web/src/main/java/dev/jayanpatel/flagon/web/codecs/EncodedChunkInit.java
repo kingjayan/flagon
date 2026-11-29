@@ -5,12 +5,7 @@ import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 import org.teavm.jso.typedarrays.ArrayBufferView;
 
-/** what an EncodedVideoChunk or EncodedAudioChunk is made from */
 public interface EncodedChunkInit extends JSObject {
-    /**
-     * @param type key or delta
-     * @param timestamp in microseconds
-     */
     static EncodedChunkInit create(String type, double timestamp, ArrayBufferView data) {
         EncodedChunkInit init = JSObjects.create();
         init.setType(type);

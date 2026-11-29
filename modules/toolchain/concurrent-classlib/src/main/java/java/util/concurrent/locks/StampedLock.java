@@ -2,20 +2,13 @@ package java.util.concurrent.locks;
 
 import java.util.concurrent.TimeUnit;
 
-/**
- * a read-write lock that hands out stamps, with optimistic reads. a stamp holds the lock's
- * version; the low bits tell a read stamp (1) from a write stamp (128) from an optimistic one (0).
- * not reentrant, like the jdk's.
- */
 public class StampedLock {
-
     private static final long RBITS = 0x7FL;
     private static final long WBIT = 0x80L;
     private static final long ABITS = RBITS | WBIT;
     private static final long SBITS = ~RBITS;
     private static final long ORIGIN = WBIT << 1;
 
-    /** the version, with WBIT set while written */
     private long state = ORIGIN;
     private int readers;
 
@@ -266,7 +259,6 @@ public class StampedLock {
         return takeRead();
     }
 
-    /** waits once; false when the time is up */
     private boolean pause(boolean interruptible, boolean timed, long deadline)
             throws InterruptedException {
         if (interruptible && Thread.interrupted()) {
@@ -291,9 +283,7 @@ public class StampedLock {
         return true;
     }
 
-    /** a lock over one mode of the stamped lock, without stamps */
     private final class View implements Lock {
-
         private final boolean write;
 
         View(boolean write) {

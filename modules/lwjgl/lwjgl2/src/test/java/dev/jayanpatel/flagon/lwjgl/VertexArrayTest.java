@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VertexArrayTest {
-
     private RecordingGraphicsDevice device;
 
     @BeforeEach
@@ -76,7 +75,7 @@ class VertexArrayTest {
         vertices.put(0, 9.0f);
         GL11.glDrawArrays(GL11.GL_POINTS, 0, 1);
 
-        // the pointer was set once; desktop code refills the buffer behind it every frame
+        // desktop code refills the buffer every frame
         assertFalse(java.util.Arrays.equals(first, device.lastBufferData));
         assertEquals(2, device.calls("bufferSubData").size());
     }
@@ -150,7 +149,6 @@ class VertexArrayTest {
 
     @Test
     void namesUnsupportedArray() {
-        // gl_edge_flag_array, undeclared here for the same reason
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glEnableClientState(0x8079));
         assertTrue(failure.getMessage().contains("glEnableClientState"));
@@ -197,7 +195,7 @@ class VertexArrayTest {
         GL11.glVertexPointer(3, 0, positions(0.0f, 0.0f, 0.0f));
         device.calls.clear();
 
-        // the pipeline binds its own staging buffer to upload the client array
+        // pipeline binds its own staging buffer
         GL11.glDrawArrays(GL11.GL_POINTS, 0, 1);
 
         List<String> binds = device.calls("bindARRAY");

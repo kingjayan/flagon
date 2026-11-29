@@ -2,18 +2,12 @@ package java.awt.geom;
 
 import java.awt.Shape;
 
-/** insideness for any path, from its edges once its curves are cut into lines */
 final class Crossings {
-
     static final double FLATNESS = 0.01;
 
     private Crossings() {
     }
 
-    /**
-     * @return how many times the path winds around the point, counting edges that cross a ray
-     *         from it towards positive x
-     */
     static int around(PathIterator flat, double x, double y) {
         double[] point = new double[6];
         int crossings = 0;
@@ -74,7 +68,6 @@ final class Crossings {
                 && !crossesInside(shape, x, y, width, height);
     }
 
-    /** whether an edge reaches the open inside of the rectangle */
     private static boolean crossesInside(Shape shape, double x, double y, double width,
                                          double height) {
         double inset = 1e-9 * Math.max(1, Math.max(width, height));

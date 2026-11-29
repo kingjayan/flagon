@@ -6,11 +6,7 @@ import dev.jayanpatel.flagon.platform.input.Scancode;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * translates {@code KeyboardEvent.code} into a {@link Scancode}
- */
 final class KeyCodes {
-
     private static final Map<String, Integer> CODES = new HashMap<>();
 
     static {
@@ -138,7 +134,6 @@ final class KeyCodes {
         CODES.put(code, scancode);
     }
 
-    /** @return the scancode, or {@link Scancode#NONE} for a key this host does not map */
     static int scancode(String code) {
         if (code == null) {
             return Scancode.NONE;

@@ -12,11 +12,7 @@ import org.lwjgl.opengl.GL20;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
-/**
- desktop glsl 1.20, its own attributes and uniforms
- */
 public final class ShaderDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int MAX_FRAMES = 900;
@@ -24,7 +20,6 @@ public final class ShaderDemoProgram implements Program {
     private static final int POSITION = 0;
     private static final int TINT = 1;
 
-    /** xy as floats, then rgba as bytes: the same interleaving a desktop program would use. */
     private static final int STRIDE = 2 * Float.BYTES + 4;
     private static final int TINT_OFFSET = 2 * Float.BYTES;
 
@@ -107,7 +102,6 @@ public final class ShaderDemoProgram implements Program {
         program = GL20.glCreateProgram();
         GL20.glAttachShader(program, vertex);
         GL20.glAttachShader(program, fragment);
-        // locations chosen by the application, not by the linker
         GL20.glBindAttribLocation(program, POSITION, "in_position");
         GL20.glBindAttribLocation(program, TINT, "in_tint");
         GL20.glLinkProgram(program);
@@ -122,7 +116,7 @@ public final class ShaderDemoProgram implements Program {
 
         scaleUniform = GL20.glGetUniformLocation(program, "u_scale");
         fadeUniform = GL20.glGetUniformLocation(program, "u_fade");
-        // a uniform the shader does not declare
+        // undeclared uniform
         int absent = GL20.glGetUniformLocation(program, "u_notThere");
         Platforms.get().console().info("program " + program + ", u_scale at " + scaleUniform
                 + ", missing uniform reports " + absent + ", a program is a shader "
@@ -182,7 +176,6 @@ public final class ShaderDemoProgram implements Program {
         GL20.glDisableVertexAttribArray(TINT);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
 
-        // back to the fixed-function pipeline, which draws over the top with no shader of its own
         GL20.glUseProgram(0);
         GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         GL11.glBegin(GL11.GL_QUADS);

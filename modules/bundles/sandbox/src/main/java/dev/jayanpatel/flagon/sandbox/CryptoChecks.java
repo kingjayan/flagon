@@ -29,18 +29,13 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
-/**
- * the crypto a page must match. the jvm test checks these lines are what the jdk says, and the
- * browser test checks a bundle says the same.
- */
+// jvm test pins these to the jdk; browser test matches them
 public final class CryptoChecks {
-
     private static final HexFormat HEX = HexFormat.of();
 
     private static final byte[] FOX =
             "The quick brown fox jumps over the lazy dog".getBytes(StandardCharsets.UTF_8);
 
-    /** a p-256 public key and its SHA256withECDSA signature of "flagon checks", made by the jdk */
     private static final String JDK_EC_KEY =
             "3059301306072a8648ce3d020106082a8648ce3d03010703420004eb8aa31b33231db9e4659534b7"
             + "dbaac815fa4c63ae9276ba861e058bc744263a712b1f333f0846d4ee1a5e5ad700d4007a6da57683"
@@ -50,7 +45,6 @@ public final class CryptoChecks {
             "304502210097fa7cf8914b1e9b4ad8f61fc0b502a34349155c3a96936ee1de913e6af10d3e02204b"
             + "d8d874b17e0912184d0f981e17a6eb42805181b511d60b1135a6a2672d5196";
 
-    /** a 1024 bit rsa private key the jdk made, whose signatures do not change */
     private static final String JDK_RSA_KEY =
             "30820276020100300d06092a864886f70d0101010500048202603082025c02010002818100a132d4"
             + "071ef397f1ab66b36d0d2521737585594522e06f213b526ecbb6c56e307c3310c36f90aeaa0b7ad1"

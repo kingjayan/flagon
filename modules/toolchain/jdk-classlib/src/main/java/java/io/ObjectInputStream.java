@@ -8,17 +8,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * java serialization, reading the stream format the jvm writes. classes of the application are
- * found by name, which the build allows for every serializable class.
- */
 public class ObjectInputStream extends InputStream implements ObjectInput, ObjectStreamConstants {
-
     private final InputStream in;
     private final boolean enableOverride;
     private int peeked = -2;
     private boolean blkmode;
-    /** bytes left in the current block, or -1 at the end of block data */
     private int unread;
     private boolean defaultDataEnd;
     private final List<Object> handles = new ArrayList<>();
@@ -315,7 +309,6 @@ public class ObjectInputStream extends InputStream implements ObjectInput, Objec
         return !blkmode;
     }
 
-    /** whether block data remains, reading the next block header when the last ran out */
     private boolean refill() throws IOException {
         while (unread == 0) {
             if (defaultDataEnd) {
@@ -472,7 +465,6 @@ public class ObjectInputStream extends InputStream implements ObjectInput, Objec
         return desc;
     }
 
-    /** joins a descriptor from the stream to the class here, and checks they agree */
     private void link(ObjectStreamClass desc, Class<?> cl) throws InvalidClassException {
         desc.cl = cl;
         desc.form = JdkForms.levelNamed(desc.name);
@@ -645,13 +637,12 @@ public class ObjectInputStream extends InputStream implements ObjectInput, Objec
         curLocal = savedLocal;
     }
 
-    /** each class's data, topmost first, matched to the classes here by name */
     void readSerialData(Object obj, ObjectStreamClass desc) throws IOException,
             ClassNotFoundException {
         List<ObjectStreamClass> local = new ArrayList<>();
         for (Class<?> at = obj.getClass(); at != null; at = at.getSuperclass()) {
             ObjectStreamClass here = ObjectStreamClass.lookupAny(at);
-            // a jdk class with a form counts, though its browser classlib may not say serializable
+            // jdk classes with a form count even if not marked serializable
             if (here.form == null && !Serializable.class.isAssignableFrom(at)) {
                 break;
             }
@@ -725,7 +716,6 @@ public class ObjectInputStream extends InputStream implements ObjectInput, Objec
         }
     }
 
-    /** a level's field values by name: the primitives, then each object, in stream order */
     Map<String, Object> readValues(ObjectStreamClass level)
             throws IOException, ClassNotFoundException {
         boolean old = setBlockDataMode(false);
@@ -767,7 +757,6 @@ public class ObjectInputStream extends InputStream implements ObjectInput, Objec
         }
     }
 
-    /** reads to the end of a class's custom data, passing over its blocks and objects */
     void skipCustomData() throws IOException, ClassNotFoundException {
         while (true) {
             if (blkmode) {
@@ -791,7 +780,6 @@ public class ObjectInputStream extends InputStream implements ObjectInput, Objec
         }
     }
 
-    /** a place for an object that is read before it is made */
     int reserve() {
         handles.add(null);
         return handles.size() - 1;
@@ -922,7 +910,6 @@ public class ObjectInputStream extends InputStream implements ObjectInput, Objec
     }
 
     public abstract static class GetField {
-
         public GetField() {
         }
 
@@ -950,7 +937,6 @@ public class ObjectInputStream extends InputStream implements ObjectInput, Objec
     }
 
     private static final class GetFieldImpl extends GetField {
-
         private final ObjectStreamClass desc;
         private final Map<String, Object> values;
 

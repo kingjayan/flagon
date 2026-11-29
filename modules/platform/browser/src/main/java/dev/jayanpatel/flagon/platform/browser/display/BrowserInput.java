@@ -10,16 +10,9 @@ import org.teavm.jso.JSObject;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/**
- * {@link InputSource} over dom events
- */
 class BrowserInput implements InputSource {
-
     private static final int MAX_QUEUED = 256;
 
-    /**
-     * wheel notch is 120 in gl apis vs chrome's modern notches of 100px
-     */
     private static final int NOTCH = 120;
     private static final double PIXELS_PER_NOTCH = 100.0;
     private static final double PIXELS_PER_LINE = 40.0;
@@ -63,18 +56,13 @@ class BrowserInput implements InputSource {
         reset();
     }
 
-    // dom callbacks
-
-    /**
-     * @return whether the key was recognised, which is what decides if the default is suppressed
-     */
     boolean onKey(String code, String key, boolean pressed, boolean repeat) {
         int scancode = KeyCodes.scancode(code);
         if (scancode == Scancode.NONE) {
             return false;
         }
         if (repeat && !repeatEvents) {
-            // still counts as handled: the key is held, the page must not act on it
+            // held keys stay handled so the page ignores them
             return true;
         }
         keysDown[scancode] = pressed;
@@ -100,7 +88,7 @@ class BrowserInput implements InputSource {
         int movedX;
         int movedY;
         if (locked) {
-            // the last one is kept
+            // last one wins
             movedX = movementX;
             movedY = -movementY;
         } else {
@@ -144,14 +132,13 @@ class BrowserInput implements InputSource {
         inside = pointerInside;
     }
 
-    /** a key released after the canvas lost focus is never seen, so nothing may stay held */
+    // releases after blur are never seen
     void onFocus(boolean focused) {
         if (!focused) {
             java.util.Arrays.fill(keysDown, false);
         }
     }
 
-    /** dom mouse button order vs gl-era apis order */
     private static int mapButton(int domButton) {
         return switch (domButton) {
             case 0 -> 0;
@@ -165,7 +152,6 @@ class BrowserInput implements InputSource {
         return Math.max(0, height() - 1 - canvasY);
     }
 
-    // the two places this class asks the dom something rather than telling it something
     int height() {
         return Canvas.height(canvas);
     }
@@ -180,8 +166,6 @@ class BrowserInput implements InputSource {
         }
         queue.addLast(event);
     }
-
-    // InputSource
 
     @Override
     public KeyEvent nextKeyEvent() {

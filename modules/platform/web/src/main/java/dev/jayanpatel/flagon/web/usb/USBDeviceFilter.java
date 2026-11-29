@@ -4,7 +4,6 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
-/** a device filter of USBDeviceRequestOptions */
 public interface USBDeviceFilter extends JSObject {
     static USBDeviceFilter vendor(int vendorId) {
         USBDeviceFilter filter = JSObjects.create();

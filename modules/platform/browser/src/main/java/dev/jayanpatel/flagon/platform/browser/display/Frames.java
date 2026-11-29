@@ -6,11 +6,7 @@ import org.teavm.jso.JSBody;
 import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
 
-/**
- * makes a blocking frame loop work in an environment that forbids blocking
- */
 public final class Frames {
-
     @JSFunctor
     interface FrameHandler extends JSObject {
         void onFrame(double timestamp);
@@ -34,7 +30,7 @@ public final class Frames {
     @JSBody(params = "handler", script = "requestAnimationFrame(handler);")
     private static native void requestAnimationFrame(FrameHandler handler);
 
-    // the browser tests read this count
+    // read by the browser tests
     @JSBody(params = "count", script = "self.__flagonFrames = count;")
     private static native void countFrame(int count);
 }

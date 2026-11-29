@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WebAudioDeviceTest {
-
     private JsFake audio;
     private FakeAudioContext context;
     private WebAudioDevice device;
@@ -29,7 +28,6 @@ class WebAudioDeviceTest {
         device = WebAudioDevice.on(context);
     }
 
-    /** every source hangs off one gain node, so a listener volume is one value and not a sweep */
     @Test
     void connectsMasterGain() {
         assertEquals(1, audio.count("createGain"));
@@ -59,7 +57,6 @@ class WebAudioDeviceTest {
         assertTrue(device.isOutputLive());
     }
 
-    /** a paused source resumes where it stopped, which is what the context clock is read for */
     @Test
     void resumesFromPause() {
         int source = sourceWithSound();
@@ -150,8 +147,6 @@ class WebAudioDeviceTest {
         assertEquals(single, device.attachedBuffer(source));
     }
 
-    // the state machine
-
     @Test
     void walksStates() {
         int source = sourceWithSound();
@@ -180,7 +175,6 @@ class WebAudioDeviceTest {
         assertEquals(SourceState.INITIAL, device.sourceState(source));
     }
 
-    /** web audio nodes are one-shot, so playing again is a new node every time */
     @Test
     void rebuildsNodePerPlay() {
         int source = sourceWithSound();
@@ -230,8 +224,6 @@ class WebAudioDeviceTest {
         assertEquals(0.25f, device.gain(source));
     }
 
-    // position
-
     @Test
     void keepsSrcPos() {
         int source = device.createSource();
@@ -244,7 +236,6 @@ class WebAudioDeviceTest {
         assertTrue(audio.called("setPosition(1.0, 2.0, 3.0)"), audio.calls().toString());
     }
 
-    /** a relative source is placed against the listener, and moves when the listener does */
     @Test
     void movesRelativeSrc() {
         int source = device.createSource();
@@ -295,7 +286,6 @@ class WebAudioDeviceTest {
         assertThrows(AudioException.class, () -> device.sourcePosition(source, new float[2]));
     }
 
-    /** the platform hands the same device to the next context, so it has to keep playing */
     @Test
     void restartsAfterShutdown() {
         int source = sourceWithSound();
@@ -319,7 +309,6 @@ class WebAudioDeviceTest {
                 .count();
     }
 
-    /** a stream is buffers queued up, played through in order, and taken back to be refilled */
     @Test
     void schedulesQueue() {
         int source = device.createSource();
@@ -384,12 +373,10 @@ class WebAudioDeviceTest {
         assertEquals("setDistanceModel(inverse)", audio.lastCall("setDistanceModel"));
     }
 
-    /** the graph reporting a scheduled buffer done, which is what advances a queue */
     private void end(int node) {
         context.played().get(node).getOnEnded().handleEvent(null);
     }
 
-    /** a source with a buffer behind it, which is what play() insists on */
     private int sourceWithSound() {
         int buffer = device.createBuffer();
         int source = device.createSource();
@@ -398,7 +385,6 @@ class WebAudioDeviceTest {
         return source;
     }
 
-    /** two seconds of it, so a play that resumes part way through has somewhere to resume to */
     private void soundIn(int buffer) {
         device.bufferData(buffer, dev.jayanpatel.flagon.platform.audio.AudioFormat.MONO_8,
                 new byte[16000], 16000, 8000);

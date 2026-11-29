@@ -1,7 +1,6 @@
 package java.net;
 
 public class InetSocketAddress extends SocketAddress {
-
     private final String host;
     private final int port;
 
@@ -39,7 +38,6 @@ public class InetSocketAddress extends SocketAddress {
         return port;
     }
 
-    /** true: nothing here resolves a name, so every address is a name waiting on the proxy */
     public boolean isUnresolved() {
         return true;
     }

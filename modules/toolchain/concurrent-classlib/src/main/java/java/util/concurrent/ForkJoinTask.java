@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.List;
 
 public abstract class ForkJoinTask<V> implements Future<V> {
-
     private static final int NEW = 0;
     private static final int RUNNING = 1;
     private static final int NORMAL = 2;
@@ -23,7 +22,6 @@ public abstract class ForkJoinTask<V> implements Future<V> {
 
     protected abstract void setRawResult(V value);
 
-    /** @return whether the task is done; a counted completer finishes later */
     protected abstract boolean exec();
 
     public final ForkJoinTask<V> fork() {
@@ -236,7 +234,6 @@ public abstract class ForkJoinTask<V> implements Future<V> {
         return new Adapted<>(callable);
     }
 
-    /** runs the task here if no thread has started it */
     final void doExec() {
         if (status != NEW) {
             return;
@@ -258,7 +255,6 @@ public abstract class ForkJoinTask<V> implements Future<V> {
         return status == NEW;
     }
 
-    /** settles the task once; a failure also goes to whatever the task reports to */
     final void finish(Throwable thrown) {
         synchronized (this) {
             if (status >= NORMAL) {
@@ -273,11 +269,9 @@ public abstract class ForkJoinTask<V> implements Future<V> {
         }
     }
 
-    /** a counted completer passes a failure on to its completer */
     void onFailure(Throwable thrown) {
     }
 
-    /** a worker runs an unstarted task itself; any other thread waits for the pool */
     private void awaitDone() {
         if (ForkJoinPool.current() != null) {
             doExec();
@@ -323,9 +317,7 @@ public abstract class ForkJoinTask<V> implements Future<V> {
         return getRawResult();
     }
 
-    /** a callable or runnable as a task */
     static final class Adapted<T> extends ForkJoinTask<T> implements RunnableFuture<T> {
-
         private final Callable<? extends T> callable;
         private T result;
 

@@ -8,9 +8,7 @@ import dev.jayanpatel.flagon.platform.input.Scancode;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/** an input source a test can drive, so the lwjgl api can be checked without a browser. */
 final class FakeInputSource implements InputSource {
-
     private final Deque<KeyEvent> keyEvents = new ArrayDeque<>();
     private final Deque<MouseEvent> mouseEvents = new ArrayDeque<>();
     private final boolean[] keysDown = new boolean[Scancode.COUNT];

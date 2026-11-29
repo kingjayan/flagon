@@ -5,13 +5,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-/**
- * an executor over teavm's green threads: the workers are real threads, but only one of them
- * runs at a time and a switch happens where a task suspends, so this buys ordering rather
- * than parallelism
- */
 class GreenPool implements ExecutorService {
-
     private final Deque<Runnable> queue = new ArrayDeque<>();
     private final List<Thread> workers = new ArrayList<>();
     private final int size;
@@ -39,7 +33,7 @@ class GreenPool implements ExecutorService {
                 throw new RejectedExecutionException("this executor has been shut down");
             }
             queue.addLast(task);
-            // a worker is only started when there is nobody free to take the work
+            // only start a worker when none is idle
             if (idle == 0 && workers.size() < size) {
                 start();
             }
@@ -78,7 +72,7 @@ class GreenPool implements ExecutorService {
             try {
                 task.run();
             } catch (RuntimeException | Error uncaught) {
-                // a task that throws takes down its own future, never the worker running it
+                // a throwing task fails its future, not the worker
             } finally {
                 synchronized (this) {
                     busy--;

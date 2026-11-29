@@ -1,9 +1,6 @@
 package java.util.concurrent;
 
-/** two threads meet here and swap one object each. */
 public class Exchanger<V> {
-
-    /** what the first of a pair left, and what the second hands back */
     private static final class Meeting {
         final Object offered;
         Object answer;

@@ -1,17 +1,8 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
-/**
- * a gl es 3.0 context, call for call. values are gl es enums, objects are int names with 0 for
- * none, and pixel and buffer data are native-order bytes. framebuffer 0 and vertex array 0 are
- * the defaults the device draws to the screen with.
- */
 public interface EsContext {
-
-    /** a program's attribute, uniform or transform feedback varying */
     record Variable(String name, int size, int type) {
     }
-
-    // state
 
     void enable(int capability);
 
@@ -78,7 +69,6 @@ public interface EsContext {
 
     void flush();
 
-    /** a state value as numbers: one for a scalar, several for a vector, a name for an object */
     double[] getParameter(int name);
 
     long getIndexedParameter(int target, int index);
@@ -86,8 +76,6 @@ public interface EsContext {
     String getString(int name);
 
     String[] extensions();
-
-    // buffers
 
     int createBuffer();
 
@@ -113,8 +101,6 @@ public interface EsContext {
                            long size);
 
     long getBufferParameter(int target, int name);
-
-    // vertex arrays and attributes
 
     int createVertexArray();
 
@@ -145,8 +131,6 @@ public interface EsContext {
 
     long getVertexAttribOffset(int index, int name);
 
-    // drawing
-
     void drawArrays(int mode, int first, int count);
 
     void drawElements(int mode, int count, int type, long offset);
@@ -157,8 +141,6 @@ public interface EsContext {
 
     void drawRangeElements(int mode, int start, int end, int count, int type, long offset);
 
-    // textures
-
     int createTexture();
 
     void deleteTexture(int texture);
@@ -167,11 +149,9 @@ public interface EsContext {
 
     void bindTexture(int target, int texture);
 
-    /** data is null to reserve storage */
     void texImage2D(int target, int level, int internalFormat, int width, int height,
                     int border, int format, int type, byte[] data);
 
-    /** reads the pixels from the bound pixel unpack buffer */
     void texImage2D(int target, int level, int internalFormat, int width, int height,
                     int border, int format, int type, long offset);
 
@@ -239,8 +219,6 @@ public interface EsContext {
 
     double getTexParameter(int target, int name);
 
-    // framebuffers and renderbuffers
-
     int createFramebuffer();
 
     void deleteFramebuffer(int framebuffer);
@@ -300,10 +278,7 @@ public interface EsContext {
 
     void readPixels(int x, int y, int width, int height, int format, int type, byte[] into);
 
-    /** writes the pixels to the bound pixel pack buffer */
     void readPixels(int x, int y, int width, int height, int format, int type, long offset);
-
-    // shaders and programs
 
     int createShader(int type);
 
@@ -321,7 +296,6 @@ public interface EsContext {
 
     String getShaderSource(int shader);
 
-    /** range min, range max and precision */
     int[] getShaderPrecisionFormat(int shaderType, int precisionType);
 
     int createProgram();
@@ -356,9 +330,6 @@ public interface EsContext {
 
     Variable getActiveUniform(int program, int index);
 
-    // uniforms
-
-    /** -1 when the program has no active uniform of that name */
     int getUniformLocation(int program, String name);
 
     void uniform1f(int location, float x);
@@ -385,7 +356,6 @@ public interface EsContext {
 
     void uniform4ui(int location, int x, int y, int z, int w);
 
-    /** components is 1 to 4 */
     void uniformfv(int location, int components, float[] values);
 
     void uniformiv(int location, int components, int[] values);
@@ -399,7 +369,6 @@ public interface EsContext {
 
     int getUniformBlockIndex(int program, String name);
 
-    /** one value, or the uniform indices for GL_UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES */
     int[] getActiveUniformBlockParameter(int program, int block, int name);
 
     String getActiveUniformBlockName(int program, int block);
@@ -409,8 +378,6 @@ public interface EsContext {
     int[] getUniformIndices(int program, String[] names);
 
     int[] getActiveUniforms(int program, int[] indices, int name);
-
-    // transform feedback
 
     int createTransformFeedback();
 
@@ -432,8 +399,6 @@ public interface EsContext {
 
     Variable getTransformFeedbackVarying(int program, int index);
 
-    // queries
-
     int createQuery();
 
     void deleteQuery(int query);
@@ -446,10 +411,7 @@ public interface EsContext {
 
     int getQuery(int target, int name);
 
-    /** GL_QUERY_RESULT reads 0 until GL_QUERY_RESULT_AVAILABLE is true */
     long getQueryParameter(int query, int name);
-
-    // samplers
 
     int createSampler();
 
@@ -465,15 +427,12 @@ public interface EsContext {
 
     double getSamplerParameter(int sampler, int name);
 
-    // sync objects
-
     int fenceSync(int condition, int flags);
 
     void deleteSync(int sync);
 
     boolean isSync(int sync);
 
-    /** waits no longer than the host allows; the caller polls for the rest */
     int clientWaitSync(int sync, int flags, long timeout);
 
     void waitSync(int sync, int flags, long timeout);

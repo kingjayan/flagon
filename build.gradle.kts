@@ -1,6 +1,6 @@
 plugins {
     base
-    // loaded here so that no change to build-logic reaches the teavm task classpath
+    // keeps build-logic changes off the teavm task classpath
     alias(libs.plugins.teavm) apply false
 }
 
@@ -62,7 +62,6 @@ tasks.register("test") {
     dependsOn(gradle.includedBuild("teavm").task(":test"))
 }
 
-// the published builds beside this one: the patched teavm and the bundle plugin
 fun includedPublish(task: String) = listOf(
     gradle.includedBuild("teavm").task(":$task"),
     gradle.includedBuild("build-logic").task(":bundle-plugin:$task"),

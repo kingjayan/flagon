@@ -13,7 +13,7 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('headline')).toHaveText('The program exited', {
                 timeout: 30_000,
             });
-            // the output panel keeps a copy, and the console still gets one for devtools
+            // panel and devtools both get output
             expect(logged.some((line) => line.includes('Hello, world!'))).toBe(true);
 
             const canvas = page.locator('#flagon-canvas');
@@ -43,7 +43,7 @@ test('explains missing app', async ({ page }) => {
 });
 
 test('runs vendor jar', async ({ page, request }) => {
-    // a served page is not a bundle: the server answers an unknown path with html
+    // unknown paths get html, not a bundle
     const built = await request.head('/flagon/js/app.js');
     const html = built.headers()['content-type']?.includes('text/html') ?? false;
     const empty = built.headers()['content-length'] === '0';

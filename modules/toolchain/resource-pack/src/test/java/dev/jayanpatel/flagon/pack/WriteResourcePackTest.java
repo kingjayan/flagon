@@ -28,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WriteResourcePackTest {
-
     @Test
     void takesEveryFileAJarCarriesBesideItsClasses(@TempDir Path work) throws IOException {
         Path jar = jar(work.resolve("one.jar"), Map.of(
@@ -137,7 +136,6 @@ class WriteResourcePackTest {
         assertEquals(0, read.remaining());
     }
 
-    /** the browser unzips the whole pack as it downloads, so the file on disk is gzip */
     @Test
     void gzipsThePackItWrites(@TempDir Path work) throws Exception {
         Path resources = Files.createDirectory(work.resolve("in"));
@@ -206,7 +204,6 @@ class WriteResourcePackTest {
         assertEquals(WriteResourcePack.INSIDE, places.get("assets/indexes/1.8.json"));
     }
 
-    /** gzip looks only 32 KiB back, so vorbis sits with vorbis and png with png */
     @Test
     void groupsResourcesOfOneKind(@TempDir Path work) throws IOException {
         Files.write(work.resolve("a.ogg"), vorbis(40));
@@ -221,7 +218,6 @@ class WriteResourcePackTest {
                 List.copyOf(places(bytes.toByteArray()).keySet()));
     }
 
-    /** the page fetches the files kept apart in pack order */
     @Test
     void putsTheResourcesApartLastAndSmallestFirst(@TempDir Path work) throws IOException {
         Files.writeString(work.resolve("a.txt"), "long enough");
@@ -253,7 +249,7 @@ class WriteResourcePackTest {
         Files.write(resources.resolve("loud.txt"), "not audio".repeat(20).getBytes(
                 StandardCharsets.US_ASCII));
         int[] runs = {0};
-        // cuts a file to 40 bytes, which pays only for the large one
+        // 40 bytes, worth it only for the large file
         Vorbis.Encoder halving = (from, to) -> {
             runs[0]++;
             Files.write(to, Arrays.copyOf(Files.readAllBytes(from), 40));
@@ -299,7 +295,6 @@ class WriteResourcePackTest {
                 () -> WriteResourcePack.Options.parse(new String[] {"--fast"}));
     }
 
-    /** each resource's place in the pack, in pack order */
     private static Map<String, Integer> places(byte[] pack) {
         ByteBuffer read = ByteBuffer.wrap(pack);
         read.position(WriteResourcePack.MAGIC.length);
@@ -324,7 +319,6 @@ class WriteResourcePackTest {
         return ogg("\u0001vorbis", length);
     }
 
-    /** one ogg page whose first packet opens with {@code header}, padded to {@code length} */
     private static byte[] ogg(String header, int length) {
         byte[] file = new byte[length];
         System.arraycopy("OggS".getBytes(StandardCharsets.US_ASCII), 0, file, 0, 4);

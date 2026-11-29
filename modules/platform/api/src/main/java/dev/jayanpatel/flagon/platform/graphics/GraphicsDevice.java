@@ -1,10 +1,6 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
-/**
-host-agnostic rendering surface: roughly gl es 3.0
- */
 public interface GraphicsDevice {
-
     int NO_BUFFER = 0;
     int NO_VERTEX_ARRAY = 0;
     int NO_TEXTURE = 0;
@@ -33,7 +29,6 @@ public interface GraphicsDevice {
 
     void setBlendFunc(BlendFactor source, BlendFactor destination);
 
-    /** color and alpha blend */
     void setBlendFuncSeparate(BlendFactor sourceColor, BlendFactor destinationColor,
                               BlendFactor sourceAlpha, BlendFactor destinationAlpha);
 
@@ -77,16 +72,12 @@ public interface GraphicsDevice {
 
     void bindBuffer(BufferTarget target, int buffer);
 
-    /** reserves {@code sizeInBytes} of uninitialised storage, replacing any contents. */
     void bufferData(BufferTarget target, int sizeInBytes, BufferUsage usage);
 
-    /** uploads {@code length} bytes from {@code data}, replacing the bound buffer's contents. */
     void bufferData(BufferTarget target, byte[] data, int length, BufferUsage usage);
 
-    /** uploads {@code length} floats from {@code data}, replacing the bound buffer's contents. */
     void bufferData(BufferTarget target, float[] data, int length, BufferUsage usage);
 
-    /** uploads {@code length} ints from {@code data}, replacing the bound buffer's contents. */
     void bufferData(BufferTarget target, int[] data, int length, BufferUsage usage);
 
     void bufferSubData(BufferTarget target, int offsetInBytes, byte[] data, int length);
@@ -153,26 +144,20 @@ public interface GraphicsDevice {
 
     void uniform4i(int location, int x, int y, int z, int w);
 
-    /** sets {@code count} vectors of {@code components} floats each, read from {@code values}. */
     void uniformFloats(int location, int components, float[] values, int count);
 
-    /** sets {@code count} vectors of {@code components} ints each, read from {@code values}. */
     void uniformInts(int location, int components, int[] values, int count);
 
-    /** sets {@code count} vectors of {@code components} unsigned ints each. */
     void uniformUnsignedInts(int location, int components, int[] values, int count);
 
-    /** sets {@code count} square matrices of {@code size}x{@code size} floats, column-major. */
     void uniformMatrices(int location, int size, boolean transpose, float[] values, int count);
 
-    /** sets {@code count} matrices of {@code columns} columns of {@code rows} floats. */
     void uniformMatrices(int location, int columns, int rows, boolean transpose, float[] values,
                          int count);
 
     int attributeLocation(int program, String name);
 
     int maxAttributes();
-
 
     int createVertexArray();
 
@@ -200,12 +185,10 @@ public interface GraphicsDevice {
 
     void bindTexture(int unit, int texture);
 
-    /** @param rgba at least {@code width * height * 4} bytes */
     void textureImage(int level, int width, int height, byte[] rgba);
 
     void textureSubImage(int level, int x, int y, int width, int height, byte[] rgba);
 
-    /** the same upload from one 0xAARRGGBB int per pixel */
     default void textureImageArgb(int level, int width, int height, int[] argb, int count) {
         textureImage(level, width, height, Argb.spread(argb, count));
     }
@@ -240,13 +223,11 @@ public interface GraphicsDevice {
 
     void drawElements(Primitive primitive, int count, IndexType type, int offsetInBytes);
 
-    /** @param instances how many copies to draw, each seeing the divisor-stepped attributes */
     void drawArraysInstanced(Primitive primitive, int first, int count, int instances);
 
     void drawElementsInstanced(Primitive primitive, int count, IndexType type, int offsetInBytes,
                                int instances);
 
-    /** @param divisor how many instances share one value of the attribute; 0 steps per vertex */
     void attributeDivisor(int location, int divisor);
 
     int createFramebuffer();
@@ -289,7 +270,6 @@ public interface GraphicsDevice {
 
     int limit(GraphicsLimit limit);
 
-    /** the same context, driven as gl es 3.0 */
     default EsContext es() {
         throw new UnsupportedOperationException("this graphics device has no gl es context");
     }

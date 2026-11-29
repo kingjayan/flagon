@@ -19,11 +19,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * checks that java semantics survive aot compilation to the browser
- */
 public final class RuntimeSelfTestProgram implements Program {
-
     private final List<String> failures = new ArrayList<>();
     private int checks;
 
@@ -143,7 +139,7 @@ public final class RuntimeSelfTestProgram implements Program {
         }
     }
 
-    // an index the compiler cannot fold
+    // keeps the index unfoldable
     private int beyond(int[] array) {
         return array.length + checks + 4;
     }
@@ -318,9 +314,6 @@ public final class RuntimeSelfTestProgram implements Program {
                 + Square.class.getDeclaredFields().length + " fields");
     }
 
-    /**
-     * whether a class can arrive after the compile, which is what a bytecode transformer needs
-     */
     private void classDefinition() {
         try {
             Class.forName("dev.jayanpatel.flagon.sandbox.NeverCompiled");
@@ -424,10 +417,6 @@ public final class RuntimeSelfTestProgram implements Program {
                 + Reflected.class.getDeclaredFields().length + " fields");
     }
 
-    /**
-     * what a class file says beyond its members: records, sealed types, generic supertypes,
-     * parameter names, annotation defaults, and the typed field and array calls
-     */
     private void classFileReflection() {
         java.lang.reflect.RecordComponent[] components =
                 ReflectedTypes.Point.class.getRecordComponents();
@@ -586,7 +575,6 @@ public final class RuntimeSelfTestProgram implements Program {
         check("nanoTime never decreases", true, monotonic);
     }
 
-    /** nio buffers are how the game hands vertex and pixel data to gl, so they run here too. */
     private void nioBuffers() {
         ByteBuffer bytes = BufferUtils.createByteBuffer(16);
         check("byte buffer capacity", 16, bytes.capacity());

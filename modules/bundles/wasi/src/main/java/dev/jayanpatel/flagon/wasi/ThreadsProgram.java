@@ -5,9 +5,7 @@ import dev.jayanpatel.flagon.runtime.Program;
 import java.util.ArrayList;
 import java.util.List;
 
-/** threads interleave on one wasm stack; sleeping on all of them sleeps the component */
 public final class ThreadsProgram implements Program {
-
     @Override
     public String id() {
         return "threads";

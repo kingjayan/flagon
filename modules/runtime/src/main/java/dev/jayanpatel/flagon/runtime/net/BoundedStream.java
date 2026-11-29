@@ -3,9 +3,7 @@ package dev.jayanpatel.flagon.runtime.net;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** a body as long as its {@code Content-Length} says, and not one byte longer */
 final class BoundedStream extends InputStream {
-
     private final InputStream source;
     private long left;
 

@@ -1,11 +1,6 @@
 package java.io;
 
-/**
- * a serializable field, as a class descriptor names it. its signature is interned, as the jdk
- * interns it, since a stream shares one handle between equal type strings.
- */
 public class ObjectStreamField implements Comparable<Object> {
-
     private final String name;
     private final String signature;
     private final Class<?> type;
@@ -26,7 +21,6 @@ public class ObjectStreamField implements Comparable<Object> {
         this.signature = signatureOf(type).intern();
     }
 
-    /** a field read from a stream, whose class may not be here */
     ObjectStreamField(String name, String signature, boolean unshared) {
         this.name = name;
         this.signature = signature.intern();
@@ -81,7 +75,6 @@ public class ObjectStreamField implements Comparable<Object> {
         return signature;
     }
 
-    /** primitives first, then by name, as the jdk lays a class's fields out */
     @Override
     public int compareTo(Object other) {
         ObjectStreamField that = (ObjectStreamField) other;

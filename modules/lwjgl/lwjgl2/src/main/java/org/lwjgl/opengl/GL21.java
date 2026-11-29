@@ -1,10 +1,6 @@
 package org.lwjgl.opengl;
 
-/**
- * gl 2.1 over webgl2
- */
 public class GL21 extends GL21C {
-
     protected GL21() {
     }
 

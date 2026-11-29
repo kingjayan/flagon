@@ -129,7 +129,7 @@ public class TThrowable extends RuntimeException {
         return this;
     }
 
-    // flagon: the stack comes from javascript; under wasi these two keep no stack at all
+    // flagon: stack from js; none under wasi
     private void captureWasmGCStack() {
         lazyStackTrace = takeWasmGCStack(JSString.valueOf(getClass().getName()));
         decorateException(this);
@@ -271,7 +271,7 @@ public class TThrowable extends RuntimeException {
         this.stackTrace = stackTrace.clone();
     }
 
-    // flagon: the @Rename constructors skip the field initializer, so suppressed starts null
+    // flagon: @Rename ctors skip the initializer, so suppressed starts null
     @Rename("getSuppressed")
     public final TThrowable[] getSuppressed0() {
         return suppressed == null ? new TThrowable[0] : TArrays.copyOf(suppressed, suppressed.length);

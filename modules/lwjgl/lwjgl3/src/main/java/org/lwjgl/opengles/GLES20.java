@@ -13,9 +13,7 @@ import java.nio.ShortBuffer;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
 
-/** gl es 2.0 on the webgl2 context */
 public class GLES20 {
-
     public static final int GL_DEPTH_BUFFER_BIT = 0x100;
     public static final int GL_STENCIL_BUFFER_BIT = 0x400;
     public static final int GL_COLOR_BUFFER_BIT = 0x4000;
@@ -1003,7 +1001,6 @@ public class GLES20 {
         es().scissor(x, y, width, height);
     }
 
-    /** webgl compiles from source only, so it lists no binary formats */
     public static void glShaderBinary(IntBuffer shaders, int binaryformat, ByteBuffer binary) {
         Es.fail(GL_INVALID_ENUM);
     }

@@ -7,12 +7,7 @@ import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * gl's mapped buffer ranges over webgl, which cannot map: a mapping is a copy that goes back to
- * the buffer at flush or unmap. mappings are kept by target, as gl unmaps by target.
- */
 public final class MappedBuffers {
-
     private static final int MAP_READ_BIT = 0x0001;
     private static final int MAP_WRITE_BIT = 0x0002;
     private static final int MAP_FLUSH_EXPLICIT_BIT = 0x0010;
@@ -68,7 +63,6 @@ public final class MappedBuffers {
         context.bufferSubData(target, mapping.offset() + from, bytes);
     }
 
-    /** a buffer parameter the mapping answers, or -1 for one the buffer answers */
     public static long parameter(int target, int name) {
         Mapping mapping = MAPPINGS.get(target);
         return switch (name) {

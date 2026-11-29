@@ -14,7 +14,6 @@ import java.time.temporal.TemporalUnit;
 import java.time.temporal.UnsupportedTemporalTypeException;
 
 public final class Instant implements Temporal, TemporalAdjuster, Comparable<Instant> {
-
     public static final Instant EPOCH = new Instant(0, 0);
     public static final Instant MIN = new Instant(-31557014167219200L, 0);
     public static final Instant MAX = new Instant(31556889864403199L, 999_999_999);
@@ -77,7 +76,6 @@ public final class Instant implements Temporal, TemporalAdjuster, Comparable<Ins
         return DateTimeFormatter.ISO_INSTANT.parse(text, Instant::from);
     }
 
-    /** @return the whole units in a duration, truncated toward zero */
     static long amount(Duration duration, TemporalUnit unit) {
         if (duration.isNegative()) {
             return -amount(duration.negated(), unit);

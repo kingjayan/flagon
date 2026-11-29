@@ -8,12 +8,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
-/**
- * sends requests through the host's fetch. a browser applies its CORS rules, hides redirects
- * it does not follow, and keeps cookies and proxies to itself.
- */
 public abstract class HttpClient implements AutoCloseable {
-
     protected HttpClient() {
     }
 
@@ -26,7 +21,6 @@ public abstract class HttpClient implements AutoCloseable {
     }
 
     public interface Builder {
-
         Builder connectTimeout(Duration duration);
 
         Builder executor(Executor executor);
@@ -94,7 +88,7 @@ public abstract class HttpClient implements AutoCloseable {
         throw new UnsupportedOperationException();
     }
 
-    /** stops new requests; unlike the jdk's, it does not wait for those already sent */
+    // unlike the jdk, doesn't wait for in-flight requests
     @Override
     public void close() {
         shutdown();

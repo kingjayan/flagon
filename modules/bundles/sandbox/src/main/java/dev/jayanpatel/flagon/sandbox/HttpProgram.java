@@ -18,9 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
-/** java.net.http against the page's own probes */
 public final class HttpProgram implements Program {
-
     @Override
     public String id() {
         return "http";

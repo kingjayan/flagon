@@ -9,14 +9,9 @@ import java.util.Arrays;
 import java.util.List;
 
 final class BuildClasspath {
-
     private BuildClasspath() {
     }
 
-    /**
-     * reads only the classpath of the bundle, so no jar of the build tool gets in. the teavm
-     * daemon loads the bundle through url loaders over the application loader
-     */
     static ClassLoader of(TeaVMHost host) {
         List<URL> urls = new ArrayList<>();
         ClassLoader tool = ClassLoader.getSystemClassLoader();

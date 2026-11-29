@@ -26,9 +26,7 @@ import java.util.regex.Pattern;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
-/** shows the jdk calls the browser classlib leaves out, which the build sends to Flagon. */
 public final class JdkGapsProgram implements Program {
-
     private static final Inet6Address LOOPBACK6 = loopback6();
 
     @Override
@@ -118,19 +116,19 @@ public final class JdkGapsProgram implements Program {
         console.info("jdkgaps: a library's annotation reads "
                 + NamedPlugin.class.getAnnotation(Named.class).value());
 
-        // zlib reports a call with nothing to do as an error the jdk turns into zero bytes
+        // zlib errors on a no-op; the jdk returns 0
         Deflater idle = new Deflater();
         byte[] out = new byte[16];
         console.info("jdkgaps: with nothing to take a deflater writes its header, "
                 + idle.deflate(out) + " bytes, then " + idle.deflate(out)
                 + ", and an inflater reads " + new Inflater().inflate(out));
 
-        // netty's leak detector links its records between two references to nothing
+        // netty's leak detector
         console.info("jdkgaps: references to nothing read "
                 + new WeakReference<Object>(null).get() + " and "
                 + new PhantomReference<Object>(null, new ReferenceQueue<>()).get());
 
-        // a netty event loop waits on an empty selector and is woken from another thread
+        // netty event loop pattern
         Selector selector = Selector.open();
         long before = System.currentTimeMillis();
         selector.select(50);

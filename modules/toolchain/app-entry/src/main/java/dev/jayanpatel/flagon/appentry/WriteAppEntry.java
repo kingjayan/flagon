@@ -25,11 +25,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * writes entry points for vendor jar
- */
 public final class WriteAppEntry {
-
     private WriteAppEntry() {
     }
 
@@ -111,7 +107,6 @@ public final class WriteAppEntry {
                 .filter(type -> type.indexOf('$') < 0 && loadable.isPublic(type)).toList();
     }
 
-    /** the carried classes that a file under META-INF/ names, such as a service list */
     private static Set<String> resourceNames(OpenJars jars, Set<String> carried)
             throws IOException {
         Set<String> named = new LinkedHashSet<>();
@@ -137,10 +132,6 @@ public final class WriteAppEntry {
         }
     }
 
-    /**
-     * the classes reflection may construct: those the jars get a Class object of without an
-     * instance, by a class literal, a string or a resource, and what gson reads into their fields
-     */
     private static List<String> constructibleIn(OpenJars jars) throws IOException {
         Map<String, JarClasses.Where> carriers = carriersIn(jars);
         JarClasses classes = new JarClasses(carriers);
@@ -173,7 +164,6 @@ public final class WriteAppEntry {
         return carriers.keySet().stream().filter(reached::contains).toList();
     }
 
-    /** log4j scans for these by name; it cannot find a class the compiler dropped */
     static List<String> log4jPlugins(OpenJars jars) throws IOException {
         byte[] marker = PLUGIN.getBytes(StandardCharsets.UTF_8);
         List<String> plugins = new ArrayList<>();
@@ -323,10 +313,6 @@ public final class WriteAppEntry {
 
     private static final Pattern VERSION = Pattern.compile("\\d+(?:\\.\\d+)+");
 
-    /**
-     * what a game's launcher passes; the main exits without it. minecraft finds its assets, the
-     * language list among them, through the index {@code make minecraft} puts beside the jars
-     */
     static Map<String, List<String>> launcherArguments(OpenJars jars, Path vendor)
             throws IOException {
         Map<String, List<String>> given = new HashMap<>();
@@ -532,7 +518,7 @@ public final class WriteAppEntry {
         for (String type : named) {
             literals.append("            ").append(type).append(".class,\n");
         }
-        // a literal keeps the class; Class.forName would run its static i/o where it cannot suspend
+        // literal, since Class.forName runs static i/o that can't suspend
         return "\n    static Class<?>[] named;\n\n"
                 + "    private static void loadNamedClasses() {\n"
                 + "        named = new Class<?>[] {\n" + literals
@@ -585,7 +571,6 @@ public final class WriteAppEntry {
 
                 /** what the jar in vendor/ runs. written by the build, not by hand. */
                 final class AppEntry {
-
                     private AppEntry() {
                     }
                 %s

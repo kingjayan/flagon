@@ -13,7 +13,7 @@ val jdk = layout.buildDirectory.dir("jdk").get().asFile
 val src = jdk.resolve("src")
 val generated = layout.buildDirectory.dir("generated/java").get().asFile
 
-// teavm 0.17.0 emits invalid wasm for a continue out of a try in a loop; the patch avoids that shape
+// teavm 0.17 emits invalid wasm for a continue out of a try in a loop
 val patch = file("modules.patch")
 
 val fetchJdk = tasks.register<Exec>("fetchJdk") {

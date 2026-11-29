@@ -2,11 +2,7 @@ package org.lwjgl.util.vector;
 
 import java.nio.FloatBuffer;
 
-/**
- * a three component vector of floats
- */
 public class Vector3f extends Vector implements ReadableVector3f {
-
     public float x;
     public float y;
     public float z;
@@ -33,7 +29,6 @@ public class Vector3f extends Vector implements ReadableVector3f {
         return this;
     }
 
-    /** @param result takes the sum, or a new vector holds it if this is null */
     public static Vector3f add(Vector3f left, Vector3f right, Vector3f result) {
         if (result == null) {
             return new Vector3f(left.x + right.x, left.y + right.y, left.z + right.z);
@@ -42,7 +37,6 @@ public class Vector3f extends Vector implements ReadableVector3f {
         return result;
     }
 
-    /** @param result takes the difference, or a new vector holds it if this is null */
     public static Vector3f sub(Vector3f left, Vector3f right, Vector3f result) {
         if (result == null) {
             return new Vector3f(left.x - right.x, left.y - right.y, left.z - right.z);
@@ -51,7 +45,6 @@ public class Vector3f extends Vector implements ReadableVector3f {
         return result;
     }
 
-    /** @param result takes the cross product, or a new vector holds it if this is null */
     public static Vector3f cross(Vector3f left, Vector3f right, Vector3f result) {
         float x = left.y * right.z - left.z * right.y;
         float y = right.x * left.z - right.z * left.x;
@@ -67,7 +60,6 @@ public class Vector3f extends Vector implements ReadableVector3f {
         return left.x * right.x + left.y * right.y + left.z * right.z;
     }
 
-    /** @return the angle between the two vectors, in radians */
     public static float angle(Vector3f a, Vector3f b) {
         float cosine = dot(a, b) / (a.length() * b.length());
         return (float) Math.acos(Math.min(1.0f, Math.max(-1.0f, cosine)));

@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Set;
 
 final class ReflectionLines {
-
     private ReflectionLines() {
     }
 
@@ -80,7 +79,6 @@ final class ReflectionLines {
         };
     }
 
-    /** text with no space, comma, bracket, percent or line break left in it */
     static String encode(String text) {
         StringBuilder out = new StringBuilder(text.length());
         for (int at = 0; at < text.length(); at++) {
@@ -99,9 +97,7 @@ final class ReflectionLines {
         return text == null ? "-" : text;
     }
 
-    /** reads the class names out of a signature, a descriptor, or a written default */
     static final class Names {
-
         private final String text;
         private final Set<String> into;
         private int at;

@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: Fiber.jspi() says whether this build parks fibers with jspi
+// flagon: Fiber.jspi() reports the jspi build
 package org.teavm.backend.wasm.transformation;
 
 import org.teavm.model.AccessLevel;
@@ -121,7 +121,7 @@ public class EntryPointTransformation implements ClassHolderTransformer {
         pe.exit();
     }
 
-    // flagon: a wasi command runs _start, which reads the arguments and runs main to its end
+    // flagon: wasi _start reads args and runs main
     private void generateWasiStart(ClassHolder cls, ClassHolderTransformerContext context) {
         var start = new MethodHolder("_start$caller", ValueType.VOID);
         start.setLevel(AccessLevel.PUBLIC);

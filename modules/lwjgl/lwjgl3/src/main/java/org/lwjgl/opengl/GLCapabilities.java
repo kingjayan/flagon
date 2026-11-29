@@ -4,9 +4,7 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** what a context reports it can do, as glfw callers read it after glfwMakeContextCurrent. */
 public final class GLCapabilities {
-
     public final boolean OpenGL11;
     public final boolean OpenGL12;
     public final boolean OpenGL13;
@@ -35,7 +33,7 @@ public final class GLCapabilities {
         this.OpenGL30 = true;
         this.OpenGL31 = true;
         this.OpenGL32 = true;
-        // 3.3 arrives whole here: the divisor is the only part of it the layer below needs
+        // only the divisor matters below
         this.OpenGL33 = true;
         this.GL_ARB_instanced_arrays = true;
         this.GL_ARB_vertex_array_object = true;

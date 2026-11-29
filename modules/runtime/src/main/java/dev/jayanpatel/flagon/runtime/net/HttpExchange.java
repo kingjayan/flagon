@@ -16,11 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * one http request and the response to it, over a {@link Connection}
- */
 final class HttpExchange {
-
     private static final int MAX_HEADERS = 100;
 
     private final Connection connection;
@@ -112,7 +108,6 @@ final class HttpExchange {
         return head.toString();
     }
 
-    /** headers this exchange decides for itself, whatever the caller asked for */
     private static boolean isOurs(String name) {
         String lower = name.toLowerCase(Locale.ROOT);
         return lower.equals("host") || lower.equals("connection") || lower.equals("content-length");
@@ -130,7 +125,6 @@ final class HttpExchange {
         return target;
     }
 
-    /** nothing an application supplies may end the line it is written on */
     private static String onOneLine(String part, String what) throws IOException {
         for (int at = 0; at < part.length(); at++) {
             char one = part.charAt(at);
@@ -185,7 +179,6 @@ final class HttpExchange {
         return headers;
     }
 
-    /** how long a body is, in the order http says to work it out */
     private static InputStream body(InputStream raw, Map<String, List<String>> headers,
                                     int status, String method) {
         if ("HEAD".equals(method) || status == 204 || status == 304
@@ -201,7 +194,7 @@ final class HttpExchange {
             try {
                 return new BoundedStream(raw, Long.parseLong(length.trim()));
             } catch (NumberFormatException notANumber) {
-                // the close still ends the body
+                // close still ends the body
             }
         }
         return raw;

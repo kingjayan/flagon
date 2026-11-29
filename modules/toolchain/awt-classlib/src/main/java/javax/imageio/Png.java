@@ -10,7 +10,6 @@ import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
 final class Png {
-
     private static final byte[] SIGNATURE = {
         (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n',
     };
@@ -24,7 +23,6 @@ final class Png {
     private Png() {
     }
 
-    /** whether the header asks for adam7, which only the browser reads here */
     static boolean interlaced(byte[] file) {
         return file.length > 28 && file[28] != 0;
     }
@@ -117,7 +115,6 @@ final class Png {
         to.flush();
     }
 
-    /** the depths the png format lets each colour type have */
     private static boolean fits(int depth, int colorType) {
         return switch (colorType) {
             case GREY -> depth == 1 || depth == 2 || depth == 4 || depth == 8 || depth == 16;
@@ -138,7 +135,7 @@ final class Png {
             default -> throw new IOException("a png colour type of " + colorType + " is unknown");
         };
         int stride = (width * channels * depth + 7) / 8;
-        // filters reach back a whole pixel, or one byte when a pixel is smaller
+        // filters reach back one pixel, at least one byte
         int pixelBytes = Math.max(1, channels * depth / 8);
         if (raw.length < height * (stride + 1)) {
             throw new IOException("a png says it is " + width + "x" + height
@@ -165,7 +162,6 @@ final class Png {
         return image;
     }
 
-    /** the row's sample at {@code index}, as it is stored; a 16-bit one keeps its high byte */
     private static int sample(byte[] line, int index, int depth) {
         if (depth == 8) {
             return line[index] & 0xFF;
@@ -178,7 +174,7 @@ final class Png {
         return (line[bit / 8] & 0xFF) >> shift & (1 << depth) - 1;
     }
 
-    /** a sample stretched to eight bits; a palette index is never stretched */
+    // palette indices are never stretched
     private static int level(byte[] line, int index, int depth) {
         int stored = sample(line, index, depth);
         return depth < 8 ? stored * 255 / ((1 << depth) - 1) : stored;

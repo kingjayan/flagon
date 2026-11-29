@@ -6,9 +6,7 @@ import java.nio.ByteOrder;
 import java.nio.LongBuffer;
 import org.lwjgl.system.Pointer;
 
-/** a buffer of addresses */
 public final class PointerBuffer implements Pointer {
-
     private final LongBuffer addresses;
 
     private PointerBuffer(LongBuffer addresses) {

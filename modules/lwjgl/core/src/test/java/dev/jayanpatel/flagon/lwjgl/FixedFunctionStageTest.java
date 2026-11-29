@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FixedFunctionStageTest {
-
     private static String translated(String source, ShaderStage stage) {
         return GlslTranslator.toGlslEs(source, stage);
     }
@@ -36,7 +35,6 @@ class FixedFunctionStageTest {
         assertTrue(fragment.contains("u_alphaTestEnabled"), fragment);
     }
 
-    /** a vertex output nothing reads is legal, so a varying of the shader's own is ignored */
     @Test
     void skipsOwnVarying() {
         String vertex = translated("""
@@ -95,7 +93,6 @@ class FixedFunctionStageTest {
         assertFalse(withoutFog.contains("u_fogEnabled"), withoutFog);
     }
 
-    /** nothing can write a varying only the application's fragment shader knows about */
     @Test
     void rejectsOwnVaryingRead() {
         String fragment = translated("""

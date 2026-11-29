@@ -17,9 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 
-/** an {@link HttpClient} over the platform's {@link Fetch} */
 final class FetchClient extends HttpClient {
-
     private final Duration connectTimeout;
     private final Executor executor;
     private final Redirect redirect;
@@ -37,7 +35,6 @@ final class FetchClient extends HttpClient {
     }
 
     static final class Building implements HttpClient.Builder {
-
         private Duration connectTimeout;
         private Executor executor;
         private Redirect redirect = Redirect.NEVER;
@@ -159,7 +156,7 @@ final class FetchClient extends HttpClient {
         return answer;
     }
 
-    /** a browser never pushes, so the push handler is never called */
+    // browsers never push
     @Override
     public <T> CompletableFuture<HttpResponse<T>> sendAsync(
             HttpRequest request, HttpResponse.BodyHandler<T> responseBodyHandler,
@@ -172,7 +169,6 @@ final class FetchClient extends HttpClient {
         shut = true;
     }
 
-    /** an answer already on its way still arrives */
     @Override
     public void shutdownNow() {
         shut = true;

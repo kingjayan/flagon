@@ -34,9 +34,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** drives the platform-web bindings against the browser's own apis */
 public final class WebApisProgram implements Program {
-
     private static final String DATABASE = "flagon-webapis";
 
     private ConsoleSink console;
@@ -189,7 +187,7 @@ public final class WebApisProgram implements Program {
             return;
         }
         WebTransport transport = new WebTransport("https://127.0.0.1:4433/");
-        // closed rejects too, and would be an unhandled rejection
+        // closed rejects too; avoid an unhandled rejection
         JSPromise<Object> closed = transport.getClosed().catchError(error -> null);
         transport.close();
         try {
@@ -202,7 +200,6 @@ public final class WebApisProgram implements Program {
         Promises.await(closed);
     }
 
-    /** the choosers would need a click, so only the calls that need none */
     private void devices() {
         Bluetooth bluetooth = Bluetooth.get();
         if (bluetooth == null) {

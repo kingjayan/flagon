@@ -15,11 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * {@code java.net.HttpURLConnection} answered over a {@link Network}
- */
 final class NetworkHttpConnection extends HttpURLConnection {
-
     private final Network network;
     private final Map<String, List<String>> requested = new LinkedHashMap<>();
     private ByteArrayOutputStream sending;
@@ -79,7 +75,6 @@ final class NetworkHttpConnection extends HttpURLConnection {
         return exchange.body();
     }
 
-    /** what the server sent about a failure, which is where an application looks for the reason */
     @Override
     public InputStream getErrorStream() {
         if (exchange == null || responseCode < 400) {

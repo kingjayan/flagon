@@ -9,11 +9,7 @@ import java.nio.ByteOrder;
 
 import dev.jayanpatel.flagon.lwjgl.internal.GLState;
 
-/**
- * gl 3.3 instanced attributes, all of which is core profile
- */
 public class GL33C extends GL32 {
-
     protected GL33C() {
     }
 
@@ -190,7 +186,6 @@ public class GL33C extends GL32 {
         glGetQueryObjectui64v(id, pname, GLViews.of(params));
     }
 
-    /** params is an address: webgl has no query buffer for it to be an offset into */
     public static void glGetQueryObjecti64v(int id, int pname, long params) {
         Addresses.bytes(params, 8).order(ByteOrder.nativeOrder())
                 .putLong(0, glGetQueryObjecti64(id, pname));

@@ -6,7 +6,6 @@ import org.teavm.jso.dom.events.EventListener;
 import org.teavm.jso.dom.events.EventTarget;
 import org.teavm.jso.dom.events.Registration;
 
-/** https://developer.mozilla.org/docs/Web/API/BluetoothDevice */
 public interface BluetoothDevice extends EventTarget {
     @JSProperty
     String getId();

@@ -36,11 +36,7 @@ import java.nio.ShortBuffer;
 import java.nio.Buffer;
 import java.nio.ByteOrder;
 
-/**
- * the core-profile half of gl 1.1, the half lwjgl 3 code imports on its own
- */
 public class GL11C {
-
     protected GL11C() {
     }
 
@@ -238,7 +234,7 @@ public class GL11C {
     public static final int GL_MAX_TEXTURE_UNITS = 0x84E2;
     public static final int GL_MAX_TEXTURE_IMAGE_UNITS = 0x8872;
     public static final int GL_MAX_VERTEX_ATTRIBS = 0x8869;
-    // gl 3.0, which minecraft asks for whatever the context version
+    // gl 3.0; minecraft asks regardless of version
     static final int GL_MAX_ARRAY_TEXTURE_LAYERS = 0x88FF;
     public static final int GL_STENCIL_TEST = 0x0B90;
     public static final int GL_KEEP = 0x1E00;
@@ -304,7 +300,7 @@ public class GL11C {
     public static final int GL_COLOR_WRITEMASK = 0x0C23;
     public static final int GL_TEXTURE_BINDING_2D = 0x8069;
 
-    // gl is single-threaded, so one scratch vector serves every query
+    // gl is single-threaded; one scratch vector
     private static final int[] INT_VECTOR = new int[16];
     private static final float[] FLOAT_VECTOR = new float[16];
 
@@ -314,13 +310,9 @@ public class GL11C {
     static GraphicsDevice device() {
         return GLState.get().device();
     }
-    /**
-     * a call the display list being recorded should hold instead of running
-     */
     static boolean recording() {
         return state().isRecording();
     }
-    // framebuffer
 
     public static void glClearColor(float red, float green, float blue, float alpha) {
         if (recording() && state().record(Ops.CLEAR_COLOR, red, green, blue, alpha)) {
@@ -352,7 +344,6 @@ public class GL11C {
         }
         state().viewport(x, y, width, height);
     }
-    /** gl measures the scissor box from the bottom left, as it measures the viewport. */
     public static void glScissor(int x, int y, int width, int height) {
         if (width < 0 || height < 0) {
             throw new IllegalArgumentException("glScissor: negative size " + width + "x" + height);
@@ -415,7 +406,6 @@ public class GL11C {
         }
         state().setBlendFunc(from, to);
     }
-    // capabilities
 
     public static void glEnable(int capability) {
         if (recording() && state().record(Ops.CAPABILITY, capability, 1)) {
@@ -460,7 +450,6 @@ public class GL11C {
                             + Integer.toHexString(capability));
         }
     }
-    // stencil
 
     public static void glStencilFunc(int func, int reference, int mask) {
         CompareFunc compare = compareFunc(func, "glStencilFunc");
@@ -505,7 +494,6 @@ public class GL11C {
                     "glStencilOp does not emulate operation 0x" + Integer.toHexString(op));
         };
     }
-    // rasterisation
 
     public static void glPolygonOffset(float factor, float units) {
         if (recording() && state().record(Ops.POLYGON_OFFSET, factor, units)) {
@@ -522,7 +510,6 @@ public class GL11C {
         }
         device().setLineWidth(width);
     }
-    /** the size is a shader uniform here, which is where gl es puts it. */
     public static void glPointSize(float size) {
         if (size <= 0.0f) {
             throw new IllegalArgumentException("glPointSize: size must be positive, got " + size);
@@ -547,7 +534,6 @@ public class GL11C {
                     "glHint: unknown mode 0x" + Integer.toHexString(mode));
         }
     }
-    /** webgl rasterises filled polygons only; there is no wireframe mode to switch to. */
     public static void glPolygonMode(int face, int mode) {
         if (mode != GL_FILL) {
             throw new UnsupportedOperationException(
@@ -561,11 +547,7 @@ public class GL11C {
     public static void glFlush() {
         device().flush();
     }
-    // reading back
 
-    /**
-     * gl reads the framebuffer from the bottom left up, so the first row returned is the lowest.
-     */
     public static void glReadPixels(int x, int y, int width, int height, int format, int type,
                                     ByteBuffer pixels) {
         requireRgbaBytes(format, type);
@@ -602,7 +584,6 @@ public class GL11C {
         }
         return device().readPixels(x, y, width, height);
     }
-    /** copies from the framebuffer into the bound texture, without a round trip through the cpu. */
     public static void glCopyTexSubImage2D(int target, int level, int x, int y,
                                            int framebufferX, int framebufferY,
                                            int width, int height) {
@@ -611,7 +592,6 @@ public class GL11C {
         requireLevel(level);
         device().copyTextureSubImage(x, y, framebufferX, framebufferY, width, height);
     }
-    // queries
 
     public static int glGetError() {
         GraphicsError error = state().takeError();
@@ -624,7 +604,6 @@ public class GL11C {
             case OUT_OF_MEMORY -> GL_OUT_OF_MEMORY;
         };
     }
-    /** @return what the host says about itself; these strings describe WebGL2, not a desktop gl */
     public static String glGetString(int name) {
         return device().information(switch (name) {
             case GL_VENDOR -> GraphicsInfo.VENDOR;
@@ -654,7 +633,7 @@ public class GL11C {
                     device().limit(GraphicsLimit.MAX_COMBINED_TEXTURE_UNITS);
             case GL_MAX_ARRAY_TEXTURE_LAYERS ->
                     device().limit(GraphicsLimit.MAX_ARRAY_TEXTURE_LAYERS);
-            // a hint about what one draw call should carry; webgl has no such ceiling of its own
+            // webgl has no such ceiling
             case GL12.GL_MAX_ELEMENTS_VERTICES, GL12.GL_MAX_ELEMENTS_INDICES -> Integer.MAX_VALUE;
             case GL_MATRIX_MODE -> state().matrixMode();
             case GL_TEXTURE_BINDING_2D -> state().boundTexture();
@@ -675,7 +654,6 @@ public class GL11C {
                     "glGetInteger does not emulate 0x" + Integer.toHexString(name));
         };
     }
-    /** the vector forms fill the buffer from its current position, without moving it. */
     public static void glGetInteger(int name, IntBuffer values) {
         int read = switch (name) {
             case GL_VIEWPORT -> {
@@ -716,7 +694,6 @@ public class GL11C {
         values.duplicate().put(FLOAT_VECTOR, 0, read);
     }
 
-    /** @return how many floats of {@code into} the name fills */
     static int floatVector(int name, float[] into) {
         switch (name) {
             case GL_MODELVIEW_MATRIX -> System.arraycopy(state().modelView(), 0, into, 0, 16);
@@ -804,7 +781,7 @@ public class GL11C {
     private static final float[] SIXTEEN = new float[16];
     private static final float[] FOUR = new float[4];
 
-    // a list replays later and keeps what it was given
+    // lists replay later, so copy
     static float[] require16(float[] matrix, String call) {
         if (matrix.length < 16) {
             throw new IllegalArgumentException(
@@ -826,7 +803,6 @@ public class GL11C {
         }
         return into;
     }
-    /** the coordinate belongs to a unit; {@link GL13#glMultiTexCoord2f} names a different one. */
     static void texCoord(int unit, float s, float t) {
         if (recording() && !state().isBuilding()
                 && state().record(Ops.TEX_COORD, unit, s, t)) {
@@ -836,7 +812,6 @@ public class GL11C {
     }
     private static final float[] PLAYED = new float[4];
 
-    /** runs one call a display list holds. the state takes the calls it owns first */
     static void play(int op, int[] codes, int at, float[] values, int from) {
         if (state().play(op, codes, at, values, from)) {
             return;
@@ -870,7 +845,7 @@ public class GL11C {
     static void lightVector(int light, int parameter, float[] values) {
         Lighting lighting = state().lighting();
         switch (parameter) {
-            // gl fixes a light's position in eye space the moment it is set
+            // gl fixes light position in eye space on set
             case GL_POSITION -> lighting.setPosition(light, Matrix4.transform(state().modelView(),
                     values[0], values[1], values[2], values[3]));
             case GL_AMBIENT -> lighting.setAmbient(light, values);
@@ -905,7 +880,6 @@ public class GL11C {
                     "glMaterial does not emulate parameter 0x" + Integer.toHexString(parameter));
         }
     }
-    /** lighting here is one-sided: back faces show the front material, and a back one is unseen */
     static boolean reachesFront(int face, String call) {
         return switch (face) {
             case GL_FRONT, GL_FRONT_AND_BACK -> true;
@@ -974,7 +948,6 @@ public class GL11C {
         }
         array.pointAt(buffer, (int) offset, size, type, normalized, stride);
     }
-    // textures
 
     public static int glGenTextures() {
         return device().createTexture();
@@ -1003,7 +976,7 @@ public class GL11C {
             case GL_TEXTURE_MAX_LEVEL -> device().setTextureMaxLevel(requireLevel(value));
             case GL_TEXTURE_MIN_LOD -> device().setTextureMinLod(value);
             case GL_TEXTURE_MAX_LOD -> device().setTextureMaxLod(value);
-            // webgl has no level bias, and a bias only changes which mipmap level a texture uses
+            // webgl has no lod bias
             case GL_TEXTURE_LOD_BIAS -> { }
             case GL_GENERATE_MIPMAP -> generateMipmap(value != GL_FALSE);
             default -> throw new UnsupportedOperationException(
@@ -1024,10 +997,6 @@ public class GL11C {
             device().setTextureMaxLod(value);
         }
     }
-    /**
-     * the rows an upload reads from. gl walks the caller's memory with these; here they pick the
-     * rectangle out of the buffer before it reaches the device, which comes to the same picture.
-     */
     public static void glPixelStorei(int name, int value) {
         state().refuseWhileRecording("glPixelStorei");
         switch (name) {
@@ -1058,7 +1027,6 @@ public class GL11C {
                     "glPixelStorei does not emulate parameter 0x" + Integer.toHexString(name));
         }
     }
-    /** @return what the last upload to the level said, which is where gl reads it from too */
     public static int glGetTexLevelParameteri(int target, int level, int name) {
         boolean proxy = target == GL_PROXY_TEXTURE_2D;
         if (!proxy) {
@@ -1077,10 +1045,6 @@ public class GL11C {
                             + Integer.toHexString(name));
         };
     }
-    /**
-     * webgl reads back from a framebuffer only, so the level is attached to one and read from
-     * there. the texture and framebuffer that were bound are put back before this returns.
-     */
     public static void glGetTexImage(int target, int level, int format, int type,
                                      IntBuffer pixels) {
         byte[] read = textureBytes(target, level, format, type, pixels.remaining());
@@ -1092,7 +1056,6 @@ public class GL11C {
         }
     }
 
-    /** a level's rgba bytes, read through a framebuffer since webgl reads only from one */
     static byte[] textureBytes(int target, int level, int format, int type, int room) {
         requireTexture2D(target, "glGetTexImage");
         state().refuseWhileRecording("glGetTexImage");
@@ -1133,9 +1096,6 @@ public class GL11C {
                     parameter + " does not emulate filter 0x" + Integer.toHexString(value));
         };
     }
-    /**
-     * gl's magnification filter samples one level, so a mipmapped mode is not a legal value for it.
-     */
     static TextureFilter magFilter(int value) {
         TextureFilter filter = filter(value, "GL_TEXTURE_MAG_FILTER");
         if (filter != TextureFilter.NEAREST && filter != TextureFilter.LINEAR) {
@@ -1151,10 +1111,6 @@ public class GL11C {
         }
         return level;
     }
-    /**
-     * GL_GENERATE_MIPMAP asks gl to rebuild the levels whenever the base changes. webgl has only
-     * the explicit glGenerateMipmap, so the levels are built now and after each later upload.
-     */
     static void generateMipmap(boolean enabled) {
         state().setAutomaticMipmaps(enabled);
         if (enabled) {
@@ -1170,7 +1126,6 @@ public class GL11C {
                     "glTexParameteri does not emulate wrap mode 0x" + Integer.toHexString(value));
         };
     }
-    /** uploads rgba pixels, one int per pixel in 0xAARRGGBB order. */
     public static void glTexImage2D(int target, int level, int internalFormat, int width,
                                     int height, int border, int format, int type, int[] pixels) {
         if (proxied(target, level, width, height)) {
@@ -1184,9 +1139,6 @@ public class GL11C {
         device().textureImageArgb(level, width, height, pixels, width * height);
         rebuildMipmaps();
     }
-    /**
-     * the same upload from a buffer of bytes in r, g, b, a order, which is what real lwjgl takes
-     */
     public static void glTexImage2D(int target, int level, int internalFormat, int width,
                                     int height, int border, int format, int type,
                                     ByteBuffer pixels) {
@@ -1197,7 +1149,7 @@ public class GL11C {
         state().refuseWhileRecording("glTexImage2D");
         requireLevel(level);
         requirePixelType(type, format, "glTexImage2D");
-        // a null buffer reserves the level, which is how a colour attachment is made
+        // null data reserves the level, e.g. for a color attachment
         state().recordLevelSize(level, width, height);
         if (pixels == null) {
             device().textureStorage(level, width, height);
@@ -1260,10 +1212,6 @@ public class GL11C {
             device().generateMipmap();
         }
     }
-    /**
-     * @return the bytes a texture takes, read in bulk and widened in the same pass, without
-     *         consuming the caller's buffer
-     */
     static byte[] readRgba(ByteBuffer pixels, int pixelCount, int format, String call) {
         int step = components(format, call);
         if (format == GL_RGBA) {
@@ -1276,7 +1224,7 @@ public class GL11C {
         return toRgba(read, pixelCount, format, step);
     }
 
-    // the narrow formats read into one buffer and widen out of it, so only the result is new
+    // shared scratch for narrow formats
     private static byte[] pixelScratch = new byte[0];
 
     private static byte[] scratch(int bytes) {
@@ -1287,7 +1235,6 @@ public class GL11C {
     }
     private static int[] gathered = new int[0];
 
-    /** @return the rectangle glPixelStorei points at, read a row at a time into one store */
     static int[] gather(IntBuffer pixels, int width, int height) {
         int rowLength = state().pixelStore(GL_UNPACK_ROW_LENGTH, 0);
         int stride = rowLength == 0 ? width : rowLength;
@@ -1304,7 +1251,6 @@ public class GL11C {
         }
         return gathered;
     }
-    /** one int per pixel is 0xAARRGGBB, which is what GL_BGRA with the packed type names */
     static void requireRgbaBytes(int format, int type) {
         boolean bytes = format == GL_RGBA && type == GL_UNSIGNED_BYTE;
         boolean packed = format == GL12.GL_BGRA && type == GL12.GL_UNSIGNED_INT_8_8_8_8_REV;
@@ -1314,11 +1260,6 @@ public class GL11C {
                             + "GL_BGRA/GL_UNSIGNED_INT_8_8_8_8_REV only");
         }
     }
-    /**
-     * a packed 8_8_8_8_REV pixel puts its first component in the lowest bits, so on the
-     * little-endian machines browsers run on it lies in memory as the bytes of its own format.
-     * the buffer is read as those bytes, which is what the device takes anyway.
-     */
     static void requirePixelType(int type, int format, String call) {
         if (type == GL_UNSIGNED_BYTE) {
             return;
@@ -1330,7 +1271,6 @@ public class GL11C {
                 call + " emulates GL_UNSIGNED_BYTE pixels, and GL_UNSIGNED_INT_8_8_8_8_REV for a "
                         + "four-component format, got 0x" + Integer.toHexString(type));
     }
-    /** @return how many bytes of the buffer one pixel of the format takes */
     static int components(int format, String call) {
         return switch (format) {
             case GL_RGBA, GL12.GL_BGRA -> 4;
@@ -1341,9 +1281,6 @@ public class GL11C {
                     call + " does not emulate format 0x" + Integer.toHexString(format));
         };
     }
-    /**
-     * webgl2 takes rgba bytes, so the narrower formats are widened here rather than at the device.
-     */
     static byte[] toRgba(byte[] source, int pixels, int format, int step) {
         byte[] rgba = new byte[pixels * 4];
         for (int pixel = 0; pixel < pixels; pixel++) {
@@ -1380,7 +1317,7 @@ public class GL11C {
                     rgba[to + 2] = source[from];
                     rgba[to + 3] = source[from + 1];
                 }
-                // an alpha texture is black where it is not transparent, the way gl samples it
+                // gl samples alpha textures as black
                 case GL_ALPHA -> rgba[to + 3] = source[from];
                 default -> throw new UnsupportedOperationException(
                         "glTexImage2D does not emulate format 0x" + Integer.toHexString(format));
@@ -1388,7 +1325,6 @@ public class GL11C {
         }
         return rgba;
     }
-    /** webgl has no proxy target, so the largest texture the device takes gives the answer */
     private static boolean proxied(int target, int level, int width, int height) {
         if (target != GL_PROXY_TEXTURE_2D) {
             return false;
@@ -1406,7 +1342,6 @@ public class GL11C {
                     call + " emulates GL_TEXTURE_2D only, got 0x" + Integer.toHexString(target));
         }
     }
-    // translation
 
     static DrawMode primitive(int mode) {
         return switch (mode) {
@@ -1616,10 +1551,6 @@ public class GL11C {
         drawIndices(mode, GL_UNSIGNED_INT, indices, 0, -1);
     }
 
-    /**
-     * draws indices from client memory. a base vertex is added to each index here, and the
-     * indices widen to ints so the sum cannot wrap. instances below 0 draw once.
-     */
     static void drawIndices(int mode, int type, Buffer indices, int baseVertex, int instances) {
         state().refuseWhileRecording("glDrawElements");
         IndexType indexType = indexType(type);
@@ -1663,7 +1594,6 @@ public class GL11C {
         readInto(x, y, width, height, format, type, GLViews.of(pixels));
     }
 
-    /** an offset into the bound pixel pack buffer, or else an address */
     public static void glReadPixels(int x, int y, int width, int height, int format, int type,
                                     long pixels) {
         if (GL15C.boundPixelPack()) {
@@ -1674,7 +1604,6 @@ public class GL11C {
         }
     }
 
-    /** rgba bytes come from the device; other formats from the same context, as gl es reads */
     static void readInto(int x, int y, int width, int height, int format, int type,
                          Buffer pixels) {
         byte[] read;

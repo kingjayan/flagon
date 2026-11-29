@@ -10,12 +10,7 @@ import org.teavm.jso.typedarrays.Int8Array;
 
 import java.util.List;
 
-/**
- * one object store, keyed by string, holding bytes or strings. each call is its own
- * transaction, and a write returns once it commits.
- */
 public final class Store {
-
     private final IDBDatabase database;
     private final String name;
 
@@ -28,10 +23,6 @@ public final class Store {
         return name;
     }
 
-    /**
-     * @return a copy of the bytes under the key, or null when there are none
-     * @throws IllegalStateException when the key holds a string
-     */
     public byte[] get(String key) {
         JSObject value = read(key);
         if (isMissing(value)) {
@@ -43,10 +34,6 @@ public final class Store {
         return bytesOf(value).copyToJavaArray();
     }
 
-    /**
-     * @return the string under the key, or null when there is none
-     * @throws IllegalStateException when the key holds bytes
-     */
     public String getString(String key) {
         JSObject value = read(key);
         if (isMissing(value)) {
@@ -80,7 +67,6 @@ public final class Store {
         Requests.committed(writing);
     }
 
-    /** @return every key, in indexeddb order */
     public List<String> keys() {
         return List.of(textsOf(Requests.result(reading().getAllKeys())));
     }

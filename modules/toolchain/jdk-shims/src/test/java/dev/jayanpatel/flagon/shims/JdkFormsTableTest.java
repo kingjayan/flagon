@@ -19,12 +19,7 @@ import java.util.TreeSet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * the browser classlib writes jdk classes from a table of their serial forms; this checks each
- * row against the jdk this test runs on.
- */
 class JdkFormsTableTest {
-
     private static final Path FORMS = Path.of(
             "../jdk-classlib/src/main/java/java/io/JdkForms.java");
 
@@ -32,7 +27,7 @@ class JdkFormsTableTest {
     void matchesJdkForms() throws IOException, ClassNotFoundException {
         String source = Files.readString(FORMS);
         int start = source.indexOf("TABLE = \"\"\"") + "TABLE = \"\"\"".length();
-        // a row ending in a backslash continues on the next line, as in a text block
+        // trailing backslash continues the row
         String table = source.substring(start, source.indexOf("\"\"\";", start))
                 .replaceAll("\\\\\n", "");
         List<String> wrong = new ArrayList<>();

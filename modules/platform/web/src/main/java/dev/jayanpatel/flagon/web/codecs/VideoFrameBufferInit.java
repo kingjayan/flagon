@@ -4,12 +4,7 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
-/** how a VideoFrame reads raw pixels */
 public interface VideoFrameBufferInit extends JSObject {
-    /**
-     * @param format such as RGBA or I420
-     * @param timestamp in microseconds
-     */
     static VideoFrameBufferInit create(String format, int codedWidth, int codedHeight,
             double timestamp) {
         VideoFrameBufferInit init = JSObjects.create();

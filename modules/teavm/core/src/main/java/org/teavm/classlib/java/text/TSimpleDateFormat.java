@@ -34,7 +34,7 @@ public class TSimpleDateFormat extends TDateFormat {
 
     private static String getDefaultPattern() {
         TLocale locale = TLocale.getDefault();
-        // flagon: a pattern from Intl, the short date and time the jdk gives here
+        // flagon: pattern from Intl, the jdk's short date and time
         return CLDRHelper.resolveDatePattern(locale.getLanguage(), locale.getCountry(), TDateFormat.SHORT,
                 TDateFormat.SHORT);
     }

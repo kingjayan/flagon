@@ -2,9 +2,7 @@ package java.security.spec;
 
 import java.math.BigInteger;
 
-/** the field of integers modulo an odd prime */
 public class ECFieldFp implements ECField {
-
     private final BigInteger p;
 
     public ECFieldFp(BigInteger p) {

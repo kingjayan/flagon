@@ -1,7 +1,6 @@
-// a build of its own, as a project outside this repository would have. make standalone installs
-// the artifacts it builds against in the local maven repository first
+// standalone build; make standalone installs its deps to maven local
 pluginManagement {
-    // the version this repository builds; a project of your own names a release here
+    // a real project names a release here
     val flagon = java.util.Properties().apply {
         settingsDir.resolve("../../gradle.properties").reader().use { load(it) }
     }.getProperty("version")

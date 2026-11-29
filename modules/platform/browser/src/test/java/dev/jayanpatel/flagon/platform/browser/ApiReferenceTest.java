@@ -22,9 +22,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** the site's api reference names every public type and member of the modules it covers */
 class ApiReferenceTest {
-
     private static final Path ROOT = Path.of("../../..");
     private static final List<String> SOURCES = List.of(
             "modules/runtime/src/main/java",
@@ -34,9 +32,7 @@ class ApiReferenceTest {
             "modules/platform/web/src/main/java",
             "modules/toolchain/reflect-policy/src/main/java/dev/jayanpatel/flagon/reflect/"
                     + "Reflectable.java");
-    /** members mirror a web api, which the reference links to instead */
     private static final Set<String> MIRRORS = Set.of("WebGL2");
-    /** packages of web api bindings, whose types the reference names in a table */
     private static final Set<String> BINDINGS = Set.of("dev.jayanpatel.flagon.web.codecs",
             "dev.jayanpatel.flagon.web.transport", "dev.jayanpatel.flagon.web.streams",
             "dev.jayanpatel.flagon.web.rtc", "dev.jayanpatel.flagon.web.bluetooth",

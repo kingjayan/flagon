@@ -1,8 +1,6 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
-/** the calls a display list can hold */
 public final class Ops {
-
     public static final int CALL_LIST = 1;
     public static final int MATRIX_MODE = 2;
     public static final int LOAD_IDENTITY = 3;

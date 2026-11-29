@@ -15,11 +15,7 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.ShortBuffer;
 
-/**
- * gl 3.0, all of which is core profile
- */
 public class GL30C extends GL21 {
-
     protected GL30C() {
     }
 
@@ -342,7 +338,6 @@ public class GL30C extends GL21 {
     public static boolean glIsVertexArray(int array) {
         return array != 0 && GLState.get().boundVertexArray() == array;
     }
-    /** the core profile replaced the one space-separated GL_EXTENSIONS string with this. */
     public static String glGetStringi(int name, int index) {
         if (name != GL_EXTENSIONS) {
             throw new UnsupportedOperationException(
@@ -370,11 +365,6 @@ public class GL30C extends GL21 {
     public static int glGetIntegeri(int name, int index) {
         return glGetInteger(name);
     }
-    /**
-     * webgl2 writes fragment outputs by their declared location, and the page cannot rename one
-     * after linking. location 0 is the colour buffer every draw here targets, so binding it is
-     * what the caller asked for and anything else would silently write nowhere.
-     */
     public static void glBindFragDataLocation(int program, int colorNumber, CharSequence name) {
         if (colorNumber != 0) {
             throw new UnsupportedOperationException(
@@ -406,10 +396,6 @@ public class GL30C extends GL21 {
         }
         return reported.trim().split("\\s+");
     }
-
-
-
-
 
     public static void glUniform1uiv(int location, int[] value) {
         glUniform1uiv(location, GLViews.of(value));
@@ -523,7 +509,6 @@ public class GL30C extends GL21 {
                 height);
     }
 
-    /** webgl cannot map a buffer, so this hands out a copy and writes it back at unmap */
     public static ByteBuffer glMapBufferRange(int target, long offset, long length, int access) {
         return MappedBuffers.map(device().es(), target, offset, length, access);
     }

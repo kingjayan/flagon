@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.List;
 
 final class Opfs {
-
     private final Map<String, Directory> directories = new HashMap<>();
 
     private Directory root;
@@ -120,7 +119,6 @@ final class Opfs {
         return hasNavigator() && hasStorage() && offersDirectory() && !hasOpaqueOrigin();
     }
 
-    /** private windows offer the api but refuse the directory */
     boolean opens() {
         try {
             root();
@@ -336,7 +334,6 @@ final class Opfs {
     @JSBody(script = "return typeof navigator.storage.getDirectory === 'function';")
     private static native boolean offersDirectory();
 
-    /** a file: page or a sandboxed frame, where the browser refuses storage */
     @JSBody(script = "return self.origin === 'null';")
     private static native boolean hasOpaqueOrigin();
 

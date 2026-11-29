@@ -239,7 +239,7 @@ class WasmGCNewArrayFunctionGenerator {
         return function;
     }
 
-    // flagon: the class info carries no newArray type when no reflection reads arrays
+    // flagon: no newArray type without array reflection
     private static void addSupertype(WasmFunctionType functionType, WasmFunctionType supertype) {
         if (supertype != null) {
             functionType.getSupertypes().add(supertype);

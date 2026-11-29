@@ -7,12 +7,7 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.GL11;
 
-/**
- * the display lifecycle a desktop program expects: a paced loop, a destroy, and another display
- * opened on the same page afterwards.
- */
 public final class DisplayDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int PACED_FRAMES = 30;
@@ -65,7 +60,7 @@ public final class DisplayDemoProgram implements Program {
         watchFocus(console);
     }
 
-    /** a frame that pauses half drawn, as a file save in a menu does, must not reach the page */
+    // like a save from a menu, mid-frame
     private static void pauseMidFrame(ConsoleSink console) throws InterruptedException {
         console.info("pausing mid-frame");
         for (int frame = 0; frame < PAUSED_FRAMES && !Display.isCloseRequested(); frame++) {
@@ -77,7 +72,6 @@ public final class DisplayDemoProgram implements Program {
         console.info("paused mid-frame " + PAUSED_FRAMES + " times");
     }
 
-    /** draws while anyone is watching and idles while nobody is, the way a desktop game does */
     private static void watchFocus(ConsoleSink console) throws InterruptedException {
         boolean active = Display.isActive();
         boolean visible = Display.isVisible();

@@ -8,9 +8,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-/** annotations by type, looking through the container of a repeatable one */
 final class Annotations {
-
     private Annotations() {
     }
 

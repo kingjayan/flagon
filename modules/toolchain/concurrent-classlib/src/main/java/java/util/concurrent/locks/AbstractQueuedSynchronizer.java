@@ -3,7 +3,6 @@ package java.util.concurrent.locks;
 import java.util.concurrent.TimeUnit;
 
 public abstract class AbstractQueuedSynchronizer {
-
     private final Object monitor = new Object();
 
     private volatile int state;
@@ -98,7 +97,6 @@ public abstract class AbstractQueuedSynchronizer {
         return false;
     }
 
-    /** an interrupt does not stop this acquire, so it is kept for the caller to see later. */
     private void waitUninterruptibly(Ready ready) {
         try {
             waitUntil(ready, false, 0L);
@@ -113,7 +111,6 @@ public abstract class AbstractQueuedSynchronizer {
         }
     }
 
-    /** @return whether the test passed before the time ran out */
     private boolean waitUntil(Ready ready, boolean interruptible, long nanos)
             throws InterruptedException {
         long remaining = nanos <= 0L ? 0L : Math.max(1L, nanos / 1000000L);
@@ -139,15 +136,11 @@ public abstract class AbstractQueuedSynchronizer {
         }
     }
 
-    /** @return whether the synchronizer is in the state the caller is waiting for */
     private interface Ready {
-
         boolean test();
     }
 
-    /** the condition a synchronizer hands out, which waits on the same monitor the state does. */
     public class ConditionObject implements Condition {
-
         private final Object queue = new Object();
 
         public ConditionObject() {

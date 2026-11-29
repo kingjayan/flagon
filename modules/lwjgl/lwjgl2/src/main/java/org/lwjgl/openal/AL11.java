@@ -3,9 +3,7 @@ package org.lwjgl.openal;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
-/** openal 1.1 in both forms: lwjgl 3 extends AL10, and lwjgl 2 names the buffer forms alSource */
 public class AL11 extends AL10 {
-
     public static final int AL_SEC_OFFSET = 0x1024;
     public static final int AL_SAMPLE_OFFSET = 0x1025;
     public static final int AL_BYTE_OFFSET = 0x1026;
@@ -70,12 +68,11 @@ public class AL11 extends AL10 {
         alGetListeneriv(parameter, IntBuffer.wrap(values));
     }
 
-    /** lwjgl 2 names alGetListenerfv this way */
     public static void alGetListeneri(int parameter, FloatBuffer values) {
         alGetListenerfv(parameter, values);
     }
 
-    // openal 1.1 has no buffer property to set
+    // openal 1.1 has no settable buffer property
 
     public static void alBufferf(int buffer, int parameter, float value) {
         refuseBufferProperty(buffer);
@@ -145,7 +142,6 @@ public class AL11 extends AL10 {
         state().fail(device().isBuffer(buffer) ? AL_INVALID_ENUM : AL_INVALID_NAME);
     }
 
-    /** @return null once the error is latched */
     private static float[] floats(IntBuffer values, int count) {
         if (values == null || values.remaining() < count) {
             state().fail(AL_INVALID_VALUE);

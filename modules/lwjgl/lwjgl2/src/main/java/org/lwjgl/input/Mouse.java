@@ -4,11 +4,7 @@ import dev.jayanpatel.flagon.lwjgl.internal.InputState;
 import dev.jayanpatel.flagon.platform.input.MouseEvent;
 import org.lwjgl.LWJGLException;
 
-/**
- * lwjgl's mouse over the host's input source
- */
 public final class Mouse {
-
     private static MouseEvent event;
 
     private Mouse() {
@@ -36,7 +32,6 @@ public final class Mouse {
         return event != null;
     }
 
-    /** @return 0 left, 1 right, 2 middle, or -1 for an event that moved or scrolled only */
     public static int getEventButton() {
         return event == null ? MouseEvent.NO_BUTTON : event.button();
     }

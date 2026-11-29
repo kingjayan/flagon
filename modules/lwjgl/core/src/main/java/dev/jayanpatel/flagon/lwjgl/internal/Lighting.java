@@ -1,10 +1,6 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
-/**
-  fixed-function lighting, material and fog state.
- */
 public final class Lighting {
-
     public static final int LIGHTS = 8;
     public static final int TRACKS_AMBIENT = 1;
     public static final int TRACKS_DIFFUSE = 2;
@@ -104,7 +100,6 @@ public final class Lighting {
         return light;
     }
 
-    /** the position gl stores is the one it was given, transformed by the modelview then. */
     public void setPosition(int light, float[] eyeSpace) {
         revision.bump(Revision.LIGHTING);
         System.arraycopy(eyeSpace, 0, position, requireLight(light) * 4, 4);
@@ -125,7 +120,6 @@ public final class Lighting {
         System.arraycopy(rgba, 0, specular, requireLight(light) * 4, 4);
     }
 
-    /** constant, linear and quadratic, the three factors gl divides a light's reach by. */
     public void setAttenuation(int light, int which, float value) {
         revision.bump(Revision.LIGHTING);
         attenuation[requireLight(light) * 3 + which] = value;
@@ -203,7 +197,6 @@ public final class Lighting {
         colorMaterial = value;
     }
 
-    /** the materials the vertex color stands in for, as TRACKS_ bits */
     public int colorMaterialTracks() {
         return colorMaterial ? colorMaterialTracks : 0;
     }

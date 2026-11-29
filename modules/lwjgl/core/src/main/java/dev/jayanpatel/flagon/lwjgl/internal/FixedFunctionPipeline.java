@@ -10,17 +10,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
-  reproduces gl 1.x fixed-function output w/ one shader
- */
 public final class FixedFunctionPipeline {
-
     public static final int NO_CAPTURE = -1;
 
     public static final int VERTEX_FLOATS = 10 + 2 * VertexArrays.UNITS;
 
-    // what a build compiles in beyond the common path; each slows every vertex or fragment it
-    // reaches, so a draw takes the build with only what its state uses
+    // optional features; each costs every vertex or fragment
     private static final int COMBINE = 1;
     private static final int GENERATE = 2;
     private static final int LIGHTING = 4;
@@ -34,20 +29,15 @@ public final class FixedFunctionPipeline {
     private final int buffer;
     private final int[] immediateArrays = new int[ImmediateLayout.MASKS];
     private int bufferFloats;
-    // where the next immediate block goes; blocks follow one another until the buffer is full
     private int streamed;
     private final QuadIndices quadIndices;
     private final float[] normalMatrix = new float[9];
 
     private static final int NOTHING_WRITTEN = -1;
 
-    // a megabyte of immediate vertices before the stream buffer starts over
+    // 1 MB of immediate vertices before wrapping
     private static final int STREAM_FLOATS = 1 << 18;
 
-    /**
-     * the blocks one list compile captured in one layout, uploaded together as one buffer when
-     * the list ends
-     */
     private static final class Group {
         final int layout;
         float[] pending = new float[1024];
@@ -99,7 +89,7 @@ public final class FixedFunctionPipeline {
         }
         int vertexFloats = ImmediateLayout.floats(layout);
         int quad = vertexFloats * DrawMode.QUAD_VERTICES;
-        // a whole number of quads in, so quad indices can start at the block
+        // align to whole quads
         int start = (group.pendingFloats + quad - 1) / quad * quad;
         if (start + floatCount > group.pending.length) {
             group.pending = Arrays.copyOf(group.pending,
@@ -118,7 +108,6 @@ public final class FixedFunctionPipeline {
         return at;
     }
 
-    /** uploads what the list being compiled captured, one buffer per layout */
     public void seal() {
         for (int layout = 0; layout < filling.length; layout++) {
             Group group = filling[layout];
@@ -144,7 +133,6 @@ public final class FixedFunctionPipeline {
         }
         Captured held = captured.get(block);
         if (held.group().array == GraphicsDevice.NO_VERTEX_ARRAY) {
-            // drawn while its list is still compiling
             seal();
         }
         begin(render, lent);
@@ -183,12 +171,6 @@ public final class FixedFunctionPipeline {
         device.bindVertexArray(GraphicsDevice.NO_VERTEX_ARRAY);
     }
 
-    /**
-     * writes a block after the last one rather than over it, which a draw may still be reading;
-     * a full buffer is orphaned and filled again from the start
-     *
-     * @return the vertex the block starts at, a whole number of quads in
-     */
     private int stream(float[] vertices, int floatCount, int vertexFloats) {
         int quad = vertexFloats * DrawMode.QUAD_VERTICES;
         int start = (streamed + quad - 1) / quad * quad;
@@ -269,7 +251,7 @@ public final class FixedFunctionPipeline {
             return;
         }
         begin(render, lent);
-        // quads fold first into the attribute offsets, so their indices start at zero
+        // quads fold into attrib offsets; indices start at 0
         bindArrays(arrays, render, first, drawable, mode.isIndexed() ? first : 0);
         issue(mode, mode.isIndexed() ? 0 : first, drawable);
     }
@@ -290,7 +272,6 @@ public final class FixedFunctionPipeline {
         device.drawElements(mode.primitive(), count, indexType, offsetInBytes);
     }
 
-    /** @param first for quads, a multiple of four: the indices skip that many quads */
     private void issue(DrawMode mode, int first, int drawable) {
         if (mode.isIndexed()) {
             int skipped = first / DrawMode.QUAD_VERTICES;
@@ -305,7 +286,7 @@ public final class FixedFunctionPipeline {
 
     private void begin(RenderState render, int lent) {
         if (lent != GraphicsDevice.NO_PROGRAM) {
-            // the application owns a lent program and can link it again at any time
+            // lent programs can be relinked anytime
             for (Uniforms variant : variants) {
                 if (variant != null) {
                     variant.forget();
@@ -316,7 +297,7 @@ public final class FixedFunctionPipeline {
         }
         at = variant(features(render));
         device.useProgram(at.program);
-        // gl keeps uniforms per program, so they still stand from the last draw through this one
+        // uniforms persist per program
         boolean matrix = moved(render, Revision.MATRIX);
         boolean texture = moved(render, Revision.TEXTURE);
         boolean alpha = moved(render, Revision.ALPHA);
@@ -365,7 +346,6 @@ public final class FixedFunctionPipeline {
             device.uniform1i(at.alphaTestEnabledUniform, render.isAlphaTestEnabled() ? 1 : 0);
             device.uniform1f(at.alphaTestThresholdUniform, render.alphaTestThreshold());
         }
-        // the normal matrix comes from the modelview
         if (lights || matrix) {
             light(render);
         }
@@ -438,10 +418,6 @@ public final class FixedFunctionPipeline {
         return normalMatrix;
     }
 
-    /**
-     * a shader the application wrote against gl's fixed-function state reads a subset of the
-     * same uniforms; whatever it does not declare comes back as no location and is skipped.
-     */
     private void beginLent(RenderState render, int lent) {
         device.useProgram(lent);
         Borrowed where = borrowedBy(lent);
@@ -668,7 +644,6 @@ public final class FixedFunctionPipeline {
         }
     }
 
-    /** where one build of the shader keeps its uniforms, and what it was last sent */
     private static final class Uniforms {
         private final int program;
         private final int[] written = new int[Revision.GROUPS];

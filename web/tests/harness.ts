@@ -29,7 +29,7 @@ export async function readPixels(page: Page, points: number[][]): Promise<number
         if (!gl) {
             throw new Error('no webgl2 context');
         }
-        // what the canvas shows, not the back buffer the program is drawing into
+        // the shown canvas, not the back buffer
         const drawing = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
         const pixels = wanted.map(([px, py]) => {

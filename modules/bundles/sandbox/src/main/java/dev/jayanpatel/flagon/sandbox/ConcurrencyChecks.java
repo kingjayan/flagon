@@ -32,12 +32,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.StampedLock;
 
-/**
- * the java.util.concurrent behavior a page must match. the jvm test checks these lines are what
- * the jdk says, and the browser test checks a bundle says the same.
- */
+// jvm test pins these to the jdk; browser test matches them
 public final class ConcurrencyChecks {
-
     private interface Check {
         void run(List<String> out) throws Exception;
     }
@@ -261,7 +257,6 @@ public final class ConcurrencyChecks {
         out.add("and unlocks " + !lock.isWriteLocked());
     }
 
-    /** the n-th fibonacci number, split in two each step */
     private static final class Fibonacci extends RecursiveTask<Integer> {
         private final int n;
 
@@ -280,7 +275,6 @@ public final class ConcurrencyChecks {
         }
     }
 
-    /** adds one to each item of a range */
     private static final class Increment extends RecursiveAction {
         private final int[] items;
         private final int from;
@@ -363,7 +357,6 @@ public final class ConcurrencyChecks {
         out.add("shut down it terminates " + pool.awaitTermination(5, TimeUnit.SECONDS));
     }
 
-    /** sums a range by splitting it, finishing when the last piece reports */
     private static final class Summer extends CountedCompleter<Void> {
         private final int[] items;
         private final int from;
@@ -504,7 +497,6 @@ public final class ConcurrencyChecks {
                 == Integer.MAX_VALUE));
     }
 
-    /** due some milliseconds after it is made */
     private static final class Due implements Delayed {
         private final String name;
         private final long at;

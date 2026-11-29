@@ -5,12 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * a network whose servers are objects in the heap
- */
 public final class MemoryNetwork implements Network {
-
-    /** a server: one request in, one response out */
     public interface Service {
         byte[] answer(byte[] request);
     }
@@ -22,7 +17,6 @@ public final class MemoryNetwork implements Network {
         served.put(address(host, port), service);
     }
 
-    /** what the tls handshake was asked for, in the order it was asked */
     public List<String> secured() {
         return List.copyOf(secured);
     }
@@ -50,7 +44,6 @@ public final class MemoryNetwork implements Network {
         return new HeapConnection(host, port, service);
     }
 
-    /** there is no real handshake to do in the heap, so it records what one was asked for */
     @Override
     public Connection connectSecure(String host, int port) {
         secured.add(address(host, port));
@@ -62,7 +55,6 @@ public final class MemoryNetwork implements Network {
     }
 
     private static final class HeapConnection implements Connection {
-
         private final String host;
         private final int port;
         private final Service service;
@@ -130,7 +122,6 @@ public final class MemoryNetwork implements Network {
             open = false;
         }
 
-        /** the request is whatever was written before the first read, as a server sees it */
         private void answer() {
             if (received == null) {
                 byte[] answered = service.answer(sent);

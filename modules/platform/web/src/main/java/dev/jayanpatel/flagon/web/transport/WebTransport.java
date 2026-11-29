@@ -10,10 +10,8 @@ import org.teavm.jso.core.JSPromise;
 import org.teavm.jso.core.JSUndefined;
 import org.teavm.jso.streams.ReadableStream;
 
-/** https://developer.mozilla.org/docs/Web/API/WebTransport */
 @JSClass
 public class WebTransport implements JSObject {
-
     public WebTransport(String url) {
     }
 
@@ -32,11 +30,9 @@ public class WebTransport implements JSObject {
     @JSProperty
     public native WebTransportDatagramDuplexStream getDatagrams();
 
-    /** a stream of the server's WebTransportBidirectionalStream */
     @JSProperty
     public native ReadableStream getIncomingBidirectionalStreams();
 
-    /** a stream of the server's ReadableStream */
     @JSProperty
     public native ReadableStream getIncomingUnidirectionalStreams();
 

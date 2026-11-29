@@ -33,7 +33,6 @@ import java.util.List;
 import java.util.Set;
 
 public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransformer {
-
     public static final String METHOD = "$flagon$reflection";
 
     private static final String REFLECTABLE = "dev.jayanpatel.flagon.reflect.Reflectable";
@@ -42,7 +41,6 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
         "dev.jayanpatel.flagon.platform.", "dev.jayanpatel.flagon.runtime."};
     private static final MethodDescriptor DESCRIPTOR = new MethodDescriptor(METHOD,
             ValueType.parse(Object[].class));
-    /** the parameter of the constructor java.io.ObjectInputStream calls */
     public static final String UNCONSTRUCTED = "dev.jayanpatel.flagon.serial.Unconstructed";
     private static final String SERIALIZABLE = "java.io.Serializable";
     private static final String EXTERNALIZABLE = "java.io.Externalizable";
@@ -95,10 +93,6 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
         }
     }
 
-    /**
-     * runs the no-argument constructor of the nearest superclass that is not serializable, or
-     * that the jdk classlib supplies, so its insides are made, and nothing of the classes between
-     */
     private static MethodHolder serialConstructor(ClassHolder type, ClassHierarchy hierarchy) {
         String parent = type.getParent();
         while (parent != null && !parent.startsWith("java.")

@@ -7,9 +7,7 @@ import dev.jayanpatel.flagon.platform.workers.Message;
 import dev.jayanpatel.flagon.platform.workers.Workers;
 import dev.jayanpatel.flagon.runtime.Program;
 
-/** spawns echo workers and talks to them in text and bytes */
 public final class WorkersProgram implements Program {
-
     @Override
     public String id() {
         return "workers";
@@ -56,9 +54,7 @@ public final class WorkersProgram implements Program {
         console.info("workers: done");
     }
 
-    /** what the worker runs: answers each message until bye, then exits */
     public static final class Echo implements Program {
-
         @Override
         public String id() {
             return "worker-echo";

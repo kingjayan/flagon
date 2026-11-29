@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: a handler does not inherit checks from the try block it guards
+// flagon: handlers don't inherit the try block's checks
 package org.teavm.model.transformation;
 
 import org.teavm.hppc.IntHashSet;
@@ -98,7 +98,7 @@ public class NullCheckInsertion {
                 instruction.acceptVisitor(this);
             }
 
-            // the try block dominates its handler, which it may leave before any check
+            // the handler may be reached before any check
             if (guarded) {
                 for (int variable : blockNullness.notNullVariables.toArray()) {
                     notNullVariables[variable] = false;
@@ -178,7 +178,7 @@ public class NullCheckInsertion {
 
             NullCheckInstruction nullCheck = new NullCheckInstruction();
             nullCheck.setValue(value);
-            // the phi updater would hand a redefined value to the handler
+            // the phi updater would hand the handler a redefined value
             nullCheck.setReceiver(guarded ? program.createVariable() : value);
             nullCheck.setLocation(instruction.getLocation());
             set.accept(instruction, nullCheck.getReceiver());

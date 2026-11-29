@@ -11,12 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * turns a class's generic signature, as the build kept it, into the types reflection hands out.
- */
 final class Signatures {
-
-    /** a class signature, read */
     record Read(TypeVariable<?>[] parameters, Type superclass, Type[] interfaces) {
     }
 
@@ -40,7 +35,6 @@ final class Signatures {
         return new Signatures(type, data, data.signature).classSignature();
     }
 
-    /** a field type signature, with type variables looked up in the given class */
     static Type type(Class<?> owner, String signature) {
         return new Signatures(owner, ClassData.of(owner), signature).type();
     }
@@ -58,7 +52,6 @@ final class Signatures {
                 : superclass, interfaces.toArray(new Type[0]));
     }
 
-    /** names first, so a bound can name any variable, then each bound, read at once */
     private void formals() {
         int start = ++at;
         while (peek() != '>') {
@@ -196,7 +189,7 @@ final class Signatures {
                 }
             }
         }
-        // a variable of the method a local class sits in, which nothing kept
+        // enclosing method's variable, not kept
         Variable free = new Variable(owner, name);
         free.bounds = List.of(Object.class);
         return free;
@@ -207,7 +200,6 @@ final class Signatures {
     }
 
     static final class Variable implements TypeVariable<Class<?>> {
-
         private final Class<?> declaration;
         private final String name;
         private List<Type> bounds = List.of();
@@ -274,7 +266,6 @@ final class Signatures {
     }
 
     static final class Parameterized implements ParameterizedType {
-
         private final Class<?> raw;
         private final Type[] arguments;
         private final Type owner;
@@ -332,7 +323,6 @@ final class Signatures {
     }
 
     static final class Wildcard implements WildcardType {
-
         private final Type[] upper;
         private final Type[] lower;
 
@@ -374,7 +364,6 @@ final class Signatures {
     }
 
     static final class ArrayOf implements GenericArrayType {
-
         private final Type item;
 
         ArrayOf(Type item) {

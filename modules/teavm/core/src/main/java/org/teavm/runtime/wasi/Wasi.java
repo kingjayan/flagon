@@ -5,10 +5,7 @@ import org.teavm.interop.Import;
 import org.teavm.runtime.Fiber;
 import org.teavm.runtime.heap.Heap;
 
-/**
- * flagon: what a webassembly gc bundle calls in place of javascript when it runs under wasi.
- * every call is to wasi preview 1, which an adapter turns into preview 2 for a component.
- */
+// flagon: wasi preview 1 calls in place of js; an adapter maps them to preview 2
 public final class Wasi {
     public static final int STDOUT = 1;
     public static final int STDERR = 2;
@@ -25,7 +22,6 @@ public final class Wasi {
     private Wasi() {
     }
 
-    /** what the module's _start export runs: main on a fiber, then the event queue until done */
     public static void run() {
         try {
             Fiber.runToEnd(arguments());
@@ -40,7 +36,7 @@ public final class Wasi {
     public static void heapResized() {
     }
 
-    /** a wasi build parks fibers by unwinding them, never on a stack of their own */
+    // wasi unwinds fibers; no own stacks
     public static void noFiberStack() {
         throw new IllegalStateException("a wasi build has no fiber stacks");
     }
@@ -52,7 +48,6 @@ public final class Wasi {
     public static void nothing() {
     }
 
-    /** a few bytes of linear memory for the arguments and results of one call */
     public static Address scratch() {
         if (scratch == null) {
             scratch = Heap.alloc(SCRATCH);
@@ -98,7 +93,6 @@ public final class Wasi {
         }
     }
 
-    /** @return the bytes written, or a negative wasi errno */
     public static int write(int fd, byte[] bytes, int offset, int length) {
         if (length == 0) {
             return 0;
@@ -123,7 +117,6 @@ public final class Wasi {
         return errno != 0 ? -errno : done;
     }
 
-    /** @return the bytes read, 0 at the end, or a negative wasi errno */
     public static int read(int fd, byte[] bytes, int offset, int length) {
         if (length == 0) {
             return 0;
@@ -152,7 +145,7 @@ public final class Wasi {
         Address text = Heap.alloc(Math.max(size, 1));
         String[] result = new String[Math.max(count - 1, 0)];
         if (argsGet(pointers, text) == 0) {
-            // the first argument names the program, as a shell does; java's main never sees it
+            // argv[0] names the program; main never sees it
             for (int i = 1; i < count; i++) {
                 result[i - 1] = utf8(Address.fromInt(pointers.add(i * 4).getInt()));
             }
@@ -188,7 +181,7 @@ public final class Wasi {
         return result.getLong();
     }
 
-    /** sleeps the whole module: under wasi nothing else can run while every fiber waits */
+    // sleeps the whole module; nothing else can run
     public static void sleep(long millis) {
         if (millis <= 0) {
             return;
@@ -197,7 +190,7 @@ public final class Wasi {
         for (int i = 0; i < 48; i += 8) {
             subscription.add(i).putLong(0);
         }
-        // a relative timer on the monotonic clock
+        // relative monotonic timer
         subscription.add(8).putByte((byte) 0);
         subscription.add(16).putInt(CLOCK_MONOTONIC);
         subscription.add(24).putLong(millis * 1_000_000L);

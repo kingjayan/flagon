@@ -1,10 +1,6 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
-/**
- * counts the changes to the state one draw reads, so a draw can tell what stood still
- */
 final class Revision {
-
     static final int MATRIX = 0;
     static final int LIGHTING = 1;
     static final int FOG = 2;

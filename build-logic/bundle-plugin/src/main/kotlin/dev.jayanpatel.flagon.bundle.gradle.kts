@@ -21,7 +21,6 @@ plugins {
     id("org.teavm")
 }
 
-// flagon's tools and the patched teavm are java 25 classes, and they run in the gradle jvm
 check(JavaVersion.current() >= JavaVersion.VERSION_25) {
     "a flagon bundle needs gradle on java 25, and this build runs java ${JavaVersion.current()}. " +
         "Set toolchainVersion=25 in gradle/gradle-daemon-jvm.properties, or JAVA_HOME"
@@ -30,7 +29,7 @@ check(JavaVersion.current() >= JavaVersion.VERSION_25) {
 val bundle = extensions.create<BundleExtension>("bundle")
 val mainSources = the<SourceSetContainer>()["main"]
 
-// keeps parameter names, which reflection and the typescript declarations read back
+// param names for reflection and .d.ts
 tasks.named<JavaCompile>("compileJava") {
     options.compilerArgs.add("-parameters")
 }
@@ -53,9 +52,8 @@ bundle.html.convention(providers.gradleProperty("flagon.html").isPresent)
 
 val bundlesDir = layout.buildDirectory.dir("flagon")
 val releaseBuild = providers.gradleProperty("flagon.release").isPresent
-// wasm with names, a source map and the java sources beside it, for browser devtools
 val debugBuild = providers.gradleProperty("flagon.debug").isPresent
-// release wasm goes through wasm-opt before it lands beside the other outputs, which would drop the debug info
+// wasm-opt would drop debug info
 val shrinking = releaseBuild && !debugBuild
 fun shrinks(variant: String): Provider<Boolean> =
     if (variant == "wasm") bundle.shrinkCoroutineWasm.map { it && shrinking } else provider { shrinking }
@@ -77,7 +75,6 @@ val teavmCompiler = configurations.create("teavmCompiler") {
     exclude(group = "org.teavm", module = "teavm-jso-impl")
 }
 
-// a toolchain module: the project inside this repository, the published toolchain outside it
 fun toolchain(module: String): Any =
     rootProject.findProject(":toolchain:$module")?.takeIf { it.group == "dev.jayanpatel.flagon" }
         ?.let { project(it.path) }
@@ -152,13 +149,12 @@ teavm {
 
 val generateWasmGC = tasks.named<GenerateWasmGCTask>("generateWasmGC")
 
-// sources only feed source maps, which only debug builds write, and teavm keys them by absolute path
+// teavm keys sources by absolute path
 if (!debugBuild) {
     tasks.withType<GenerateWasmGCTask>().configureEach { sourceFiles.setFrom() }
 }
 tasks.withType<GenerateJavaScriptTask>().configureEach { sourceFiles.setFrom() }
 
-// the same program again, for browsers that park the wasm stack with jspi
 val generateWasmJspi = tasks.register<GenerateWasmGCTask>("generateWasmJspi") {
     description = "compile this module to webassembly gc that pauses with jspi"
     classpath.from(generateWasmGC.map { it.classpath })
@@ -184,7 +180,7 @@ tasks.withType<TeaVMTask>().configureEach {
     outputs.cacheIf { true }
     val rest = classpath.from.toTypedArray()
     classpath.setFrom(teavmPatched, *rest)
-    // a debug build leaves a source map and sources behind, which a later build would ship
+    // don't ship a stale debug map
     val out = outputDir
     doFirst { out.get().deleteRecursively() }
 }
@@ -305,7 +301,6 @@ tasks.register("bundleFast") {
     dependsOn(built)
 }
 
-// a wasi preview 2 component: webassembly gc that imports wasi in place of javascript
 val wasiDir = layout.buildDirectory.dir("wasi")
 val generateWasi = tasks.register<GenerateWasmGCTask>("generateWasi") {
     description = "compile this module to a webassembly gc core module that imports wasi preview 1"
@@ -314,7 +309,7 @@ val generateWasi = tasks.register<GenerateWasmGCTask>("generateWasi") {
     outputDir.set(layout.buildDirectory.dir("teavm/wasi").map { it.asFile })
     targetFileName.set(bundle.bundleName.map { "$it.core.wasm" })
     optimization.set(generateWasmGC.flatMap { it.optimization })
-    // wasm-tools refuses the name section teavm writes, and wasi prints no stack anyway
+    // wasm-tools rejects teavm's name section
     obfuscated.set(true)
     strict.set(generateWasmGC.flatMap { it.strict })
     asyncEnabled.set(generateWasmGC.flatMap { it.asyncEnabled })

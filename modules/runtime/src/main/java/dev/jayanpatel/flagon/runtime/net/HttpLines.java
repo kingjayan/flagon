@@ -5,17 +5,12 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** the line-at-a-time reading http's head is made of */
 final class HttpLines {
-
     static final int MAX_LINE = 8192;
 
     private HttpLines() {
     }
 
-    /**
-     * reads one crlf-terminated line, a byte at a time on purpose
-     */
     static String readLine(InputStream source) throws IOException {
         ByteArrayOutputStream line = new ByteArrayOutputStream();
         int read = source.read();

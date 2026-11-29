@@ -11,11 +11,7 @@ import org.lwjgl.opengl.GL15;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
-/**
- * a spinning square with a keyboard-driven speed and a mouse-driven hue
- */
 public final class SpinnerApp {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
 

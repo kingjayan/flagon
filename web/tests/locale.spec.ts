@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
-// the jdk wrote these lines; LocaleChecksTest keeps them true
+// pinned by LocaleChecksTest
 const EXPECTED = readFileSync(
     new URL('../../modules/bundles/sandbox/src/test/resources/locale.txt', import.meta.url),
     'utf8',

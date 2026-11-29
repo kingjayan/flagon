@@ -11,9 +11,7 @@ import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.ShortBuffer;
 
-/** lwjgl 3's array and typed-buffer overloads, seen as the buffers the main forms take */
 final class GLViews {
-
     private GLViews() {
     }
 
@@ -37,7 +35,6 @@ final class GLViews {
         return values == null ? null : LongBuffer.wrap(values);
     }
 
-    /** the remaining elements as native-order bytes */
     static ByteBuffer bytes(Buffer data) {
         return data == null ? null
                 : ByteBuffer.wrap(Buffers.readRemaining(data)).order(ByteOrder.nativeOrder());

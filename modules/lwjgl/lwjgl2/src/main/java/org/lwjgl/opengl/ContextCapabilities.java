@@ -5,7 +5,6 @@ import java.util.Locale;
 import java.util.Set;
 
 public final class ContextCapabilities {
-
     public final boolean OpenGL11;
     public final boolean OpenGL12;
     public final boolean OpenGL13;
@@ -134,7 +133,7 @@ public final class ContextCapabilities {
         OpenGL32 = false;
         OpenGL33 = false;
 
-        // webgl2 carries these in core, so the entry points here are always backed
+        // webgl2 has these in core
         GL_ARB_multitexture = true;
         GL_ARB_vertex_buffer_object = true;
         GL_ARB_shader_objects = true;
@@ -147,7 +146,7 @@ public final class ContextCapabilities {
         GL_EXT_framebuffer_object = true;
         GL_ARB_framebuffer_object = true;
 
-        // the compatibility shader combines with GL_TEXTURE_ENV_MODE, and fog is a linear distance
+        // the shader handles GL_TEXTURE_ENV_MODE; fog is linear distance
         GL_ARB_texture_env_combine = false;
         GL_ARB_arrays_of_arrays = false;
         GL_NV_fog_distance = false;
@@ -158,7 +157,7 @@ public final class ContextCapabilities {
         GL_ARB_texture_float = hasAny("EXT_color_buffer_float", "OES_texture_float");
         GL_ARB_occlusion_query = false;
 
-        // the rest are answered from the host's own list, which is the only honest answer
+        // the rest come from the host's list
         GL_ARB_base_instance = hasAny("GL_ARB_base_instance");
         GL_ARB_blend_func_extended = hasAny("GL_ARB_blend_func_extended");
         GL_ARB_clear_buffer_object = hasAny("GL_ARB_clear_buffer_object");
@@ -237,14 +236,10 @@ public final class ContextCapabilities {
         GL_EXT_vertex_weighting = hasAny("GL_EXT_vertex_weighting");
     }
 
-    /** @return whether the host listed the extension, with or without a {@code GL_} prefix */
     public boolean isSupported(String extension) {
         return hasAny(extension);
     }
 
-    /**
-     * @return the host's extension list, the same string {@code glGetString(GL_EXTENSIONS)} gives
-     */
     public String getExtensions() {
         return reported;
     }
@@ -276,7 +271,6 @@ public final class ContextCapabilities {
         return names;
     }
 
-    /** one spelling for GL_EXT_foo, EXT_foo and EXT_FOO alike */
     private static String canonical(String name) {
         String bare = name.startsWith("GL_") ? name.substring(3) : name;
         return bare.toUpperCase(Locale.ROOT);

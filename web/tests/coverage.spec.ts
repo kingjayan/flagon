@@ -20,7 +20,7 @@ test.describe('engine coverage', () => {
             ),
         );
 
-        // readdir gives no order, so sort once and everything below stays reportable
+        // readdir has no order
         // eslint-disable-next-line unicorn/no-array-sort
         const names = (await fs.readdir(here)).filter((name) => name.endsWith('.spec.ts')).sort();
         const declared = new Set<string>();

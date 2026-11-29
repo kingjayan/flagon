@@ -12,7 +12,6 @@ import org.teavm.jso.typedarrays.ArrayBuffer;
 import org.teavm.jso.typedarrays.Int8Array;
 
 final class ResourcePack {
-
     private ResourcePack() {
     }
 
@@ -33,12 +32,11 @@ final class ResourcePack {
             Resources.clear();
             console.warn("the resource pack is unreadable: " + broken.getMessage());
         } finally {
-            // the pack is held from here on, so the page lets go of it
+            // held now; the page can drop it
             dropSupplied();
         }
     }
 
-    /** reads the pack where it landed, copying out only the resources asked for */
     private static Resources.Source over(Int8Array pack) {
         return new Resources.Source() {
             @Override
@@ -60,7 +58,7 @@ final class ResourcePack {
         };
     }
 
-    /** the file once the page has fetched it; a read never waits, so it is null till then */
+    // null until fetched; reads never wait
     private static byte[] fetchApart(String hash) {
         if (!servesApart()) {
             return null;
@@ -76,7 +74,6 @@ final class ResourcePack {
     @JSBody(params = "hash", script = "return self.__flagonApart.take(hash);")
     private static native ArrayBuffer takeApart(String hash);
 
-    /** the page fetches these, joined with commas, and drops cached files it is not given */
     @JSBody(params = "hashes", script = "self.__flagonApart.want(hashes);")
     private static native void wantApart(String hashes);
 

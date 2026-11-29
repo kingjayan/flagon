@@ -10,11 +10,9 @@ import java.util.TreeMap;
 import java.util.function.BiPredicate;
 
 public final class HttpHeaders {
-
     private static final HttpHeaders NONE =
             new HttpHeaders(new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
 
-    /** lookups go to the sorted map itself: teavm's unmodifiable view drops its comparator */
     private final TreeMap<String, List<String>> sorted;
     private final Map<String, List<String>> map;
 

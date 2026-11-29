@@ -23,7 +23,7 @@
     <module name="UnusedImports"/>
     <module name="RedundantImport"/>
     <module name="AvoidStarImport">
-      <!-- lwjgl code says import static org.lwjgl.glfw.GLFW.*; upstream does too -->
+      <!-- lwjgl code uses import static ...GLFW.* -->
       <property name="allowStaticMemberImports" value="true"/>
     </module>
     <module name="ModifierOrder"/>

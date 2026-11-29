@@ -1,10 +1,6 @@
 package dev.jayanpatel.flagon.platform.input;
 
-/**
- * the key numbering hosts report and callers compare against
- */
 public final class Scancode {
-
     public static final int NONE = 0x00;
     public static final int COUNT = 256;
 

@@ -13,8 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: builds each virtual table whole in its global, where the initializer filled it a field
-// at a time, and makes one caller per method and slot type, where it made one per class
+// flagon: whole vtables in their globals; one caller per method and slot type
 package org.teavm.backend.wasm.generate.classes;
 
 import org.teavm.hppc.ObjectByteHashMap;
@@ -696,14 +695,13 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
         return function;
     }
 
-    /** the whole table as the constant its global starts as, with each slot's function in it */
     private void initVirtualTable(WasmInstructionBuilder target, WasmGCVirtualTable virtualTable,
             WasmGCClassInfo classInfo) {
         var usedVt = virtualTable.getFirstUsed();
         if (usedVt == null) {
             return;
         }
-        // a table under java.lang.Object and its class point at each other; any other stays apart
+        // Object's table and its class point at each other
         var linked = isObject(usedVt);
         var structure = classInfo.virtualTableStructure;
         var fields = structure.getFields();
@@ -1124,7 +1122,6 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
         }
     }
 
-    /** the function a slot holds: the implementor, or a caller that casts the receiver to it */
     private WasmFunction virtualTableFunction(WasmStructure structure, WasmGCVirtualTable virtualTable,
             WasmGCVirtualTableEntry entry) {
         var implementor = virtualTable.implementor(entry);

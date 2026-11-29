@@ -11,9 +11,7 @@ import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
 import org.lwjgl.PointerBuffer;
 
-/** lwjgl 3's scratch allocator, over one arena that frames carve out of */
 public final class MemoryStack implements AutoCloseable, Pointer {
-
     private static final int DEFAULT_SIZE = 64 * 1024;
     private static final MemoryStack SHARED = new MemoryStack(DEFAULT_SIZE);
 
@@ -90,7 +88,6 @@ public final class MemoryStack implements AutoCloseable, Pointer {
         return malloc(1, size);
     }
 
-    /** @param alignment the byte boundary the block must start on */
     public ByteBuffer malloc(int alignment, int size) {
         start = (used + alignment - 1) / alignment * alignment;
         if (start + size > arena.capacity()) {
@@ -248,7 +245,6 @@ public final class MemoryStack implements AutoCloseable, Pointer {
         return text == null ? MemoryUtil.NULL : Addresses.of(UTF8(text));
     }
 
-    /** a view of the block just handed out, addressed inside the arena it was cut from */
     private <B extends java.nio.Buffer> B typed(B view) {
         return Addresses.derive(view, arena, start);
     }

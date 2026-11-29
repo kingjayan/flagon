@@ -9,9 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** an {@link EsContext} that writes down each call and answers from what a test sets */
 final class RecordingEs {
-
     final List<String> calls = new ArrayList<>();
     final Map<Integer, double[]> parameters = new HashMap<>();
     final Map<String, Object> answers = new HashMap<>();

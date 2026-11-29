@@ -9,11 +9,7 @@ import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.typedarrays.Int8Array;
 
-/**
- a socket at the far side of a ws
- */
 final class Tunnel {
-
     static final String PATH = "/__flagon/tcp";
 
     private static final int SEND_LIMIT = 1 << 20;

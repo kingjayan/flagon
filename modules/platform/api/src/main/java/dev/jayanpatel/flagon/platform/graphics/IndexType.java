@@ -1,6 +1,5 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
-/** how wide one index in an element buffer is. */
 public enum IndexType {
     UNSIGNED_BYTE(1),
     UNSIGNED_SHORT(2),

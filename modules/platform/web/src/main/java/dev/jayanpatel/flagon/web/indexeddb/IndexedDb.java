@@ -8,19 +8,9 @@ import org.teavm.jso.indexeddb.IDBFactory;
 import org.teavm.jso.indexeddb.IDBOpenDBRequest;
 import org.teavm.jso.indexeddb.IDBTransaction;
 
-/**
- * an indexeddb database. each call parks the java thread until the browser answers, and the
- * page keeps running.
- */
 public final class IndexedDb implements AutoCloseable {
-
-    /** changes the stores when the database is new or older than the version asked for */
     @FunctionalInterface
     public interface Upgrade {
-        /**
-         * @param from the version the database had, 0 when it is new
-         * @param to the version it opens at
-         */
         void upgrade(Schema schema, int from, int to);
     }
 
@@ -28,7 +18,7 @@ public final class IndexedDb implements AutoCloseable {
 
     private IndexedDb(IDBDatabase database) {
         this.database = database;
-        // let another tab open a newer version instead of blocking it
+        // let a newer tab upgrade instead of blocking
         database.setOnVersionChange(database::close);
     }
 
@@ -36,7 +26,6 @@ public final class IndexedDb implements AutoCloseable {
         return hasIndexedDb();
     }
 
-    /** opens the database, and makes each of the stores it does not have yet */
     public static IndexedDb open(String name, int version, String... stores) {
         return open(name, version, (schema, from, to) -> {
             for (String store : stores) {
@@ -47,10 +36,6 @@ public final class IndexedDb implements AutoCloseable {
         });
     }
 
-    /**
-     * opens the database, and runs the upgrade first when its version is below the one asked
-     * for. an exception from the upgrade aborts it and is thrown here.
-     */
     public static IndexedDb open(String name, int version, Upgrade upgrade) {
         IDBOpenDBRequest request = factory().open(name, version);
         RuntimeException[] failed = new RuntimeException[1];
@@ -71,7 +56,6 @@ public final class IndexedDb implements AutoCloseable {
         }
     }
 
-    /** deletes the database once every other connection to it closes */
     public static void delete(String name) {
         Requests.result(factory().deleteDatabase(name));
     }
@@ -84,12 +68,10 @@ public final class IndexedDb implements AutoCloseable {
         return database.getVersion();
     }
 
-    /** @return the database's store names, in order */
     public String[] stores() {
         return Schema.names(database);
     }
 
-    /** @throws WebException NotFoundError when the store does not exist */
     public Store store(String name) {
         if (!Schema.holds(database, name)) {
             throw new WebException("NotFoundError", this.name() + " has no store " + name);

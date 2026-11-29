@@ -2,7 +2,7 @@ plugins {
     id("flagon.java")
 }
 
-// the real gl and gl es classes, which the surface tests read and never load
+// read by the surface tests, never loaded
 val realGl = configurations.create("realGl") { isTransitive = false }
 val realGles = configurations.create("realGles") { isTransitive = false }
 

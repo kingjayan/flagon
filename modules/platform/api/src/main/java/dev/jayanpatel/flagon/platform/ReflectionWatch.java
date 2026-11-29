@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class ReflectionWatch {
-
     private static final Set<String> told = new HashSet<>();
 
     private ReflectionWatch() {
@@ -52,7 +51,6 @@ public final class ReflectionWatch {
         return found;
     }
 
-    /** the platform is not up yet while a class initialiser runs, so the stream is the fallback */
     private static void say(String warning) {
         try {
             Platforms.get().console().warn("flagon: " + warning);
@@ -61,10 +59,6 @@ public final class ReflectionWatch {
         }
     }
 
-    /**
-     * every class declares a constructor, so a class reporting none of those kept none of
-     * anything. a class that merely declares no methods of its own is not worth a warning.
-     */
     private static boolean wasStripped(Class<?> type) {
         if (type.isInterface() || type.isArray() || type.isPrimitive() || type.isEnum()) {
             return false;

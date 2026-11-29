@@ -12,7 +12,6 @@ import org.lwjgl.opengl.GL13;
 import java.nio.FloatBuffer;
 
 public final class TextureDemoProgram implements Program {
-
     private static final int WIDTH = 940;
     private static final int HEIGHT = 360;
 
@@ -206,7 +205,7 @@ public final class TextureDemoProgram implements Program {
 
         multiTexturedQuad(870.0f, 40.0f, 930.0f, 104.0f);
 
-        // the hurt flash minecraft draws: half way from what came before to a constant color
+        // minecraft's hurt flash
         GL13.glActiveTexture(GL13.GL_TEXTURE1);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL13.GL_INTERPOLATE);
@@ -227,8 +226,7 @@ public final class TextureDemoProgram implements Program {
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
     }
 
-    // the end portal's way: no coordinates of its own, s across the strip from an eye plane and
-    // t on the top row from an object plane
+    // end portal: coords from eye and object planes
     private void generated() {
         GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);

@@ -15,9 +15,7 @@ import dev.jayanpatel.flagon.platform.net.Network;
 import dev.jayanpatel.flagon.platform.net.UnavailableNetwork;
 import org.teavm.runtime.fs.VirtualFileSystemProvider;
 
-/** the headless platform of a wasi component: a console, a clock, args, an exit status and files */
 public final class WasiPlatform implements Platform {
-
     private final Clock clock = new WasiClock();
     private final ConsoleSink console = new WasiConsole();
     private final RuntimeHost host;
@@ -27,14 +25,13 @@ public final class WasiPlatform implements Platform {
 
     private WasiPlatform(String[] arguments) {
         host = new WasiRuntimeHost(arguments == null ? new String[0] : arguments.clone());
-        // with no directory to read and write, files live as long as the component runs
+        // no preopened dir: files last as long as the component
         FileStore preopened = WasiFileStore.createIfAvailable();
         files = preopened == null ? new MemoryFileStore() : preopened;
-        // wasi file calls return when they are done, so writes need no thread of their own
+        // wasi file calls are synchronous
         VirtualFileSystemProvider.setInstance(new StoreFileSystem(files));
     }
 
-    /** {@code java.io} works below the first directory the host preopened, as {@code /} */
     public static WasiPlatform create(String[] arguments) {
         return new WasiPlatform(arguments);
     }

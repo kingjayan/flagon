@@ -9,7 +9,7 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 1 : 0,
-    // CI shards each project across runners
+    // ci shards each project
     workers: process.env.CI ? '100%' : undefined,
     reporter: process.env.CI ? [['github'], ['blob']] : 'list',
     use: {
@@ -34,7 +34,7 @@ export default defineConfig({
         {
             name: 'firefox',
             dependencies: ['bundles'],
-            // firefox runs the specs named here
+            // firefox runs only these
             testMatch: [
                 '**/boot.spec.ts',
                 '**/classloader.spec.ts',
@@ -84,7 +84,7 @@ export default defineConfig({
         ...(servedRuns
             ? [
                   {
-                      // ci builds dist in an earlier job
+                      // ci builds dist earlier
                       command:
                           (process.env.CI ? '' : 'bun run build && ') +
                           'bun run proxy -- --root dist --host 127.0.0.1 --port 4273 --probes',

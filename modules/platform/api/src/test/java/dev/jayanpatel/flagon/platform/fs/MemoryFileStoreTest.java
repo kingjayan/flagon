@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MemoryFileStoreTest {
-
     private MemoryFileStore store;
 
     @BeforeEach
@@ -41,7 +40,6 @@ class MemoryFileStoreTest {
         assertArrayEquals(bytes("hello"), store.read("/greeting.txt"));
     }
 
-    /** a store that handed out its own array would let a reader edit the file by accident. */
     @Test
     void copiesOnRead() {
         store.write("/greeting.txt", bytes("hello"));
@@ -107,7 +105,6 @@ class MemoryFileStoreTest {
         assertFalse(store.delete("/notes"));
     }
 
-    /** java.io refuses to remove a directory with anything in it, and callers rely on that. */
     @Test
     void rejectsNonEmptyDelete() {
         store.createDirectory("/saves");

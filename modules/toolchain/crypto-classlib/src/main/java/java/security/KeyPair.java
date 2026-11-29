@@ -1,8 +1,6 @@
 package java.security;
 
-/** the two halves of a key, together */
 public final class KeyPair {
-
     private final PublicKey publicKey;
     private final PrivateKey privateKey;
 

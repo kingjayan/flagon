@@ -13,9 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: saved objects grow without code that can pause, a suspending call runs before the fiber
-// is marked suspending, and a jspi build parks the wasm stack on a promise in place of the coroutine
-// rewrite
+// flagon: growable saved objects, suspend before marking, jspi stack parking
 package org.teavm.runtime;
 
 import java.util.Arrays;
@@ -281,7 +279,7 @@ public final class Fiber {
         lastPendingCall = pendingCall;
 
         pendingCall.callback = new AsyncCallbackImpl(pendingCall, javaThread, fiber);
-        // the call runs as ordinary code: split methods it calls would unwind on a suspending fiber
+        // split methods would unwind on a suspending fiber
         call.run(pendingCall.callback);
         fiber.state = STATE_SUSPENDING;
         return null;
@@ -300,7 +298,7 @@ public final class Fiber {
         pendingCall.callback = new AsyncCallbackImpl(pendingCall, javaThread, fiber);
         call.run(pendingCall.callback);
         if (!fiber.isPendingResume) {
-            // a callback that sees no current fiber wakes this one
+            // a callback with no current fiber wakes this one
             current = null;
             parkOn(fiber.id);
             current = fiber;
@@ -401,7 +399,7 @@ public final class Fiber {
         start(() -> runMain(args), false);
     }
 
-    // flagon: under wasi nothing outside runs the event loop, so main's caller does
+    // flagon: under wasi, main's caller runs the event loop
     public static void runToEnd(String[] args) {
         startMain(args);
         EventQueue.process();
@@ -430,7 +428,7 @@ public final class Fiber {
         }
     }
 
-    // the fiber runs on a stack of its own until it first parks or ends
+    // own stack until it first parks or ends
     private void launch() {
         Fiber former = current;
         starting = this;
@@ -475,7 +473,7 @@ public final class Fiber {
         }
     }
 
-    /** the build replaces this with a constant */
+    // replaced with a constant at build time
     static native boolean jspi();
 
     @Import(module = "teavmFiber", name = "start")

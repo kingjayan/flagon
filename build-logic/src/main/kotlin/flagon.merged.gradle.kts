@@ -1,6 +1,5 @@
 import dev.jayanpatel.flagon.build.MergeServices
 
-// publishes the modules in `merged` as one artifact
 plugins {
     id("flagon.toolchain")
     id("flagon.publishing")

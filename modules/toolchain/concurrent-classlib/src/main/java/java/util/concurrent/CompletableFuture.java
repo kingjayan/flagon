@@ -8,13 +8,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/**
- * a future completed by code. as in the jdk, a stage that fails because the stage before it
- * failed, or because its function threw, holds a CompletionException with the cause inside.
- */
 public class CompletableFuture<T> implements Future<T>, CompletionStage<T> {
-
-    /** what a stage does once the stage it hangs on settles */
     private interface Settled<T, U> {
         void run(CompletableFuture<U> next, T value, Throwable failure) throws Throwable;
     }
@@ -69,7 +63,6 @@ public class CompletableFuture<T> implements Future<T>, CompletionStage<T> {
         }, executor);
     }
 
-    /** completes once every future has, exceptionally if any did */
     public static CompletableFuture<Void> allOf(CompletableFuture<?>... futures) {
         CompletableFuture<Void> all = new CompletableFuture<>();
         if (futures.length == 0) {
@@ -135,7 +128,6 @@ public class CompletableFuture<T> implements Future<T>, CompletionStage<T> {
         return delayer;
     }
 
-    /** the jdk's choice: the common pool, or a thread per task when it cannot run two at once */
     private static final Executor ASYNC = task -> {
         if (ForkJoinPool.getCommonPoolParallelism() > 1) {
             ForkJoinPool.commonPool().execute(task);
@@ -254,7 +246,6 @@ public class CompletableFuture<T> implements Future<T>, CompletionStage<T> {
         stage.run();
     }
 
-    /** a failure as a dependent stage holds it */
     static Throwable wrap(Throwable thrown) {
         return thrown instanceof CompletionException ? thrown : new CompletionException(thrown);
     }

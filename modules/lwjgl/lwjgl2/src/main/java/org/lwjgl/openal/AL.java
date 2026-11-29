@@ -2,12 +2,7 @@ package org.lwjgl.openal;
 
 import dev.jayanpatel.flagon.lwjgl.internal.ALState;
 
-/**
- * openal setup in both forms: lwjgl 2 creates a device and context here, and lwjgl 3 makes the
- * capabilities of the context ALC10 made current
- */
 public final class AL {
-
     private static ALCapabilities capabilities;
 
     private AL() {

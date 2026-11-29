@@ -1,8 +1,6 @@
 package java.util.concurrent.locks;
 
-/** a green thread parks by waiting on itself, and unparks when another thread says so. */
 public final class LockSupport {
-
     private LockSupport() {
     }
 

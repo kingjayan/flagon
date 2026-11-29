@@ -9,7 +9,6 @@ import org.teavm.jso.dom.events.Registration;
 import org.teavm.jso.typedarrays.ArrayBuffer;
 import org.teavm.jso.typedarrays.ArrayBufferView;
 
-/** https://developer.mozilla.org/docs/Web/API/RTCDataChannel */
 public interface RTCDataChannel extends EventTarget {
     @JSProperty
     String getLabel();
@@ -17,14 +16,12 @@ public interface RTCDataChannel extends EventTarget {
     @JSProperty
     int getId();
 
-    /** connecting, open, closing or closed */
     @JSProperty
     String getReadyState();
 
     @JSProperty
     int getBufferedAmount();
 
-    /** blob or arraybuffer */
     @JSProperty
     void setBinaryType(String binaryType);
 

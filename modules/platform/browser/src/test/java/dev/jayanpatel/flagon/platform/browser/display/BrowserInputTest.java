@@ -14,14 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BrowserInputTest {
-
     private static final int HEIGHT = 360;
 
     private TestInput input;
 
-    /** a canvas of a known height whose pointer lock the test decides */
     private static final class TestInput extends BrowserInput {
-
         boolean locked;
 
         TestInput(Clock clock) {
@@ -54,15 +51,12 @@ class BrowserInputTest {
         });
     }
 
-    // keys
-
     @Test
     void handlesKnownKey() {
         assertTrue(input.onKey("KeyW", "w", true, false));
         assertTrue(input.isKeyDown(Scancode.W));
     }
 
-    /** an unhandled key has to reach the page, or the browser loses its own shortcuts */
     @Test
     void passesUnknownKey() {
         assertFalse(input.onKey("BrowserSearch", "", true, false));
@@ -99,7 +93,7 @@ class BrowserInputTest {
         assertTrue(input.nextKeyEvent().isRepeat());
     }
 
-    /** the release of a key held when focus went elsewhere never arrives */
+    // releases after blur never arrive
     @Test
     void releasesAllOnBlur() {
         input.onKey("KeyW", "w", true, false);
@@ -117,8 +111,6 @@ class BrowserInputTest {
         assertFalse(input.isKeyDown(-1));
         assertFalse(input.isKeyDown(Scancode.COUNT + 10));
     }
-
-    // buttons and the pointer
 
     @Test
     void ordersMouseBtns() {
@@ -193,8 +185,6 @@ class BrowserInputTest {
         assertTrue(input.isPointerInside());
     }
 
-    // the wheel
-
     @Test
     void scalesWheelNotch() {
         input.onWheel(-100.0, 0);
@@ -203,7 +193,6 @@ class BrowserInputTest {
         assertEquals(0, input.takeWheel());
     }
 
-    /** a trackpad sends pixels a few at a time, and a notch is only worth reporting whole */
     @Test
     void accumsPartialNotch() {
         for (int nudge = 0; nudge < 4; nudge++) {
@@ -233,8 +222,6 @@ class BrowserInputTest {
         input.onWheel(100.0, 0);
         assertEquals(-120, input.takeWheel());
     }
-
-    // the queues
 
     @Test
     void capsQueue() {

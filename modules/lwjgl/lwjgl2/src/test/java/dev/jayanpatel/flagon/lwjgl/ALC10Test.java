@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ALC10Test {
-
     @BeforeEach
     void setUp() {
         Platforms.install(new FakeDisplayPlatform());
@@ -29,7 +28,6 @@ class ALC10Test {
         Platforms.reset();
     }
 
-    /** what a game does before its first al* call, and what has to work for the rest to */
     @Test
     void opensDeviceCtx() {
         ALCdevice device = ALC10.alcOpenDevice((String) null);

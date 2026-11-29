@@ -1,8 +1,6 @@
 package java.net;
 
-/** an ipv6 address that keeps its sixteen bytes */
 public final class Inet6Address extends InetAddress {
-
     private final byte[] address;
 
     Inet6Address(byte[] address) {

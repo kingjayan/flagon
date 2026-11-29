@@ -24,7 +24,7 @@ for (const backend of BACKENDS) {
 
             await runDemo(page, backend);
 
-            // a uniform the shader does not declare is -1, and writing to it is allowed
+            // undeclared uniforms are -1, writes allowed
             await expect(page.getByTestId('log')).toContainText('missing uniform reports -1');
             await expect(page.getByTestId('log')).toContainText('a program is a shader false');
             expect(failures).toEqual([]);

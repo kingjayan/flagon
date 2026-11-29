@@ -4,9 +4,7 @@ import org.teavm.jso.JSBody;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.core.JSObjects;
 
-/** a web api refused: the DOMException or Error it rejected with */
 public class WebException extends RuntimeException {
-
     private final String name;
 
     public WebException(String name, String message) {
@@ -14,12 +12,10 @@ public class WebException extends RuntimeException {
         this.name = name;
     }
 
-    /** @return the error's name, such as NotFoundError or SecurityError */
     public String name() {
         return name;
     }
 
-    /** @return the exception for what a promise or request rejected with */
     public static RuntimeException of(Object error) {
         if (error instanceof RuntimeException thrown) {
             return thrown;

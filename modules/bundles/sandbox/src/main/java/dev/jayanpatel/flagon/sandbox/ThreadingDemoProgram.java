@@ -25,9 +25,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 
-/** the shape a 1.13+ client runs: a render thread draining what worker threads produced. */
 public final class ThreadingDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int FRAMES = 30;
@@ -66,7 +64,7 @@ public final class ThreadingDemoProgram implements Program {
         console.info("threading: done");
     }
 
-    /** a method that never suspends must still wait for a monitor another thread holds */
+    // non-suspending method waiting on a held monitor
     private void aMonitorHeldAcrossASleep(ConsoleSink console) throws InterruptedException {
         Object lock = new Object();
         CountDownLatch holding = new CountDownLatch(1);
@@ -93,7 +91,6 @@ public final class ThreadingDemoProgram implements Program {
         }
     }
 
-    /** a condition hands a lock back and forth, and the pool classes run work the same way */
     private void conditionsAndPools(ConsoleSink console) throws Exception {
         ReentrantLock lock = new ReentrantLock();
         Condition ready = lock.newCondition();
@@ -144,7 +141,6 @@ public final class ThreadingDemoProgram implements Program {
                 + slots.compareAndSet(1, "first", "third") + " " + slots.get(0));
     }
 
-    /** a worker that sleeps must not stop the frame loop */
     private void threadsRunBesideTheLoop(ConsoleSink console) throws Exception {
         AtomicInteger ticks = new AtomicInteger();
         Thread worker = new Thread(() -> {
@@ -188,7 +184,6 @@ public final class ThreadingDemoProgram implements Program {
                 + pool.awaitTermination(1L, TimeUnit.SECONDS));
     }
 
-    /** the shape chunk loading takes: supplyAsync, a map, a compose and a join of many */
     private void completableFutureChains(ConsoleSink console) throws Exception {
         CompletableFuture<String> chained = CompletableFuture
                 .supplyAsync(() -> 6)
@@ -269,7 +264,6 @@ public final class ThreadingDemoProgram implements Program {
         }
     }
 
-    /** the handoff itself: workers queue results, the loop drains them a frame at a time */
     private void chunksArriveWhileTheLoopDraws(ConsoleSink console) throws Exception {
         ExecutorService workers = Executors.newFixedThreadPool(2);
         for (int chunk = 0; chunk < CHUNKS; chunk++) {

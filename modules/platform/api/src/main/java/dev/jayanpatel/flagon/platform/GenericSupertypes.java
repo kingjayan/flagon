@@ -11,13 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * teavm keeps no generic supertypes, so a List knows nothing of its Collection<E>. gson walks
- * that path to find an element type, so for the jdk's collections and maps, where each type hands
- * its own parameters straight up, the generic supertypes are made here.
- */
 final class GenericSupertypes {
-
     private static final List<String> COLLECTIONS = List.of(
             "java.lang.Iterable", "java.util.Collection", "java.util.SequencedCollection",
             "java.util.List", "java.util.Set", "java.util.SequencedSet", "java.util.SortedSet",
@@ -51,7 +45,6 @@ final class GenericSupertypes {
     private GenericSupertypes() {
     }
 
-    /** the type's own parameters when it is one made here, or null */
     static TypeVariable<?>[] parameters(Class<?> type) {
         String[] names = namesOf(type);
         if (names == null) {
@@ -72,7 +65,6 @@ final class GenericSupertypes {
         return of(type, type.getSuperclass());
     }
 
-    /** in the order getInterfaces gives them, as gson matches the two up by index */
     static Type[] interfaces(Class<?> type) {
         Class<?>[] raw = type.getInterfaces();
         Type[] generic = new Type[raw.length];
@@ -101,7 +93,6 @@ final class GenericSupertypes {
     }
 
     private record Parameterized(Class<?> raw, Type[] arguments) implements ParameterizedType {
-
         @Override
         public Type[] getActualTypeArguments() {
             return arguments.clone();
@@ -142,7 +133,6 @@ final class GenericSupertypes {
     }
 
     private record Variable(Class<?> declaration, String name) implements TypeVariable<Class<?>> {
-
         @Override
         public Type[] getBounds() {
             return new Type[] {Object.class};

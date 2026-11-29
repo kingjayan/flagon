@@ -2,9 +2,7 @@ package java.util.concurrent.locks;
 
 import java.util.concurrent.TimeUnit;
 
-/** a lock one green thread holds while others wait their turn at it. */
 public class ReentrantLock implements Lock {
-
     private final Object monitor = new Object();
 
     private Thread owner;
@@ -23,7 +21,7 @@ public class ReentrantLock implements Lock {
                 try {
                     monitor.wait();
                 } catch (InterruptedException interrupted) {
-                    // a lock is taken either way; the interrupt is left for the caller to see
+                    // lock taken anyway; caller sees the interrupt
                     Thread.currentThread().interrupt();
                 }
             }

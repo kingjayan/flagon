@@ -34,10 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
-/** java.text and java.time in several locales, which the jdk and the page's Intl agree on */
 final class LocaleChecks {
-
-    /** 2006-01-02T15:04:05Z, a monday */
     private static final long WHEN = 1136214245000L;
     private static final ZoneId NEW_YORK = ZoneId.of("America/New_York");
 
@@ -194,7 +191,7 @@ final class LocaleChecks {
         DateTimeFormatter germanLong = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
                 .withLocale(Locale.GERMANY);
         DateTimeFormatter shortTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT);
-        // browsers put a space before PM, where the jdk puts a narrow no-break space
+        // browsers use a space here, the jdk a narrow nbsp
         String time = shortTime.withLocale(Locale.US).format(dateTime).replace(' ', ' ');
         lines.add("format: localized " + medium.withLocale(Locale.US).format(date) + " | "
                 + full.withLocale(Locale.US).format(date) + " | " + germanLong.format(date) + " | "

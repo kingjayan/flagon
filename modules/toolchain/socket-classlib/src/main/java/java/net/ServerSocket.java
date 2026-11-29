@@ -2,11 +2,7 @@ package java.net;
 
 import java.io.IOException;
 
-/**
- * the socket a page cannot have
- */
 public class ServerSocket implements java.io.Closeable {
-
     public ServerSocket() throws IOException {
         refuse();
     }

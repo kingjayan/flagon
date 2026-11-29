@@ -7,11 +7,9 @@ import org.teavm.runtime.fs.VirtualFileSystemProvider;
 import java.util.concurrent.Executor;
 
 public final class StoreFileSystem implements VirtualFileSystem {
-
     private final FileStore store;
     private final WriteBehind writes;
 
-    /** writes each close and flush to the store before returning */
     public StoreFileSystem(FileStore store) {
         this(store, Runnable::run);
     }
@@ -24,7 +22,6 @@ public final class StoreFileSystem implements VirtualFileSystem {
         this.writes = new WriteBehind(store, writer);
     }
 
-    /** closes and flushes reach the store on a thread of their own */
     public static void install(FileStore store) {
         VirtualFileSystemProvider.setInstance(new StoreFileSystem(store,
                 task -> new Thread(task, "flagon file writer").start()));

@@ -8,11 +8,7 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
-/**
- * reads nio buffers as flat bytes
- */
 public final class Buffers {
-
     private static final boolean LITTLE = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
 
     private Buffers() {
@@ -36,7 +32,6 @@ public final class Buffers {
     }
 
     public static int readAll(Buffer source, byte[] into) {
-        // read only the part the program filled
         return copy(source, 0, source.limit(), into);
     }
 
@@ -52,7 +47,6 @@ public final class Buffers {
         return bytes;
     }
 
-    /** writes native-order bytes over the remaining elements, leaving the position */
     public static void write(Buffer target, byte[] bytes) {
         ByteBuffer source = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
         int at = target.position();
@@ -83,7 +77,6 @@ public final class Buffers {
         }
     }
 
-    /** copies elements [from, to) as native-order bytes; answers byte count */
     public static int copy(Buffer source, int from, int to, byte[] into) {
         int count = to - from;
         if (count <= 0) {

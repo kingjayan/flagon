@@ -1,8 +1,6 @@
 package dev.jayanpatel.flagon.platform.audio;
 
-/** the pcm layouts openal buffers carry, and the only ones a host has to decode. */
 public enum AudioFormat {
-
     MONO_8(1, 8),
     MONO_16(1, 16),
     STEREO_8(2, 8),
@@ -24,7 +22,6 @@ public enum AudioFormat {
         return bitsPerSample;
     }
 
-    /** @return the size of one sample across every channel */
     public int frameSizeInBytes() {
         return channels * bitsPerSample / 8;
     }

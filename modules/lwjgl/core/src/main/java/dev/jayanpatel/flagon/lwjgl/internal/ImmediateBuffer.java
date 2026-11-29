@@ -2,11 +2,7 @@ package dev.jayanpatel.flagon.lwjgl.internal;
 
 import java.util.Arrays;
 
-/**
- * the vertices a glBegin/glEnd block builds, in the layout the fixed-function pipeline draws
- */
 final class ImmediateBuffer {
-
     private static final int INITIAL_VERTICES = 256;
 
     private float[] vertices = new float[FixedFunctionPipeline.VERTEX_FLOATS * INITIAL_VERTICES];
@@ -32,11 +28,7 @@ final class ImmediateBuffer {
         layout = 0;
     }
 
-    /**
-     * gl carries one value per attribute, so a block that never sets an attribute holds whatever
-     * the state held when it opened. that value fills the gap when the block sets the attribute
-     * later and the vertices already built have to grow.
-     */
+    // unset attribs keep the value from when the block opened
     void hold(float red, float green, float blue, float alpha, float[] s, float[] t,
               float normalX, float normalY, float normalZ) {
         heldColor[0] = red;
@@ -50,7 +42,6 @@ final class ImmediateBuffer {
         heldNormal[2] = normalZ;
     }
 
-    /** call before the state changes, so a held value still matches the vertices already built */
     void touch(int attribute) {
         if (!building || ImmediateLayout.has(layout, attribute)) {
             return;
@@ -96,10 +87,6 @@ final class ImmediateBuffer {
         vertexCount++;
     }
 
-    /**
-     * moves every vertex built so far into the wider layout, last one first so nothing is
-     * overwritten before it is read. an attribute the block had not set yet takes the held value.
-     */
     private void widen(int widened) {
         int was = ImmediateLayout.floats(layout);
         int now = ImmediateLayout.floats(widened);
@@ -180,7 +167,6 @@ final class ImmediateBuffer {
         return vertexCount;
     }
 
-    /** a copy of what was built, for a display list to keep after the buffer is reused */
     float[] captured() {
         return Arrays.copyOf(vertices, floatCount);
     }

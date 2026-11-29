@@ -1,6 +1,5 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
-/** the component type of a vertex attribute, and how wide one component is. */
 public enum AttributeType {
     BYTE(1),
     UNSIGNED_BYTE(1),

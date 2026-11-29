@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LightingTest {
-
     private RecordingGraphicsDevice device;
 
     @BeforeEach
@@ -94,7 +93,7 @@ class LightingTest {
         GL11.glEnable(GL11.GL_LIGHT0);
         GL11.glLight(GL11.GL_LIGHT0, GL11.GL_POSITION, floats(1.0f, 2.0f, 3.0f, 1.0f));
 
-        // moving the modelview afterwards must not drag the light along with it
+        // moving the modelview later must not move the light
         GL11.glLoadIdentity();
         drawATriangle();
 
@@ -182,7 +181,6 @@ class LightingTest {
         assertArrayEquals(new int[] {3}, device.uniformInts("u_colorMaterial"));
     }
 
-    /** minecraft tints its fog with the vertex color standing in for the front ambient alone */
     @Test
     void mapsColorMaterial() {
         GL11.glEnable(GL11.GL_LIGHTING);

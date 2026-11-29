@@ -4,7 +4,6 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
-/** https://developer.mozilla.org/docs/Web/API/Bluetooth/requestDevice#options */
 public interface RequestDeviceOptions extends JSObject {
     static RequestDeviceOptions create(BluetoothLEScanFilter... filters) {
         RequestDeviceOptions options = JSObjects.create();
@@ -12,7 +11,6 @@ public interface RequestDeviceOptions extends JSObject {
         return options;
     }
 
-    /** offers every device, and takes the place of the filters */
     static RequestDeviceOptions acceptAll() {
         RequestDeviceOptions options = JSObjects.create();
         options.setAcceptAllDevices(true);
@@ -25,7 +23,6 @@ public interface RequestDeviceOptions extends JSObject {
     @JSProperty
     void setAcceptAllDevices(boolean acceptAllDevices);
 
-    /** services the page may use beyond those the filters name */
     @JSProperty
     void setOptionalServices(String[] services);
 }

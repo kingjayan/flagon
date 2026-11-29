@@ -26,12 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * the adapter is what {@code java.io} calls, so these are the calls {@code File},
- * {@code FileInputStream} and {@code RandomAccessFile} make on it.
- */
 class StoreFileSystemTest {
-
     private MemoryFileStore store;
     private VirtualFileSystem fs;
 
@@ -59,7 +54,6 @@ class StoreFileSystemTest {
         Resources.clear();
     }
 
-    /** a pack whose files all sit beside the jars; null content is a file kept apart */
     private static void ship(String... namesAndContents) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
@@ -109,7 +103,7 @@ class StoreFileSystemTest {
         assertTrue(store.isFile("/assets/indexes/new.json"));
     }
 
-    /** a read of a shipped file never asks the store, which may suspend */
+    // shipped reads skip the store, which may suspend
     @Test
     void findsShippedWithoutStore() throws IOException {
         ship("options.txt", "shipped");
@@ -146,7 +140,6 @@ class StoreFileSystemTest {
         assertArrayEquals(bytes("hello"), store.read("/notes.txt"));
     }
 
-    /** a stream holds its contents until it is closed, which is when it closes its accessor. */
     @Test
     void writesOnFlush() throws IOException {
         store.createFile("/notes.txt");
@@ -160,7 +153,7 @@ class StoreFileSystemTest {
         accessor.close();
     }
 
-    /** a read-write file is written once, when it is closed, so a chunk of writes never yields */
+    // written once on close, so writes never yield
     @Test
     void writesOnClose() throws IOException {
         store.write("/notes.txt", bytes("hello world"));
@@ -175,7 +168,6 @@ class StoreFileSystemTest {
         assertThrows(IOException.class, () -> accessor.write(bytes("!"), 0, 1));
     }
 
-    /** until the writer runs, an open or a length sees what was closed, not the store */
     @Test
     void readsBeforeWriteBack() throws IOException {
         List<Runnable> writer = new ArrayList<>();
@@ -199,7 +191,6 @@ class StoreFileSystemTest {
         assertEquals(1, writer.size());
     }
 
-    /** a file that goes between the check and the read opens as missing, as java.io has it */
     @Test
     void handlesVanishedFile() {
         store.write("/level.dat", bytes("x"));
@@ -283,7 +274,6 @@ class StoreFileSystemTest {
         assertNull(fs.getFile("/absent").createAccessor(true, false, false));
     }
 
-    /** what new FileOutputStream("/absent") does: the file appears. */
     @Test
     void createsOnWrite() throws IOException {
         VirtualFileAccessor accessor = fs.getFile("/fresh.txt").createAccessor(true, true, false);
@@ -351,7 +341,7 @@ class StoreFileSystemTest {
 
         org.junit.jupiter.api.Assertions.assertThrows(IOException.class,
                 () -> accessor.read(new byte[1], 0, 1));
-        // closing twice is what a try-with-resources does after an explicit close
+        // try-with-resources closes again
         accessor.close();
     }
 

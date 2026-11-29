@@ -10,9 +10,7 @@ import java.io.RandomAccessFile;
 import java.io.BufferedReader;
 import java.util.Arrays;
 
-/** java.io on the directory the host preopened as / */
 public final class FilesProgram implements Program {
-
     @Override
     public String id() {
         return "files";

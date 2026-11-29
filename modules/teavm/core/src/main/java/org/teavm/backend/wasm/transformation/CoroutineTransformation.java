@@ -13,8 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: a branch out of either arm of a split conditional leaves the whole conditional, not
-// only its then arm, and a split block that takes values off the stack declares them
+// flagon: branches out of either split arm leave the whole if; split blocks type their stack inputs
 package org.teavm.backend.wasm.transformation;
 
 import java.util.ArrayList;

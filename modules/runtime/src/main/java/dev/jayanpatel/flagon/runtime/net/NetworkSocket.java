@@ -9,11 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-/**
- * everything {@code java.net.Socket} does, over the platform's {@link Network}
- */
 public final class NetworkSocket {
-
     private final Network network;
     private Connection connection;
     private String host;
@@ -31,7 +27,6 @@ public final class NetworkSocket {
         this.network = network;
     }
 
-    /** @throws IOException if the address refused, is not allowed, or cannot be reached */
     public void connect(String host, int port, int timeoutMillis) throws IOException {
         if (closed) {
             throw new IOException("socket is closed");
@@ -48,8 +43,7 @@ public final class NetworkSocket {
         if (!network.isAvailable()) {
             throw new IOException("this host has no network; " + network.name());
         }
-        // the connect timeout is the host's to honor: connect blocks, and there is no way to
-        // hand it a deadline through the network abstraction
+        // the host owns the connect timeout; connect blocks
         try {
             connection = network.connect(host, port);
         } catch (NetworkException refused) {
@@ -87,9 +81,6 @@ public final class NetworkSocket {
         return timeout;
     }
 
-    /**
-     * records the read timeout, which reads here cannot act on
-     */
     public void setSoTimeout(int millis) throws IOException {
         if (millis < 0) {
             throw new IllegalArgumentException("a timeout of " + millis + " ms is not a wait");
@@ -135,7 +126,6 @@ public final class NetworkSocket {
     }
 
     private final class SocketInput extends InputStream {
-
         private final Connection connection;
         private boolean ended;
 
@@ -195,7 +185,6 @@ public final class NetworkSocket {
     }
 
     private final class SocketOutput extends OutputStream {
-
         private final Connection connection;
 
         private SocketOutput(Connection connection) {

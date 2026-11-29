@@ -6,12 +6,7 @@ import java.lang.annotation.Annotation;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * a record's component. the build sends Class.getRecordComponents here; the names and their
- * order come from what the build kept of the record, or from its fields when it kept nothing.
- */
 public final class RecordComponent implements AnnotatedElement {
-
     private final Class<?> declaringRecord;
     private final String name;
     private final Class<?> type;
@@ -29,7 +24,6 @@ public final class RecordComponent implements AnnotatedElement {
         this.field = find(() -> declaringRecord.getDeclaredField(name));
     }
 
-    /** the components of a record, or null for any other class */
     public static RecordComponent[] of(Class<?> record) {
         if (record.getSuperclass() != Record.class) {
             return null;

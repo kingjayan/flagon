@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: an export of the program takes and gives numbers only, which wasm passes without glue
+// flagon: program exports pass numbers only
 package org.teavm.backend.wasm.dependencies;
 
 import org.teavm.dependency.AbstractDependencyListener;

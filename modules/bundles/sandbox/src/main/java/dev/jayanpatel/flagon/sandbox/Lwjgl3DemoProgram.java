@@ -10,9 +10,7 @@ import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
-/** exercises the lwjgl 3 surface in the browser */
 public final class Lwjgl3DemoProgram implements Program {
-
     @Override
     public String id() {
         return "lwjgl3";

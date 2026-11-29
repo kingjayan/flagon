@@ -18,7 +18,6 @@ test.describe('shell design', () => {
         await open(page, 'js', 'program=lwjgl');
         await expect(page.locator('#display')).toBeVisible({ timeout: 30_000 });
 
-        // how far a surface is lifted off the page, whatever the shadow is spelled as
         const liftOf = (selector: string) =>
             page.locator(selector).evaluate((node) => {
                 const shadow = getComputedStyle(node).boxShadow;
@@ -56,7 +55,7 @@ test.describe('shell design', () => {
                     '.tagline',
                     '.phases li',
                 ].map(measure),
-                // the scale is declared once, in custom properties, and this is that list
+                // the scale's custom properties
                 scale: ['--small', '--detail', '--body', '--title'].map((name) => {
                     const probe = document.createElement('span');
                     probe.style.fontSize = root.getPropertyValue(name);
@@ -105,7 +104,7 @@ test.describe('shared design', () => {
         const shell = await tokensOf(page, '/');
         const play = await tokensOf(page, '/play/?bundle=nonesuch');
 
-        // the shell follows the reader; /play/ presents a program, so it stays dark either way
+        // /play/ stays dark either way
         expect(play['--ink']).not.toBe(shell['--ink']);
 
         await page.emulateMedia({ colorScheme: 'dark' });

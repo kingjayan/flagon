@@ -23,9 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** renders the typescript declarations of a teavm es module from its class files */
 final class Declarations {
-
     private static final String JSO = "org/teavm/jso/";
     private static final String JS_OBJECT = JSO + "JSObject";
 
@@ -47,12 +45,10 @@ final class Declarations {
             Map.entry(JSO + "core/JSSymbol", "symbol"),
             Map.entry(JSO + "core/JSUndefined", "undefined"));
 
-    /** what teavm passes for an array marked @JSByRef */
     private static final Map<String, String> TYPED_ARRAYS = Map.of(
             "B", "Int8Array", "S", "Int16Array", "C", "Uint16Array", "I", "Int32Array",
             "J", "BigInt64Array", "F", "Float32Array", "D", "Float64Array");
 
-    /** names typescript refuses for a parameter or a function of a module */
     private static final Set<String> RESERVED = Set.of(
             "arguments", "await", "debugger", "delete", "eval", "export", "function", "in", "let",
             "typeof", "var", "with", "yield");
@@ -69,7 +65,6 @@ final class Declarations {
         this.classes = classes;
     }
 
-    /** @return the declarations of the module whose entry point is mainClass */
     String module(String mainClass) {
         entry = mainClass.replace('.', '/');
         ClassModel main = load(entry).orElseThrow(
@@ -92,7 +87,7 @@ final class Declarations {
                 function(out, method);
             }
         }
-        // a declaration can name types that need declarations of their own
+        // declared types can need their own declarations
         for (int i = 0; i < queue.size(); i++) {
             out.append('\n');
             ClassModel cls = load(queue.get(i)).orElseThrow();
@@ -116,7 +111,6 @@ final class Declarations {
         }
     }
 
-    /** a java class with @JSExport members, which the module exports by name */
     private void javaClass(StringBuilder out, ClassModel cls) {
         out.append("export class ").append(declared.get(name(cls))).append(" {\n");
         var members = new Members();
@@ -147,7 +141,6 @@ final class Declarations {
         out.append("}\n");
     }
 
-    /** a javascript object that java declares as an interface or an abstract class */
     private void jsInterface(StringBuilder out, ClassModel cls) {
         out.append("export interface ").append(declared.get(name(cls)));
         var parents = parents(cls)
@@ -171,7 +164,6 @@ final class Declarations {
         out.append("}\n");
     }
 
-    /** the properties and methods of one declaration, a property merged from its accessors */
     private final class Members {
         private final Map<String, String[]> properties = new LinkedHashMap<>();
         private final List<String> methods = new ArrayList<>();
@@ -225,7 +217,6 @@ final class Declarations {
         return method.methodTypeSymbol().parameterCount() == 0 ? Kind.GETTER : Kind.SETTER;
     }
 
-    /** the name javascript sees, by the rules of teavm's JSObjectClassTransformer */
     private static String alias(MethodModel method) {
         String name = method.methodName().stringValue();
         Kind kind = kind(method);
@@ -353,7 +344,6 @@ final class Declarations {
                 .orElse("Function");
     }
 
-    /** @return the name a declaration of the class goes by, queueing it the first time */
     private String declare(String name) {
         return declared.computeIfAbsent(name, key -> {
             String base = jsName(load(key).orElseThrow());
@@ -375,7 +365,6 @@ final class Declarations {
         return name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('$')) + 1);
     }
 
-    /** whether teavm exports a java class from the module, as it has @JSExport members */
     private boolean exportsMembers(String name) {
         if (name.equals(entry) || isJavaScript(name)) {
             return false;
@@ -388,7 +377,6 @@ final class Declarations {
         return false;
     }
 
-    /** whether the class is a javascript object, by the rules of teavm's JSTypeHelper */
     private boolean isJavaScript(String name) {
         if (name.equals(JS_OBJECT)) {
             return true;

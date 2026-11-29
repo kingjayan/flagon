@@ -13,9 +13,7 @@ import org.teavm.jso.typedarrays.Int8Array;
 
 import java.io.IOException;
 
-/** {@link Drawing} over OffscreenCanvas, and the image decoder web/src/images.ts installs */
 public final class BrowserDrawing implements Drawing {
-
     @JSFunctor
     interface Decoded extends JSObject {
         void call(String error, int width, int height, Int8Array rgba);

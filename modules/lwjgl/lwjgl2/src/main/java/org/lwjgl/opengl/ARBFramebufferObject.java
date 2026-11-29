@@ -4,11 +4,7 @@ import dev.jayanpatel.flagon.lwjgl.internal.Framebuffers;
 
 import java.nio.IntBuffer;
 
-/**
- * the ARB_framebuffer_object names for what gl 3.0 took into core
- */
 public final class ARBFramebufferObject {
-
     public static final int GL_FRAMEBUFFER = 0x8D40;
     public static final int GL_RENDERBUFFER = 0x8D41;
     public static final int GL_FRAMEBUFFER_BINDING = 0x8CA6;

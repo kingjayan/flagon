@@ -1,8 +1,6 @@
 package java.util.concurrent;
 
-/** a thread of a fork/join pool; a task forked on it goes to the same pool. */
 public class ForkJoinWorkerThread extends Thread {
-
     private final ForkJoinPool pool;
     private final int index;
 

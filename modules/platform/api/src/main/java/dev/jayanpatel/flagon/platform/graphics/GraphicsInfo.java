@@ -1,6 +1,5 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
-/** a string the device describes itself with. */
 public enum GraphicsInfo {
     VENDOR,
     RENDERER,

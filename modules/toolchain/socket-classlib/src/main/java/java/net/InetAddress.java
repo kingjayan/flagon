@@ -1,8 +1,6 @@
 package java.net;
 
-/** a host by name */
 public class InetAddress {
-
     private final String host;
 
     InetAddress(String host) {
@@ -50,7 +48,6 @@ public class InetAddress {
         return host;
     }
 
-    /** the name, unresolved; nothing here knows the number behind it */
     public String getHostAddress() {
         return host;
     }
@@ -67,7 +64,6 @@ public class InetAddress {
         return "localhost".equals(host) || "127.0.0.1".equals(host) || "::1".equals(host);
     }
 
-    /** @return false: without resolving, nothing here can be reached to find out */
     public boolean isReachable(int timeout) {
         return false;
     }

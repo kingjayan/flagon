@@ -7,7 +7,6 @@ import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
 final class HostBridges {
-
     private HostBridges() {
     }
 
@@ -38,7 +37,6 @@ final class HostBridges {
         return host;
     }
 
-    /** the page's window, or a worker's global scope */
     @JSBody(script = "return self;")
     static native JSObject scope();
 

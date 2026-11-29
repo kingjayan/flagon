@@ -85,7 +85,7 @@ public final class TCurrency implements TSerializable {
     }
 
     public String getSymbol(TLocale locale) {
-        // flagon: the symbol comes from Intl
+        // flagon: symbol from Intl
         return CLDRHelper.getCurrencySymbol(locale.getLanguage(), locale.getCountry(), getCurrencyCode());
     }
 
@@ -102,7 +102,7 @@ public final class TCurrency implements TSerializable {
     }
 
     public String getDisplayName(TLocale locale) {
-        // flagon: the name comes from Intl
+        // flagon: name from Intl
         String name = CLDRHelper.getDisplayName(locale.getLanguage(), locale.getCountry(), "currency",
                 getCurrencyCode());
         return name != null ? name : getCurrencyCode();

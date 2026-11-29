@@ -8,11 +8,7 @@ import dev.jayanpatel.flagon.platform.graphics.BlendFactor;
 import java.nio.IntBuffer;
 import java.nio.FloatBuffer;
 
-/**
- * the core-profile half of gl 1.4: separate blending and point parameters
- */
 public class GL14C extends GL13 {
-
     protected GL14C() {
     }
 
@@ -101,7 +97,6 @@ public class GL14C extends GL13 {
                     call + ": unknown blend equation 0x" + Integer.toHexString(mode));
         };
     }
-    /** one draw per range, which is what a desktop driver does with the arrays anyway. */
     public static void glMultiDrawArrays(int mode, IntBuffer first, IntBuffer count) {
         if (first.remaining() != count.remaining()) {
             throw new IllegalArgumentException(
@@ -117,7 +112,7 @@ public class GL14C extends GL13 {
         switch (parameter) {
             case GL_POINT_SIZE_MIN -> state().setPointSizeMin(value);
             case GL_POINT_SIZE_MAX -> state().setPointSizeMax(value);
-            // fading a point by its alpha needs the distance the shader does not carry
+            // fading needs a distance the shader lacks
             case GL_POINT_FADE_THRESHOLD_SIZE, GL_POINT_DISTANCE_ATTENUATION ->
                     throw new UnsupportedOperationException(
                             "glPointParameter does not emulate 0x" + Integer.toHexString(parameter)

@@ -4,9 +4,7 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
-/** a stun or turn server of RTCConfiguration */
 public interface RTCIceServer extends JSObject {
-    /** @param url such as stun:stun.example.com:3478 */
     static RTCIceServer create(String url) {
         RTCIceServer server = JSObjects.create();
         server.setUrls(url);

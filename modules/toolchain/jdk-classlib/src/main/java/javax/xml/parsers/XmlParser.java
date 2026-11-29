@@ -4,9 +4,7 @@ import org.w3c.dom.Document;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 
-/** a non-validating parser: elements, attributes, text, cdata and comments; dtds are skipped */
 final class XmlParser {
-
     private final CharSequence text;
 
     private int at;

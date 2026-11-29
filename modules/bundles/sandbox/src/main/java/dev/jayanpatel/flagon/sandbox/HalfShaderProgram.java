@@ -7,16 +7,11 @@ import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
-/**
- two programs, each supplying one stage and leaving the other to gl's fixed-function pipeline
- */
 public final class HalfShaderProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int MAX_FRAMES = 900;
 
-    /** no fragment shader: gl shades this with the primary colour the vertex stage wrote */
     private static final String VERTEX_ONLY = """
             #version 120
             void main() {
@@ -25,7 +20,6 @@ public final class HalfShaderProgram implements Program {
             }
             """;
 
-    /** no vertex shader: gl transforms and interpolates, this only decides the colour */
     private static final String FRAGMENT_ONLY = """
             #version 120
             void main() {
@@ -85,7 +79,7 @@ public final class HalfShaderProgram implements Program {
         GL11.glColor3f(0.0f, 1.0f, 0.0f);
         triangle(-0.5f);
 
-        // red goes in, and this program's fragment stage swaps it to blue
+        // fragment stage swaps red to blue
         GL20.glUseProgram(fragmentOnly);
         GL11.glColor3f(1.0f, 0.0f, 0.0f);
         triangle(0.5f);

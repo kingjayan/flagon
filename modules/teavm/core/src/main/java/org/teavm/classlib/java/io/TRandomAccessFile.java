@@ -55,7 +55,7 @@ public class TRandomAccessFile implements DataInput, DataOutput, Closeable {
         }
 
         VirtualFile virtualFile = file.findVirtualFile();
-        // the jdk creates a missing file when it opens one to write, as minecraft's region files are
+        // the jdk creates missing files on write, like minecraft's region files
         if (!readOnly && (virtualFile == null || !virtualFile.exists())) {
             VirtualFile parent = file.findParentFile();
             if (parent != null && parent.isDirectory()) {

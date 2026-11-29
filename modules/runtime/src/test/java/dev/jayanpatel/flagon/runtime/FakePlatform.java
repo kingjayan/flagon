@@ -16,9 +16,7 @@ import dev.jayanpatel.flagon.platform.fs.MemoryFileStore;
 import java.util.ArrayList;
 import java.util.List;
 
-/** In-memory {@link Platform} that records everything the runtime reports. */
 final class FakePlatform implements Platform, Clock, ConsoleSink, RuntimeHost {
-
     final List<String> events = new ArrayList<>();
     final List<String> messages = new ArrayList<>();
     Throwable fatalError;

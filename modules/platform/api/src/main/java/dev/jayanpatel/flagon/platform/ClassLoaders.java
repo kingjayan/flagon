@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Set;
 
 public final class ClassLoaders {
-
     private static final int WARNINGS = 256;
 
     private static final Set<String> TOLD = new HashSet<>();
@@ -52,7 +51,7 @@ public final class ClassLoaders {
         return found;
     }
 
-    // a game can probe many paths
+    // games probe many paths
     private static void warnOnce(String name) {
         if (TOLD.size() >= WARNINGS || !TOLD.add(name)) {
             return;

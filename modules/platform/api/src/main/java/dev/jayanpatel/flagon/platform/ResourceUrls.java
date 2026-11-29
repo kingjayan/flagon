@@ -7,9 +7,7 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLStreamHandler;
 
-/** a url for a file in the pack. the scheme is ours, and only this class opens it. */
 public final class ResourceUrls {
-
     public static final String SCHEME = "flagon";
 
     private static final URLStreamHandler HANDLER = new PackHandler();
@@ -30,7 +28,6 @@ public final class ResourceUrls {
     }
 
     private static final class PackHandler extends URLStreamHandler {
-
         @Override
         protected URLConnection openConnection(URL url) {
             return new PackConnection(url);
@@ -38,7 +35,6 @@ public final class ResourceUrls {
     }
 
     private static final class PackConnection extends URLConnection {
-
         PackConnection(URL url) {
             super(url);
         }

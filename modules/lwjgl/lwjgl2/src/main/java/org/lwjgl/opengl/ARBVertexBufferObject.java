@@ -4,11 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
-/**
- * the ARB_vertex_buffer_object names for what gl 1.5 took into core
- */
 public final class ARBVertexBufferObject {
-
     public static final int GL_ARRAY_BUFFER_ARB = 0x8892;
     public static final int GL_ELEMENT_ARRAY_BUFFER_ARB = 0x8893;
     public static final int GL_STREAM_DRAW_ARB = 0x88E0;

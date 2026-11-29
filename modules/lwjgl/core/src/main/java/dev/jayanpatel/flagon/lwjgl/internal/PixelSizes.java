@@ -1,8 +1,6 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
-/** how many bytes gl pixels take, tightly packed */
 public final class PixelSizes {
-
     private PixelSizes() {
     }
 
@@ -16,7 +14,6 @@ public final class PixelSizes {
         return pixel * width * height * depth;
     }
 
-    /** the bytes one component of a gl type takes */
     public static int component(int type) {
         return switch (type) {
             case 0x1400, 0x1401 -> 1;

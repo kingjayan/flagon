@@ -5,7 +5,6 @@ import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSArray;
 import org.teavm.jso.core.JSPromise;
 
-/** https://developer.mozilla.org/docs/Web/API/BluetoothRemoteGATTServer */
 public interface BluetoothRemoteGATTServer extends JSObject {
     @JSProperty
     boolean isConnected();

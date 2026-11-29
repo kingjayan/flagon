@@ -4,12 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * writes the typescript declarations of a javascript bundle: {@code <out.d.ts> <main class>}.
- * classes come from this tool's class loader, which holds the bundle's classpath.
- */
 public final class WriteTypes {
-
     private WriteTypes() {
     }
 

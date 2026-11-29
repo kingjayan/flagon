@@ -10,11 +10,7 @@ import dev.jayanpatel.flagon.runtime.net.NetworkUrls;
 import java.util.Arrays;
 import java.util.List;
 
-/*
- boot seq
- */
 public final class FlagonRuntime {
-
     public static final String PHASE_PLATFORM = "platform";
     public static final String PHASE_SELECT = "select";
     public static final String PHASE_PROGRAM = "program";

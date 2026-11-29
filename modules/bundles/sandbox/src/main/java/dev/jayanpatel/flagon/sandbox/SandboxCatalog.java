@@ -4,9 +4,8 @@ import dev.jayanpatel.flagon.runtime.ProgramCatalog;
 
 import java.io.IOException;
 
-/** writes the sandbox bundle's catalog beside the bundle. run by the build, never by the page. */
+// run by the build, not the page
 public final class SandboxCatalog {
-
     private SandboxCatalog() {
     }
 

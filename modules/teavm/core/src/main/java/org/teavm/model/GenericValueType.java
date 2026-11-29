@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: an inner class of a generic class is raw by its full name, and only when its owner is raw
+// flagon: inner classes of generics are raw only when the owner is
 package org.teavm.model;
 
 import java.util.ArrayList;

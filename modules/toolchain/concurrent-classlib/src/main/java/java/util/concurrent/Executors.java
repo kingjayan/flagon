@@ -3,7 +3,6 @@ package java.util.concurrent;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class Executors {
-
     private static final AtomicInteger POOLS = new AtomicInteger();
 
     private Executors() {
@@ -25,10 +24,6 @@ public final class Executors {
         return new GreenPool(1, factory);
     }
 
-    /**
-     * a page has one core to give, so an unbounded pool is bounded here. green threads make the
-     * count a scheduling choice rather than a hardware one, and more of them buys nothing.
-     */
     public static ExecutorService newCachedThreadPool() {
         return newFixedThreadPool(Runtime.getRuntime().availableProcessors());
     }
@@ -64,10 +59,6 @@ public final class Executors {
         return new ScheduledThreadPoolExecutor(1, factory);
     }
 
-    /**
-     * the real one hides the pool settings behind a wrapper. nothing here reconfigures a pool
-     * once it is running, so the executor is its own unconfigurable form.
-     */
     public static ExecutorService unconfigurableExecutorService(ExecutorService executor) {
         if (executor == null) {
             throw new NullPointerException("there is no executor to wrap");

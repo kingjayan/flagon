@@ -26,7 +26,6 @@ import dev.jayanpatel.flagon.platform.workers.Workers;
 import org.teavm.jso.JSBody;
 
 public final class BrowserPlatform implements Platform {
-
     private final Clock clock;
     private final ConsoleSink console;
     private final RuntimeHost host;
@@ -63,9 +62,6 @@ public final class BrowserPlatform implements Platform {
                 openNetwork(console));
     }
 
-    /**
-     web audio - silent mixer if not
-     */
     private static AudioDevice openAudio(ConsoleSink console, Clock clock) {
         if (inWorker()) {
             return new SilentAudioDevice(clock);
@@ -164,7 +160,6 @@ public final class BrowserPlatform implements Platform {
         return !inWorker();
     }
 
-    /** a bundle worker has no document, so no canvas, input or audio output */
     @JSBody(script = "return typeof document === 'undefined';")
     private static native boolean inWorker();
 

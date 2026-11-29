@@ -29,7 +29,7 @@ for (const backend of BACKENDS) {
             await open(page, backend, 'program=halfshader');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 
-            // red went in, and the fragment shader swaps bgr, so blue comes out
+            // frag swaps bgr: red in, blue out
             const right = await readPixel(page, 480, 200);
             expect(right[2]).toBeGreaterThan(180);
             expect(right[0]).toBeLessThan(80);

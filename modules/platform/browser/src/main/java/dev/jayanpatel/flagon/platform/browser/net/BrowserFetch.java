@@ -17,13 +17,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** {@link Fetch} over the page's fetch, which web/src/fetch.ts installs; CORS applies */
 public final class BrowserFetch implements Fetch {
-
     private static final String TIMED_OUT = "timed out";
 
     interface Answer extends JSObject {
-
         @JSProperty
         int getStatus();
 

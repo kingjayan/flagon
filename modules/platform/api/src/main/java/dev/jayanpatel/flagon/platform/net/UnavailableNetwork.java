@@ -1,10 +1,6 @@
 package dev.jayanpatel.flagon.platform.net;
 
-/**
- * the network of a host that has none
- */
 public final class UnavailableNetwork implements Network {
-
     private final String reason;
 
     public UnavailableNetwork(String reason) {

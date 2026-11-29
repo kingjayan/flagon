@@ -16,9 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-/** the path gson takes from a List<X> to its Collection<E>, to find what X is */
 class GenericSupertypesTest {
-
     @Test
     void liftsElemType() {
         TypeVariable<?>[] element = Classes.getTypeParameters(ArrayList.class);

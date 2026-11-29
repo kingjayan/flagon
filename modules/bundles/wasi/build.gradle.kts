@@ -17,7 +17,7 @@ bundle {
 
 val component = layout.buildDirectory.file("wasi/wasi.wasm")
 
-// runs the component under wasmtime, so it needs wasm-tools and wasmtime where test does not
+// needs wasm-tools and wasmtime
 testing {
     suites {
         register<JvmTestSuite>("wasiTest") {

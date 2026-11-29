@@ -52,9 +52,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # ci already ran the browser suite on main, so require its green run
-      # instead of running it again. ci skips doc-only commits, so walk back
-      # to the nearest commit it ran on and allow only ignored paths since.
+      # reuse ci's green run; doc-only commits have none
       - name: Require a green ci run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,7 +60,7 @@ jobs:
           ignored='^([^/]+\.md|web/docs/images/.*|LICENSE)$'
           for sha in $(git rev-list --first-parent -n 50 "$GITHUB_SHA"); do
             runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&event=push"
-            # the version bump's own run starts with the tag, so wait for it
+            # the bump's run starts with the tag
             while [ "$(gh api "$runs" --jq '[.workflow_runs[] | select(.status != "completed")] | length')" != 0 ]; do
               sleep 30
             done

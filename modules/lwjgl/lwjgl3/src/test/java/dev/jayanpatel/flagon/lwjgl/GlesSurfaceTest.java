@@ -20,10 +20,7 @@ import java.util.zip.ZipFile;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** checks the gl es classes against lwjgl's own: the same calls and constants, and no others. */
 class GlesSurfaceTest {
-
-    /** classes that carry every call and constant of the real ones */
     private static final Set<String> WHOLE = Set.of("GLES20", "GLES30");
 
     @ParameterizedTest
@@ -70,7 +67,7 @@ class GlesSurfaceTest {
         if (WHOLE.contains(simple)) {
             for (MethodModel method : real.methods()) {
                 String key = method.methodName().stringValue() + method.methodType().stringValue();
-                // ngl calls take raw addresses, which programs reach only through the gl calls
+                // ngl calls take raw addresses
                 if (realMembers.contains(key) && !key.startsWith("ngl") && !key.startsWith("<")
                         && !ourMembers.contains(key)) {
                     wrong.add("missing " + simple + "." + key);

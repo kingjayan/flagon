@@ -7,10 +7,8 @@ import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSPromise;
 import org.teavm.jso.core.JSUndefined;
 
-/** https://developer.mozilla.org/docs/Web/API/VideoDecoder */
 @JSClass
 public class VideoDecoder implements JSObject {
-
     public VideoDecoder(VideoDecoderInit init) {
     }
 
@@ -20,7 +18,6 @@ public class VideoDecoder implements JSObject {
     public static native JSPromise<CodecSupport<VideoDecoderConfig>> isConfigSupported(
             VideoDecoderConfig config);
 
-    /** unconfigured, configured or closed */
     @JSProperty
     public native String getState();
 
@@ -31,7 +28,6 @@ public class VideoDecoder implements JSObject {
 
     public native void decode(EncodedVideoChunk input);
 
-    /** settles once every queued input has come out */
     public native JSPromise<JSUndefined> flush();
 
     public native void reset();

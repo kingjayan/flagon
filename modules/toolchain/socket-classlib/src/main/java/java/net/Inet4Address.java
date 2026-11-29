@@ -1,8 +1,6 @@
 package java.net;
 
-/** an ipv4 address that keeps its four bytes */
 public final class Inet4Address extends InetAddress {
-
     private final byte[] address;
 
     Inet4Address(byte[] address) {

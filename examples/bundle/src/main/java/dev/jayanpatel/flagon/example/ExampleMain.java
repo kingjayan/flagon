@@ -8,10 +8,7 @@ import org.example.blocks.BlocksGame;
 import org.example.spinner.SpinnerApp;
 import org.lwjgl.guide.HelloWorld;
 
-//the whole of what a bundle for an application jar has to say: which host, and which main
-
 public final class ExampleMain {
-
     private ExampleMain() {}
 
     public static void main(String[] arguments) {

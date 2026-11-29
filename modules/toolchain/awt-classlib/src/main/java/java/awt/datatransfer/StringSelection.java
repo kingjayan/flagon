@@ -1,8 +1,6 @@
 package java.awt.datatransfer;
 
-/** a piece of text on its way to or from the clipboard */
 public class StringSelection implements Transferable, ClipboardOwner {
-
     private static final DataFlavor[] FLAVORS = {DataFlavor.stringFlavor};
 
     private final String text;

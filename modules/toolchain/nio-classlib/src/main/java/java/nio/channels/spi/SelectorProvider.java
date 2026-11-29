@@ -5,7 +5,6 @@ import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 
 public abstract class SelectorProvider {
-
     private static final SelectorProvider PAGE = new SelectorProvider() {
         @Override
         public SocketChannel openSocketChannel() {
@@ -26,7 +25,6 @@ public abstract class SelectorProvider {
     protected SelectorProvider() {
     }
 
-    /** selectors open, empty, for event loops that also run tasks; channels do not */
     public static SelectorProvider provider() {
         return PAGE;
     }

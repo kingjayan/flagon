@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AL10Test {
-
     private static final class TestClock implements Clock {
         long millis = 1_000L;
 
@@ -91,7 +90,6 @@ class AL10Test {
         assertEquals(16_000, AL10.alGetBufferi(buffer, AL10.AL_SIZE));
     }
 
-    /** openal hands an error back one call later rather than throwing, and callers poll for it. */
     @Test
     void latchesUnknownName() {
         AL10.alSourcePlay(4_242);
@@ -239,7 +237,6 @@ class AL10Test {
         assertEquals(1.0f, AL10.alGetSourcef(source, AL10.AL_GAIN));
     }
 
-    /** a cone angle that quietly did nothing would be a sound at the wrong volume forever. */
     @Test
     void namesUnknownParam() {
         int source = AL10.alGenSources();
@@ -250,7 +247,6 @@ class AL10Test {
         assertTrue(thrown.getMessage().contains("alSourcef"), thrown.getMessage());
     }
 
-    /** a stream is buffers handed over, played through, and handed back to be refilled. */
     @Test
     void unqueuesPlayed() {
         int source = AL10.alGenSources();
@@ -297,7 +293,6 @@ class AL10Test {
         assertEquals(AL10.AL_INVALID_OPERATION, AL10.alGetError());
     }
 
-    /** paulscode sets a stopped stream's buffer to rewind it */
     @Test
     void acceptsBufOnStoppedQueue() {
         int source = AL10.alGenSources();
@@ -336,7 +331,6 @@ class AL10Test {
         assertEquals(AL10.AL_INVALID_VALUE, AL10.alGetError());
     }
 
-    /** the device is told the model; what a source was told about distance never changes. */
     @Test
     void setsDistModel() {
         int source = AL10.alGenSources();
@@ -391,7 +385,7 @@ class AL10Test {
         assertEquals(400.0f, device.speedOfSound());
         assertEquals(400.0f, AL10.alGetFloat(AL10.AL_SPEED_OF_SOUND));
 
-        // al 1.0 named the same speed the other way round
+        // al 1.0 had the opposite name
         AL10.alDopplerVelocity(320.0f);
         assertEquals(320.0f, device.speedOfSound());
         assertEquals(AL10.AL_NO_ERROR, AL10.alGetError());

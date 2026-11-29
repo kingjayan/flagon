@@ -10,11 +10,8 @@ import org.teavm.jso.typedarrays.Float32Array;
 import org.teavm.jso.typedarrays.Int32Array;
 import org.teavm.jso.typedarrays.Uint32Array;
 
-/** the webgl2 calls {@link WebGLEsContext} makes; objects stay opaque, offsets are numbers */
 interface WebGL2Es extends JSObject {
-
     interface ActiveInfo extends JSObject {
-
         @JSProperty
         String getName();
 
@@ -26,7 +23,6 @@ interface WebGL2Es extends JSObject {
     }
 
     interface PrecisionFormat extends JSObject {
-
         @JSProperty
         int getRangeMin();
 

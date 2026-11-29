@@ -1,8 +1,6 @@
 package java.security;
 
-/** thrown when something is wrong with a key */
 public class KeyException extends GeneralSecurityException {
-
     public KeyException() {
         super();
     }

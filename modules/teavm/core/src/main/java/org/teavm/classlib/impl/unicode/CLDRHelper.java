@@ -13,8 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: locale data comes from the page's Intl, not from cldr data compiled into the bundle.
-// only the default locale, the available locales and the week rules stay compiled in.
+// flagon: locale data from Intl; only default locale, available locales and week rules compiled in
 package org.teavm.classlib.impl.unicode;
 
 import java.util.ArrayList;
@@ -28,10 +27,10 @@ import org.teavm.platform.metadata.StringResource;
 
 public final class CLDRHelper {
     private static final String[] STYLES = { "full", "long", "medium", "short" };
-    /** 2001-01-01, when every zone keeps standard time in its winter */
+    // 2001-01-01: standard time everywhere in winter
     private static final double WINTER = 978307200000.0;
 
-    // plain gets and puts: a lambda's apply can pause somewhere, and would make this all async
+    // plain get/put: lambda apply can pause and make this async
     private static final Map<String, Object> cache = new HashMap<>();
 
     private CLDRHelper() {
@@ -41,7 +40,6 @@ public final class CLDRHelper {
         return !country.isEmpty() ? language + "-" + country : language;
     }
 
-    /** @return the locale as a tag Intl takes, such as en-US, or und for the root locale */
     public static String tag(String language, String country) {
         String code = getCode(language, country);
         String key = "tag " + code;
@@ -96,10 +94,6 @@ public final class CLDRHelper {
         return names(language, country, "weekday", "short");
     }
 
-    /**
-     * @param field month (from january), weekday (from sunday), era or dayPeriod
-     * @param width long, short or narrow
-     */
     public static String[] names(String language, String country, String field, String width) {
         String tag = tag(language, country);
         String key = "names " + tag + " " + field + " " + width;
@@ -131,10 +125,6 @@ public final class CLDRHelper {
 
     public static native ResourceMap<IntResource> getFirstDayOfWeek();
 
-    /**
-     * @param dateStyle a java.text.DateFormat style, or -1 for no date
-     * @return a SimpleDateFormat pattern of the locale's style
-     */
     public static String resolveDatePattern(String language, String country, int dateStyle,
             int timeStyle) {
         String tag = tag(language, country);
@@ -217,7 +207,6 @@ public final class CLDRHelper {
         return numberPattern(numberParts(language, country, "currency"));
     }
 
-    /** @return grouping, decimal, percent, minus, exponent, infinity and nan */
     public static String[] resolveDecimalSymbols(String language, String country) {
         String[] decimal = numberParts(language, country, "decimal");
         return new String[] {
@@ -318,7 +307,6 @@ public final class CLDRHelper {
         return out;
     }
 
-    /** @return the text, quoted when it has a letter or one of the special characters */
     private static String quote(String text, String special) {
         boolean plain = true;
         for (int i = 0; i < text.length() && plain; i++) {

@@ -5,7 +5,6 @@ import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSPromise;
 import org.teavm.jso.core.JSUndefined;
 
-/** https://developer.mozilla.org/docs/Web/API/WritableStream */
 public interface WritableStream extends JSObject {
     @JSProperty
     boolean isLocked();

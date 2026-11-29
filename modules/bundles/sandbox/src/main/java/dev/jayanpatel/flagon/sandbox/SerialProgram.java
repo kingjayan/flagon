@@ -16,9 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** reads what the jvm wrote, and writes the same bytes back */
 public final class SerialProgram implements Program {
-
     @Override
     public String id() {
         return "serial";
@@ -61,7 +59,6 @@ public final class SerialProgram implements Program {
                 + ((Throwable) back[1]).getMessage() + " caused by " + cause.getMessage());
     }
 
-    /** the fixture is kept apart from the pack, so it may arrive after the program starts */
     private byte[] fixture() throws IOException, InterruptedException {
         for (int tries = 0; ; tries++) {
             try (InputStream in = getClass().getResourceAsStream("serial.bin")) {

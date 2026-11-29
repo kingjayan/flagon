@@ -1,10 +1,6 @@
 package java.net;
 
-/**
- where my password at bro
- */
 public abstract class Authenticator {
-
     public enum RequestorType {
         PROXY,
         SERVER

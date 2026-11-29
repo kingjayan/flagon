@@ -6,7 +6,6 @@ import dev.jayanpatel.flagon.runtime.MainProgram;
 import dev.jayanpatel.flagon.runtime.ProgramRegistry;
 
 public final class PausingMain {
-
     private PausingMain() {
     }
 
@@ -38,7 +37,7 @@ public final class PausingMain {
         }
     }
 
-    /** the wait's own exception checks can pause here, and must not cut its timer short */
+    // its exception checks may pause; keep the timer
     private static boolean waitTimesOut() throws InterruptedException {
         Object lock = new Object();
         long started = System.currentTimeMillis();

@@ -4,9 +4,7 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** a body sent as {@code Transfer-Encoding: chunked}, handed back as the bytes it stands for */
 final class ChunkedStream extends InputStream {
-
     private final InputStream source;
     private int left;
     private boolean ended;
@@ -50,7 +48,6 @@ final class ChunkedStream extends InputStream {
         source.close();
     }
 
-    /** @return false at the terminating zero-length chunk, trailers and all */
     private boolean nextChunk() throws IOException {
         String header = HttpLines.readLine(source);
         int extension = header.indexOf(';');

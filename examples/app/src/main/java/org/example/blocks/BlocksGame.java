@@ -17,11 +17,7 @@ import java.io.FileInputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
-/**
- * a whole small game: a loop, input, textures, sound, a saved high score and a pause
- */
 public final class BlocksGame {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int RATE = 60;
@@ -46,7 +42,6 @@ public final class BlocksGame {
 
     private static final String SAVE = "/flagon/blocks-high.txt";
 
-    /** 0-9 as five columns of seven rows, one bit per pixel, drawn as quads */
     private static final int[] DIGITS = {
             0x7B6F, 0x2492, 0x73E7, 0x73CF, 0x5BE4, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF,
     };
@@ -116,8 +111,6 @@ public final class BlocksGame {
         release();
     }
 
-    // the game
-
     private void buildLevel() {
         java.util.Arrays.fill(bricks, true);
         cleared = 0;
@@ -132,7 +125,6 @@ public final class BlocksGame {
     }
 
     private void step() {
-
         boolean watching = Display.isActive() && Display.isVisible();
         if (paused != !watching) {
             paused = !watching;
@@ -250,8 +242,6 @@ public final class BlocksGame {
         return BRICK_TOP + (index / COLUMNS) * BRICK_HEIGHT;
     }
 
-    // drawing
-
     private void draw() {
         GL11.glClearColor(0.05f, 0.06f, 0.11f, 1.0f);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
@@ -314,7 +304,6 @@ public final class BlocksGame {
         GL11.glVertex2f(x + width, y);
     }
 
-    /** the hud, one quad per lit pixel of the little font above */
     private static void digits(int value, float x, float y) {
         String written = Integer.toString(value);
         for (int at = 0; at < written.length(); at++) {
@@ -327,8 +316,6 @@ public final class BlocksGame {
             }
         }
     }
-
-    // the pieces a host has to supply
 
     private static int buildTexture() {
         int size = 8;

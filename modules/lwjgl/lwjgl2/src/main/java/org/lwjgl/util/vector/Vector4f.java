@@ -2,11 +2,7 @@ package org.lwjgl.util.vector;
 
 import java.nio.FloatBuffer;
 
-/**
- * a four component vector of floats
- */
 public class Vector4f extends Vector implements ReadableVector4f {
-
     public float x;
     public float y;
     public float z;
@@ -30,7 +26,6 @@ public class Vector4f extends Vector implements ReadableVector4f {
         this.w = w;
     }
 
-    /** @param result takes the sum, or a new vector holds it if this is null */
     public static Vector4f add(Vector4f left, Vector4f right, Vector4f result) {
         if (result == null) {
             return new Vector4f(left.x + right.x, left.y + right.y,
@@ -40,7 +35,6 @@ public class Vector4f extends Vector implements ReadableVector4f {
         return result;
     }
 
-    /** @param result takes the difference, or a new vector holds it if this is null */
     public static Vector4f sub(Vector4f left, Vector4f right, Vector4f result) {
         if (result == null) {
             return new Vector4f(left.x - right.x, left.y - right.y,

@@ -25,7 +25,6 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 public interface HttpResponse<T> {
-
     int statusCode();
 
     HttpRequest request();
@@ -41,7 +40,6 @@ public interface HttpResponse<T> {
     HttpClient.Version version();
 
     interface ResponseInfo {
-
         int statusCode();
 
         HttpHeaders headers();
@@ -51,25 +49,21 @@ public interface HttpResponse<T> {
 
     @FunctionalInterface
     interface BodyHandler<T> {
-
         BodySubscriber<T> apply(ResponseInfo responseInfo);
     }
 
     interface BodySubscriber<T> extends Flow.Subscriber<List<ByteBuffer>> {
-
         CompletionStage<T> getBody();
     }
 
-    /** a browser never pushes, so these are never asked for */
+    // browsers never push
     interface PushPromiseHandler<T> {
-
         void applyPushPromise(HttpRequest initiatingRequest, HttpRequest pushPromiseRequest,
                               Function<BodyHandler<T>, CompletableFuture<HttpResponse<T>>>
                                       acceptor);
     }
 
     class BodyHandlers {
-
         private BodyHandlers() {
         }
 
@@ -169,7 +163,6 @@ public interface HttpResponse<T> {
     }
 
     class BodySubscribers {
-
         private BodySubscribers() {
         }
 

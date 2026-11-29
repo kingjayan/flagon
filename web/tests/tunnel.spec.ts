@@ -28,7 +28,7 @@ test.describe('wire words', () => {
     });
 });
 
-// a websocket that never touches the network, so the flow control can be driven a byte at a time
+// offline socket to drive flow control byte by byte
 class FakeSocket {
     static OPEN = 1;
     readyState = 1;

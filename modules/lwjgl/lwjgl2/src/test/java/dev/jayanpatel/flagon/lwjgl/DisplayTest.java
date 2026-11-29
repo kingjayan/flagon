@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DisplayTest {
-
     private FakeDisplayPlatform platform;
 
     @BeforeEach
@@ -30,7 +29,6 @@ class DisplayTest {
         Platforms.reset();
     }
 
-    /** a 144 Hz host asked for 60 spends most of its frames waiting rather than drawing */
     @Test
     void throttlesToRate() throws LWJGLException {
         Display.create();
@@ -46,11 +44,10 @@ class DisplayTest {
         assertTrue(platform.presented() >= 20, "presented " + platform.presented());
     }
 
-    /** one frame an iteration at the host's rate */
     @Test
     void presentsPerIter() throws LWJGLException {
         platform.frameNanos = 1_000_000_000L / 60;
-        // browsers round performance.now() down
+        // browsers coarsen performance.now()
         platform.clockGrain = 1_000_000L;
         Display.create();
 
@@ -81,7 +78,7 @@ class DisplayTest {
         Display.update();
         Display.sync(60);
 
-        // one long frame, as a garbage collection or a tab in the background would give
+        // one long frame, like a gc pause or background tab
         platform.frameNanos = 1_000_000_000L;
         Display.update();
         platform.frameNanos = 1_000_000_000L / 144;
@@ -150,7 +147,6 @@ class DisplayTest {
         assertFalse(Display.isVisible());
     }
 
-    /** an app polls these before it has a display and after it has given one up */
     @Test
     void reportsNoDisplay() throws LWJGLException {
         assertFalse(Display.isActive());

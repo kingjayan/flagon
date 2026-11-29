@@ -4,11 +4,7 @@ import dev.jayanpatel.flagon.lwjgl.internal.Framebuffers;
 
 import java.nio.IntBuffer;
 
-/**
- * the EXT_framebuffer_object names for what gl 3.0 took into core
- */
 public final class EXTFramebufferObject {
-
     public static final int GL_FRAMEBUFFER_EXT = 0x8D40;
     public static final int GL_RENDERBUFFER_EXT = 0x8D41;
     public static final int GL_FRAMEBUFFER_BINDING_EXT = 0x8CA6;

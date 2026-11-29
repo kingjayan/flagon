@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class WasiMathTest {
 
-    /** edge values, then random ones over every exponent */
+    // edge values, then random ones over every exponent
     private static double[] inputs() {
         List<Double> values = new ArrayList<>(List.of(0.0, -0.0, 1.0, -1.0, 0.5, -0.5, 2.0, 1e-300,
                 Double.MIN_VALUE, -Double.MIN_VALUE, Double.MIN_NORMAL, Double.MAX_VALUE,

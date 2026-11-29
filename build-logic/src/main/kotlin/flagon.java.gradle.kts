@@ -35,7 +35,7 @@ tasks.withType<Test>().configureEach {
 configurations.named("testCompileOnly") { extendsFrom(configurations["compileOnly"]) }
 configurations.named("testRuntimeOnly") { extendsFrom(configurations["compileOnly"]) }
 
-// the ide sees the patched teavm as a project, without the stock jars it patches
+// the ide sees patched teavm as a project; add the stock jars under it
 val stockTeavm = configurations.create("stockTeavm") {
     isCanBeConsumed = false
     isTransitive = false

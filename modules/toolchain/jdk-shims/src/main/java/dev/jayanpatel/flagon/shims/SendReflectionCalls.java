@@ -8,13 +8,7 @@ import org.teavm.vm.spi.TeaVMPlugin;
 
 import java.util.Map;
 
-/**
- * sends the reflection calls the browser classlib leaves out to the classes that answer them:
- * record components and parameters to the ones this classlib adds, and the rest of Method to
- * dev.jayanpatel.flagon.platform.Methods.
- */
 public final class SendReflectionCalls implements TeaVMPlugin, ClassHolderTransformer {
-
     private static final String RECORDS = "java.lang.reflect.RecordComponent";
     private static final String PARAMETERS = "java.lang.reflect.Parameter";
     private static final String METHODS = "dev.jayanpatel.flagon.platform.Methods";

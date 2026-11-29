@@ -24,7 +24,7 @@ test('serves built bundles', async ({ request }) => {
     expect(names, `no bundles in ${BUNDLES} — run 'make bundles'`).not.toHaveLength(0);
 
     for (const name of names) {
-        // identity, so a compressed response cannot be mistaken for a different bundle
+        // identity, so compressed responses can't pass for another bundle
         const response = await request.head(`/flagon/${name}`, {
             headers: { 'accept-encoding': 'identity' },
         });

@@ -36,7 +36,7 @@ class NullCheckInsertionTest {
         enter.setTarget(body);
         start.add(enter);
 
-        // a call that can throw comes before the first check
+        // a throwing call before the first check
         body.add(staticCall());
         body.add(call(target));
         body.add(new ExitInstruction());

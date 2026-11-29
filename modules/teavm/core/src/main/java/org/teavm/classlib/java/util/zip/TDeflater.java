@@ -93,7 +93,7 @@ public class TDeflater implements TAutoCloseable {
                 finished = true;
                 break;
             case JZlib.Z_BUF_ERROR:
-                // no progress was possible, which the jdk reports as nothing written
+                // no progress: the jdk reports 0 written
                 break;
             default:
                 throw new RuntimeException("Error: " + err);

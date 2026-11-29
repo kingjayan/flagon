@@ -4,9 +4,7 @@ import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Objects;
 
-/** y^2 = x^3 + ax + b over a prime field */
 public class EllipticCurve {
-
     private final ECField field;
     private final BigInteger a;
     private final BigInteger b;

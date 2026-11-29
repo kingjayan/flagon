@@ -2,11 +2,7 @@ package dev.jayanpatel.flagon.lwjgl.internal;
 
 import java.util.Arrays;
 
-/**
- * glPushMatrix runs thousands of times a frame, so the stack is one flat array with an index
- */
 final class MatrixStack {
-
     private static final int INITIAL_DEPTH = 16;
 
     private float[] slots = new float[16 * INITIAL_DEPTH];

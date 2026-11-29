@@ -11,9 +11,7 @@ import java.nio.ShortBuffer;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
 
-/** gl es 3.0 on the webgl2 context */
 public class GLES30 extends GLES20 {
-
     public static final int GL_READ_BUFFER = 0xC02;
     public static final int GL_UNPACK_ROW_LENGTH = 0xCF2;
     public static final int GL_UNPACK_SKIP_ROWS = 0xCF3;
@@ -538,7 +536,6 @@ public class GLES30 extends GLES20 {
         params.put(params.position(), glGetQueryObjectui(id, pname));
     }
 
-    /** a result waits for the page to answer, as gl blocks until it is available */
     public static int glGetQueryObjectui(int id, int pname) {
         return (int) Es.queryResult(id, pname);
     }
@@ -606,7 +603,6 @@ public class GLES30 extends GLES20 {
         es().framebufferTextureLayer(target, attachment, texture, level, layer);
     }
 
-    /** webgl cannot map a buffer, so this hands out a copy and writes it back at unmap */
     public static ByteBuffer glMapBufferRange(int target, long offset, long length, int access) {
         return Es.map(target, offset, length, access);
     }
@@ -931,7 +927,6 @@ public class GLES30 extends GLES20 {
         es().deleteSync((int) sync);
     }
 
-    /** waits up to the timeout, giving the page its turn between checks */
     public static int glClientWaitSync(long sync, int flags, long timeout) {
         return Es.clientWaitSync((int) sync, flags, timeout);
     }
@@ -1069,7 +1064,6 @@ public class GLES30 extends GLES20 {
         es().resumeTransformFeedback();
     }
 
-    /** webgl keeps no program binaries, so a program has none to give */
     public static void glGetProgramBinary(int program, IntBuffer length, IntBuffer binaryFormat,
                                           ByteBuffer binary) {
         Es.fail(GL_INVALID_OPERATION);

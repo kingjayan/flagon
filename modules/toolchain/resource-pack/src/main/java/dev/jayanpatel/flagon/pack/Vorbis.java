@@ -7,13 +7,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.HexFormat;
 
-/** re-encodes ogg vorbis at a lower quality, through ffmpeg, keeping each result on disk */
 final class Vorbis {
-
-    /** a result that saves less than this share of the original is not worth its loss */
     static final double KEEP_BELOW = 0.85;
 
-    /** turns one vorbis file into another */
     interface Encoder {
         void encode(Path from, Path to) throws IOException, InterruptedException;
     }
@@ -45,7 +41,6 @@ final class Vorbis {
         };
     }
 
-    /** whether these bytes open an ogg stream whose first packet is a vorbis header */
     static boolean is(byte[] file) {
         if (file.length < 27 || file[0] != 'O' || file[1] != 'g' || file[2] != 'g'
                 || file[3] != 'S') {
@@ -58,10 +53,6 @@ final class Vorbis {
         return new String(file, packet + 1, 6, StandardCharsets.US_ASCII).equals("vorbis");
     }
 
-    /**
-     * @param key names the encoder's settings, so a change of quality misses the cache
-     * @return the smaller file, or the original when the saving is too small
-     */
     byte[] shrink(byte[] original, String key) throws IOException, InterruptedException {
         Path done = cache.resolve(HexFormat.of().formatHex(Hashes.sha256(original)) + "-" + key
                 + ".ogg");

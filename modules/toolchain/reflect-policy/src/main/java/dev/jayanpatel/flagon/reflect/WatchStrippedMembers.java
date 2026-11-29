@@ -17,12 +17,7 @@ import org.teavm.vm.spi.TeaVMPlugin;
 
 import java.util.Map;
 
-/**
- * sends the application's Class member queries through {@link ReflectionWatch}, so an empty
- * answer is reported rather than passed on in silence.
- */
 public final class WatchStrippedMembers implements TeaVMPlugin, ClassHolderTransformer {
-
     private static final String SUBJECT = "java.lang.Class";
     private static final String WATCH = "dev.jayanpatel.flagon.platform.ReflectionWatch";
 
@@ -34,7 +29,6 @@ public final class WatchStrippedMembers implements TeaVMPlugin, ClassHolderTrans
             "getDeclaredConstructors", "declaredConstructors",
             "getConstructors", "constructors");
 
-    /** the runtime reflects over itself for its own reasons; only application code is watched */
     private static final String[] NOT_OURS = {
         "java.", "javax.", "jdk.", "sun.", "org.teavm.", WATCH,
     };

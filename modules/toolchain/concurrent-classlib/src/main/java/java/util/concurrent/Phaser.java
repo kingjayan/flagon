@@ -3,12 +3,7 @@ package java.util.concurrent;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * a reusable barrier with a changing number of parties. a tree of phasers shares the root's
- * phase and monitor; a child arrives at its parent once all of its own parties have arrived.
- */
 public class Phaser {
-
     private static final int MAX_PARTIES = 0xFFFF;
 
     private final Phaser parent;
@@ -16,7 +11,6 @@ public class Phaser {
     private final List<Phaser> children = new ArrayList<>();
     private int parties;
     private int unarrived;
-    /** kept on the root only */
     private int phase;
     private boolean terminated;
 
@@ -121,7 +115,6 @@ public class Phaser {
         }
     }
 
-    /** runs on the root with its monitor held */
     private void advance() {
         if (onAdvance(phase, parties)) {
             terminated = true;

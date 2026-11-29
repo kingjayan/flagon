@@ -12,9 +12,7 @@ import java.nio.IntBuffer;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.system.MemoryStack;
 
-/** an lwjgl 3 program on a gl 3.3 core context, by lwjgl 3's names, each result read back. */
 public final class Gl33DemoProgram implements Program {
-
     private static final int SIZE = 64;
     private static final int FRAMES = 10;
 
@@ -161,7 +159,6 @@ public final class Gl33DemoProgram implements Program {
         return framebuffer;
     }
 
-    /** a quad from client-side indices, which lwjgl 3 takes as a buffer */
     private static void draw() {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             glDrawElements(GL_TRIANGLES, stack.shorts((short) 0, (short) 1, (short) 2,

@@ -13,11 +13,7 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
-/**
- * openal 1.0 over plat mixe
- */
 public class AL10 {
-
     public static final int AL_INVALID = -1;
     public static final int AL_NONE = 0;
     public static final int AL_FALSE = 0;
@@ -126,8 +122,6 @@ public class AL10 {
         }
     }
 
-    // buffers
-
     public static int alGenBuffers() {
         return device().createBuffer();
     }
@@ -165,12 +159,11 @@ public class AL10 {
         return device().isBuffer(buffer);
     }
 
-    /** the data is raw pcm; openal never took anything else, and neither does this. */
+    // raw pcm only, as in openal
     public static void alBufferData(int buffer, int format, ByteBuffer data, int frequency) {
         bufferData(buffer, format, Buffers.readRemaining(data), frequency);
     }
 
-    /** the samples as the native call reads them: their bytes in native order */
     public static void alBufferData(int buffer, int format, ShortBuffer data, int frequency) {
         bufferData(buffer, format, Buffers.readRemaining(data), frequency);
     }
@@ -241,7 +234,6 @@ public class AL10 {
         value[0] = alGetBufferi(buffer, parameter);
     }
 
-    /** openal 1.1 has no float property on a buffer */
     public static float alGetBufferf(int buffer, int parameter) {
         state().fail(device().isBuffer(buffer) ? AL_INVALID_ENUM : AL_INVALID_NAME);
         return 0.0f;
@@ -254,8 +246,6 @@ public class AL10 {
     public static void alGetBufferf(int buffer, int parameter, float[] value) {
         value[0] = alGetBufferf(buffer, parameter);
     }
-
-    // sources
 
     public static int alGenSources() {
         return device().createSource();
@@ -376,7 +366,6 @@ public class AL10 {
         }
     }
 
-    /** a vector parameter from the buffer's position, or a scalar one as its first value */
     public static void alSourcefv(int source, int parameter, FloatBuffer values) {
         float[] read = read(values, vectorSize(parameter));
         if (read == null) {
@@ -514,7 +503,6 @@ public class AL10 {
         }
     }
 
-    /** @return null once the error is latched */
     static float[] sourceVector(int source, int parameter, String call) {
         AudioDevice device = device();
         if (!device.isSource(source)) {
@@ -535,7 +523,6 @@ public class AL10 {
         }
     }
 
-    /** how many values a source parameter has */
     static int vectorSize(int parameter) {
         switch (parameter) {
             case AL_POSITION:
@@ -639,7 +626,6 @@ public class AL10 {
         queue(source, new int[]{buffer});
     }
 
-    /** fills the buffer with the names taken back, as many as it has room for */
     public static void alSourceUnqueueBuffers(int source, IntBuffer buffers) {
         int[] taken = unqueue(source, buffers.remaining());
         for (int at = 0; at < taken.length; at++) {
@@ -685,8 +671,6 @@ public class AL10 {
             return new int[0];
         }
     }
-
-    // listener
 
     public static void alListenerf(int parameter, float value) {
         if (parameter == AL_GAIN) {
@@ -740,7 +724,6 @@ public class AL10 {
         }
     }
 
-    /** openal 1.1 has no integer property on the listener */
     public static void alListeneri(int parameter, int value) {
         state().fail(AL_INVALID_ENUM);
     }
@@ -825,7 +808,6 @@ public class AL10 {
         }
     }
 
-    /** the position, velocity or orientation; null once the error is latched */
     static float[] listenerVector(int parameter) {
         float[] vector;
         switch (parameter) {
@@ -847,15 +829,12 @@ public class AL10 {
         }
     }
 
-    // global state
-
     public static void alDistanceModel(int model) {
         if (!state().setDistanceModel(model)) {
             state().fail(AL_INVALID_ENUM);
         }
     }
 
-    /** openal 1.1 has no capability to enable */
     public static void alEnable(int capability) {
         state().fail(AL_INVALID_ENUM);
     }
@@ -929,10 +908,6 @@ public class AL10 {
         device().setDopplerFactor(factor);
     }
 
-    /**
-     * al 1.0 scaled the speed of sound by dividing rather than naming it, and al 1.1 replaced it
-     * with alSpeedOfSound. the two describe the same speed, so this is written as one.
-     */
     public static void alDopplerVelocity(float velocity) {
         if (velocity <= 0.0f) {
             state().fail(AL_INVALID_VALUE);
@@ -953,7 +928,6 @@ public class AL10 {
         return (float) number(parameter);
     }
 
-    /** a global state value, which openal answers in any number type */
     private static double number(int parameter) {
         switch (parameter) {
             case AL_DISTANCE_MODEL:
@@ -968,8 +942,6 @@ public class AL10 {
                 return 0.0;
         }
     }
-
-    // names
 
     public static boolean alIsExtensionPresent(String name) {
         return false;
@@ -995,7 +967,6 @@ public class AL10 {
         return Enums.valueOf(Enums.text(name));
     }
 
-    /** there is no native function to hand out */
     public static long alGetProcAddress(CharSequence name) {
         return 0L;
     }
@@ -1042,7 +1013,6 @@ public class AL10 {
         }
     }
 
-    /** @return null once the error is latched, so callers stop rather than read past the end */
     static float[] read(FloatBuffer values, int count) {
         if (values == null || values.remaining() < count) {
             state().fail(AL_INVALID_VALUE);

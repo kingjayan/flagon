@@ -101,7 +101,7 @@ globalThis.__flagonFetch = {
       const bytes = new Int8Array(await response.arrayBuffer());
       done(null, { status: response.status, url: response.url || url, headers: lines, body: bytes });
     }).catch((error) => done(
-      // BrowserFetch knows this text
+      // BrowserFetch matches this text
       abort.signal.aborted ? 'timed out' : `fetch of ${url} failed: ${reason(error)}`,
       null,
     ));

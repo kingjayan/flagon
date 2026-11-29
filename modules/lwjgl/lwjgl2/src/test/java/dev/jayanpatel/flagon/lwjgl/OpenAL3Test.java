@@ -25,9 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** openal as an lwjgl 3 program calls it: handles in place of objects, and capabilities */
 class OpenAL3Test {
-
     private long device;
     private long context;
 

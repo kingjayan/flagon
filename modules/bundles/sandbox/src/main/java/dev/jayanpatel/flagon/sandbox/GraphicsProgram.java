@@ -15,13 +15,7 @@ import java.util.Base64;
 
 import javax.imageio.ImageIO;
 
-/**
- * prints the graphics checks, which the browser test compares with what the jdk printed, then
- * the drawing only a browser does: text, antialiased edges and webp
- */
 public final class GraphicsProgram implements Program {
-
-    /** 2x1 of 0x3366cc, lossless */
     private static final String WEBP = "UklGRh4AAABXRUJQVlA4TBEAAAAvAQAAAAdQs86Uuf+BiOh/AAA=";
 
     @Override

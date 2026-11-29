@@ -5,11 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * on a jvm nothing is stripped, so the watch has to hand back what Class itself would.
- */
 class ReflectionWatchTest {
-
     @SuppressWarnings("unused")
     private static final class Sample {
         private int count;
@@ -41,7 +37,7 @@ class ReflectionWatchTest {
                 ReflectionWatch.constructors(String.class).length);
     }
 
-    /** an interface has no constructor either, so it must not be mistaken for a stripped class */
+    // interfaces have no ctors either
     @Test
     void keepsEmptyIface() {
         assertEquals(0, ReflectionWatch.declaredMethods(Marker.class).length);

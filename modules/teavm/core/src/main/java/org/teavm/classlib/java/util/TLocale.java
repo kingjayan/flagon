@@ -151,7 +151,7 @@ public final class TLocale implements TCloneable, TSerializable {
         return getDisplayCountry(getDefault());
     }
 
-    // flagon: names come from Intl
+    // flagon: names from Intl
     public String getDisplayCountry(TLocale locale) {
         String result = CLDRHelper.getDisplayName(locale.getLanguage(), locale.getCountry(), "region",
                 countryCode);

@@ -19,15 +19,9 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
-/**
- * a sorted map threads share. green threads switch only where code pauses and no method here
- * pauses, so each call is atomic without a lock; a lock would make every map call in the program
- * pausable. iterators walk a snapshot: they never throw ConcurrentModificationException, and
- * their remove goes to the map. views write through.
- */
+// nothing here pauses, so calls are atomic; a lock would make them pausable
 public class ConcurrentSkipListMap<K, V> extends AbstractMap<K, V>
         implements ConcurrentNavigableMap<K, V>, Cloneable {
-
     private final NavigableMap<K, V> range;
 
     public ConcurrentSkipListMap() {
@@ -416,7 +410,6 @@ public class ConcurrentSkipListMap<K, V> extends AbstractMap<K, V>
         };
     }
 
-    /** the keys in order, as a snapshot, for the key set */
     List<K> keys() {
         return new ArrayList<>(range.keySet());
     }
@@ -428,9 +421,7 @@ public class ConcurrentSkipListMap<K, V> extends AbstractMap<K, V>
         return value;
     }
 
-    /** walks a snapshot, sending remove to the live collection */
     static final class Walk<T> implements Iterator<T> {
-
         interface Removal<T> {
             void remove(T item);
         }

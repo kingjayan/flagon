@@ -2,9 +2,7 @@ package java.security.spec;
 
 import java.util.Objects;
 
-/** parameters known by a standard name */
 public class NamedParameterSpec implements AlgorithmParameterSpec {
-
     public static final NamedParameterSpec X25519 = new NamedParameterSpec("X25519");
     public static final NamedParameterSpec X448 = new NamedParameterSpec("X448");
     public static final NamedParameterSpec ED25519 = new NamedParameterSpec("Ed25519");

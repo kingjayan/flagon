@@ -9,7 +9,7 @@ interface BundleExtension {
 
     val mainClass: Property<String>
 
-    /** the main class of the wasi component the wasi task builds; mainClass when unset */
+    /** wasi main class; defaults to mainClass */
     val wasiMainClass: Property<String>
 
     val catalogClass: Property<String>
@@ -24,24 +24,24 @@ interface BundleExtension {
 
     val compilerMemory: Property<Int>
 
-    /** re-encodes the pack's ogg vorbis at this quality through ffmpeg; unset keeps it */
+    /** vorbis re-encode quality via ffmpeg; unset keeps originals */
     val vorbisQuality: Property<Int>
 
-    /** resources this many bytes or larger load from beside the pack when read; 0 keeps all in */
+    /** min bytes for a loose resource; 0 packs all */
     val apartFrom: Property<Int>
 
-    /** globs of resources that load from beside the pack whatever their size */
+    /** globs always loaded loose */
     val apart: Property<String>
 
-    /** globs of the classes only a classpath scan names; -Pflagon.preserve when unset */
+    /** globs of classes only a classpath scan finds; defaults to -Pflagon.preserve */
     val preserve: Property<String>
 
-    /** the binaryen wasm-opt a release build shrinks with; -Pflagon.wasmOpt or the PATH when unset */
+    /** binaryen wasm-opt; defaults to -Pflagon.wasmOpt or PATH */
     val wasmOpt: RegularFileProperty
 
-    /** release wasm-opt on the coroutine build; the app crashes the page once optimized */
+    /** also wasm-opt the coroutine build; crashes the app for now */
     val shrinkCoroutineWasm: Property<Boolean>
 
-    /** also writes each build as one html file; -Pflagon.html when unset */
+    /** also write single-file html; defaults to -Pflagon.html */
     val html: Property<Boolean>
 }

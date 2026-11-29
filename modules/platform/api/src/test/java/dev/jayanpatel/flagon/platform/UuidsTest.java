@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class UuidsTest {
-
     @Test
     void parsesLikeJdk() {
         for (String text : new String[] {
@@ -20,7 +19,6 @@ class UuidsTest {
         }
     }
 
-    /** a launcher run without --uuid hands the game its player name, which it then tries */
     @Test
     void rejectsBadUuid() {
         for (String text : new String[] {

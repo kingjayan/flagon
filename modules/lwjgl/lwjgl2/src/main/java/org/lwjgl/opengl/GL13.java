@@ -2,11 +2,7 @@ package org.lwjgl.opengl;
 
 import java.nio.FloatBuffer;
 
-/**
- * gl 1.3 over webgl2: the core profile of {@link GL13C}, and the fixed-function half here
- */
 public class GL13 extends GL13C {
-
     protected GL13() {
     }
 
@@ -48,10 +44,6 @@ public class GL13 extends GL13C {
     public static final int GL_OPERAND2_ALPHA = 0x859A;
     public static final int GL_DOT3_RGB = 0x86AE;
     public static final int GL_DOT3_RGBA = 0x86AF;
-    /**
-     * selects the unit that {@code glTexCoordPointer} and the coordinate array act on. it is
-     * client state, so like the pointers it acts at once, even while a list is compiled.
-     */
     public static void glClientActiveTexture(int unit) {
         state().clientActiveTexture(unitOf(unit, "glClientActiveTexture"));
     }
@@ -61,7 +53,6 @@ public class GL13 extends GL13C {
     public static void glMultiTexCoord2f(int unit, float s, float t) {
         GL11.texCoord(unitOf(unit, "glMultiTexCoord2f"), s, t);
     }
-    /** the third coordinate is dropped: the units here sample two-dimensional textures. */
     public static void glMultiTexCoord3f(int unit, float s, float t, float r) {
         GL11.texCoord(unitOf(unit, "glMultiTexCoord3f"), s, t);
     }

@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.function.Predicate;
 
 public class ForkJoinPool extends AbstractExecutorService {
-
     public interface ForkJoinWorkerThreadFactory {
         ForkJoinWorkerThread newThread(ForkJoinPool pool);
     }
@@ -86,7 +85,6 @@ public class ForkJoinPool extends AbstractExecutorService {
         return commonPool().parallelism;
     }
 
-    /** the pool of the thread this runs on, or null off a worker */
     static ForkJoinPool current() {
         return Thread.currentThread() instanceof ForkJoinWorkerThread worker ? worker.getPool()
                 : null;
@@ -167,7 +165,6 @@ public class ForkJoinPool extends AbstractExecutorService {
         return named++;
     }
 
-    /** the loop each worker runs until the pool shuts down */
     void work() {
         while (true) {
             ForkJoinTask<?> task;
@@ -177,7 +174,6 @@ public class ForkJoinPool extends AbstractExecutorService {
                     try {
                         wait();
                     } catch (InterruptedException stopped) {
-                        // a worker leaves only when the pool shuts down
                     } finally {
                         idle--;
                     }
@@ -369,7 +365,6 @@ public class ForkJoinPool extends AbstractExecutorService {
                 + "]";
     }
 
-    /** the threads a pool makes unless told otherwise */
     private static final class DefaultFactory extends ForkJoinWorkerThread {
         DefaultFactory(ForkJoinPool pool) {
             super(pool);

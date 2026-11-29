@@ -4,7 +4,6 @@ import java.math.BigInteger;
 import java.util.Locale;
 
 public abstract class Signature {
-
     private final String algorithm;
 
     protected Signature(String algorithm) {
@@ -45,7 +44,6 @@ public abstract class Signature {
 
     public abstract void initSign(PrivateKey key) throws InvalidKeyException;
 
-    /** where a signature that needs randomness takes it from */
     protected SecureRandom appRandom;
 
     public final void initSign(PrivateKey key, SecureRandom random) throws InvalidKeyException {
@@ -67,9 +65,7 @@ public abstract class Signature {
 
     public abstract byte[] sign() throws SignatureException;
 
-    /** rsa over a digest, padded the way PKCS#1 asks for a signature */
     private static final class RsaSignature extends Signature {
-
         private final String digestName;
 
         private MessageDigest digest;
@@ -142,10 +138,6 @@ public abstract class Signature {
             return fixedLength(Rsa.apply(number, forSign.exponent(), forSign.modulus()), size);
         }
 
-        /**
-         * PKCS#1 type 1: a zero, a one, 0xFF until there is room, a zero, then the digest
-         * wrapped in the der that names which digest it is.
-         */
         private byte[] padded(byte[] made, int size) throws SignatureException {
             byte[] named = Der.join(
                     Der.write(Der.SEQUENCE, Der.join(
@@ -166,7 +158,6 @@ public abstract class Signature {
             return block;
         }
 
-        /** 1.3.14.3.2.26 for sha-1, 2.16.840.1.101.3.4.2.1 to .3 for the sha-2 family */
         private byte[] digestId() {
             if ("SHA-1".equals(digestName)) {
                 return new byte[] {0x2B, 0x0E, 0x03, 0x02, 0x1A};
@@ -191,9 +182,7 @@ public abstract class Signature {
         }
     }
 
-    /** ecdsa over a digest; signatures are the der pair of r and s */
     private static final class EcSignature extends Signature {
-
         private final String digestName;
 
         private MessageDigest digest;

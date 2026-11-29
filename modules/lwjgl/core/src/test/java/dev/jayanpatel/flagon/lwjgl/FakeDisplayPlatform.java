@@ -14,16 +14,10 @@ import dev.jayanpatel.flagon.platform.input.InputSource;
 import dev.jayanpatel.flagon.platform.net.Network;
 import dev.jayanpatel.flagon.platform.net.UnavailableNetwork;
 
-/**
- * a host whose clock only moves when a frame is presented, so pacing is a matter of counting
- * rather than of waiting.
- */
 final class FakeDisplayPlatform implements Platform, Clock, ConsoleSink, RuntimeHost {
-
-    /** how long one of this host's frames takes; 144 Hz unless a test says otherwise */
+    // 144 Hz unless a test overrides
     long frameNanos = 1_000_000_000L / 144;
 
-    /** how coarse this host's clock reads */
     long clockGrain = 1L;
 
     private final FileStore files = new MemoryFileStore();
@@ -144,7 +138,6 @@ final class FakeDisplayPlatform implements Platform, Clock, ConsoleSink, Runtime
     }
 
     private final class Surface implements DisplaySurface {
-
         private final RecordingGraphicsDevice graphics = new RecordingGraphicsDevice();
         private final FakeInputSource input = new FakeInputSource();
 

@@ -12,11 +12,7 @@ import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
 import org.lwjgl.PointerBuffer;
 
-/**
- * lwjgl 3's memory utilities. addresses name a slot in {@link Addresses}, not a location.
- */
 public final class MemoryUtil {
-
     public static final long NULL = Addresses.NULL;
 
     private MemoryUtil() {
@@ -54,13 +50,11 @@ public final class MemoryUtil {
         return PointerBuffer.allocateDirect(size);
     }
 
-    /** a typed view addressed inside the bytes it was cut from */
     private static <B extends Buffer> B view(ByteBuffer bytes,
                                              java.util.function.Function<ByteBuffer, B> cut) {
         return Addresses.derive(cut.apply(bytes), bytes, 0);
     }
 
-    /** the collector owns these buffers, so freeing one is nothing but a promise not to use it */
     public static void memFree(Buffer buffer) {
     }
 
@@ -79,7 +73,6 @@ public final class MemoryUtil {
         return buffer.address();
     }
 
-    /** @return the address, or {@link #NULL} when there is no buffer, which glfw reads as absent */
     public static long memAddressSafe(Buffer buffer) {
         return buffer == null ? NULL : Addresses.of(buffer);
     }
@@ -149,7 +142,6 @@ public final class MemoryUtil {
         return target;
     }
 
-    /** @return the text the address names, up to the terminator c strings end with */
     public static String memUTF8(long address) {
         return new String(untilTerminator(address), StandardCharsets.UTF_8);
     }

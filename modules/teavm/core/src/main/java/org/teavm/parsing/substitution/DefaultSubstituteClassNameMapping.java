@@ -33,7 +33,7 @@ public class DefaultSubstituteClassNameMapping implements SubstituteClassNameMap
 
     @Override
     public String originalToSubstitute(ClassReaderSource classes, String original) {
-        // flagon: a class the classpath carries under its own name beats teavm's stub of it
+        // flagon: a classpath class beats teavm's stub
         if (classes.get(original) != null) {
             return original;
         }

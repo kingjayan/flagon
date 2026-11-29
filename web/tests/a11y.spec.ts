@@ -20,7 +20,7 @@ test.describe('keyboard nav', () => {
                 };
             });
 
-        // stop is disabled once the program has exited, so the console follows run
+        // stop disables on exit, so the console follows run
         for (const id of [
             'demos',
             'playground',

@@ -1,7 +1,6 @@
 package dev.jayanpatel.flagon.platform;
 
 public interface RuntimeHost {
-
     String[] arguments();
 
     void catalog(String[] ids, String[] descriptions);
@@ -12,6 +11,5 @@ public interface RuntimeHost {
 
     void exited(int code);
 
-    /** terminal: no further callbacks follow. */
     void fatal(String phase, Throwable error);
 }

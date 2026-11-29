@@ -2,12 +2,8 @@ package dev.jayanpatel.flagon.sandbox;
 
 import dev.jayanpatel.flagon.reflect.Reflectable;
 
-/**
- * a class opted into member reflection by annotation, for source the bundle owns
- */
 @Reflectable
 public final class Reflected {
-
     private String label;
     private int count;
 

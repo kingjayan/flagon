@@ -9,9 +9,7 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.indexeddb.IDBRequest;
 import org.teavm.jso.indexeddb.IDBTransaction;
 
-/** parks the java thread until an indexeddb request or transaction ends */
 final class Requests {
-
     private Requests() {
     }
 
@@ -23,7 +21,6 @@ final class Requests {
         request.setOnError(() -> callback.error(WebException.of(errorOf(request))));
     }
 
-    /** waits for the transaction to commit, which a write's own success does not promise */
     @Async
     static native Void committed(IDBTransaction transaction);
 

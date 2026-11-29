@@ -3,11 +3,7 @@ package org.lwjgl.util.glu;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
-/**
- * the projection half of glu, which lwjgl 2 also exposes under its own name
- */
 public final class Project {
-
     private Project() {
     }
 

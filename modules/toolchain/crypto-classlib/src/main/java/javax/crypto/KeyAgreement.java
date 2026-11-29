@@ -11,9 +11,7 @@ import java.security.interfaces.ECPublicKey;
 import java.security.spec.AlgorithmParameterSpec;
 import java.util.Locale;
 
-/** ecdh on the nist curves */
 public class KeyAgreement {
-
     private final String algorithm;
     private Ec.Private mine;
     private byte[] secret;

@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.function.Consumer;
 
 final class ClassFacts {
-
     record Member(String name, String descriptor, int access) {
     }
 
@@ -148,7 +147,6 @@ final class ClassFacts {
     }
 
     private final class Reader extends ClassVisitor {
-
         Reader() {
             super(Opcodes.ASM9);
         }
@@ -166,7 +164,7 @@ final class ClassFacts {
         @Override
         public void visitInnerClass(String inner, String outer, String simple, int flags) {
             if (inner.equals(name)) {
-                // a member class's own flags live here; its class file says only public or not
+                // member class flags live here; the class file has only public
                 access = flags | (access & Opcodes.ACC_SUPER);
             }
         }
@@ -228,9 +226,7 @@ final class ClassFacts {
         }
     }
 
-    /** writes a default as text, or null when it holds an annotation, which is not carried */
     private static final class DefaultWriter extends AnnotationVisitor {
-
         private final Type element;
         private final boolean array;
         private final Consumer<String> done;

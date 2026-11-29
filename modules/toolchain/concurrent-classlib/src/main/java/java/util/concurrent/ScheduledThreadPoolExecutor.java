@@ -3,12 +3,8 @@ package java.util.concurrent;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- holds work back (pool)
- */
 public class ScheduledThreadPoolExecutor extends ThreadPoolExecutor
         implements ScheduledExecutorService {
-
     private final List<Scheduled<?>> waiting = new ArrayList<>();
     private final Object clock = new Object();
 
@@ -158,10 +154,8 @@ public class ScheduledThreadPoolExecutor extends ThreadPoolExecutor
         return super.shutdownNow();
     }
 
-    /** work with a time on it, which is its own future once it has run */
     private static final class Scheduled<V> extends FutureTask<V>
             implements RunnableScheduledFuture<V> {
-
         private final Callable<V> work;
         private final long period;
         private final boolean fixedRate;
@@ -176,10 +170,7 @@ public class ScheduledThreadPoolExecutor extends ThreadPoolExecutor
             this.fixedRate = fixedRate;
         }
 
-        /**
-         * a repeating task never settles: it has no one result, and the real one never reports
-         * done either. so the work is called straight and the future is left as it was.
-         */
+        // repeating tasks never settle, as in the jdk
         @Override
         public void run() {
             if (!isPeriodic()) {
@@ -189,7 +180,7 @@ public class ScheduledThreadPoolExecutor extends ThreadPoolExecutor
             try {
                 work.call();
             } catch (Exception uncaught) {
-                // a repeating task that throws is stopped, the way the real one stops it
+                // stop on throw, as the jdk does
                 cancel(false);
             }
         }

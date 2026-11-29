@@ -1,4 +1,4 @@
-// flagon: the wit world a wasi component exports, written from the program's @Export methods
+// flagon: wit world from @Export methods
 package org.teavm.backend.wasm;
 
 import java.util.ArrayList;
@@ -16,7 +16,6 @@ final class WasiWorld {
     private WasiWorld() {
     }
 
-    /** @throws IllegalStateException when an export name is not a wit identifier */
     static String write(ListableClassHolderSource classes) {
         var exports = new ArrayList<String>();
         for (var className : classes.getClassNames()) {

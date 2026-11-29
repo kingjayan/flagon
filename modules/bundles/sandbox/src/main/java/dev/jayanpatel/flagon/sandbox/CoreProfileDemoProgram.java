@@ -18,9 +18,7 @@ import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryStack;
 
-/** a 3.2 core profile frame: a vertex array, an integer attribute and an instanced draw. */
 public final class CoreProfileDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int FRAMES = 10;
@@ -173,7 +171,6 @@ public final class CoreProfileDemoProgram implements Program {
         return buffer;
     }
 
-    /** one integer per instance, read as an integer and stepped once per instance. */
     private static int instanceIds() {
         int buffer = GL15.glGenBuffers();
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer);

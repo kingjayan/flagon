@@ -6,9 +6,7 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.PriorityQueue;
 
-/** an unbounded queue whose items come out only once their delay has run out. */
 public class DelayQueue<E extends Delayed> extends AbstractQueue<E> implements BlockingQueue<E> {
-
     private final PriorityQueue<E> heap = new PriorityQueue<>();
 
     public DelayQueue() {
@@ -43,7 +41,6 @@ public class DelayQueue<E extends Delayed> extends AbstractQueue<E> implements B
         offer(item);
     }
 
-    /** the head if its delay has run out, else null */
     @Override
     public E poll() {
         E head = heap.peek();
@@ -83,7 +80,6 @@ public class DelayQueue<E extends Delayed> extends AbstractQueue<E> implements B
         }
     }
 
-    /** the head, due or not */
     @Override
     public E peek() {
         return heap.peek();
@@ -133,7 +129,6 @@ public class DelayQueue<E extends Delayed> extends AbstractQueue<E> implements B
         return drainTo(into, Integer.MAX_VALUE);
     }
 
-    /** moves only the items that are due */
     @Override
     public int drainTo(Collection<? super E> into, int most) {
         if (into == this) {
@@ -157,7 +152,6 @@ public class DelayQueue<E extends Delayed> extends AbstractQueue<E> implements B
         heap.removeIf(each -> each == item);
     }
 
-    /** blocked takers; offer wakes them without pausing, so Collection.add stays plain */
     private int waiting;
 
     private void await(long millis) throws InterruptedException {

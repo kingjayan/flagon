@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class WaveDataTest {
-
     @Test
     void readsMono16() {
         byte[] wave = wave(1, 16, 22_050, new byte[]{1, 2, 3, 4});
@@ -36,7 +35,6 @@ class WaveDataTest {
         assertEquals(2, read.data.remaining());
     }
 
-    /** a chunk it does not know sits between the header and the pcm, and is stepped over */
     @Test
     void skipsUnknownChunk() {
         byte[] wave = wave(1, 16, 44_100, new byte[]{7, 8}, true);

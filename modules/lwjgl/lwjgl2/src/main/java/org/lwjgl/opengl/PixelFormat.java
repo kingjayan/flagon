@@ -1,11 +1,6 @@
 package org.lwjgl.opengl;
 
-/**
- * accepted for source compatibility. the canvas context is requested once with fixed
- * attributes, so per-format requests cannot be honored after the fact.
- */
 public final class PixelFormat {
-
     private final int depth;
     private final int stencil;
     private final int samples;

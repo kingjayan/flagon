@@ -8,11 +8,7 @@ import java.net.URLConnection;
 import java.net.URLStreamHandler;
 import java.net.URLStreamHandlerFactory;
 
-/**
- * makes {@code java.net.URL} open http through network
- */
 public final class NetworkUrls {
-
     private static boolean installed;
 
     private NetworkUrls() {
@@ -34,7 +30,6 @@ public final class NetworkUrls {
     }
 
     private static final class Handlers implements URLStreamHandlerFactory {
-
         private final Network network;
 
         private Handlers(Network network) {
@@ -51,7 +46,6 @@ public final class NetworkUrls {
     }
 
     private static final class HttpHandler extends URLStreamHandler {
-
         private final Network network;
         private final int defaultPort;
 

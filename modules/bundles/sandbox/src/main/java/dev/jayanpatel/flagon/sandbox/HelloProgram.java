@@ -4,9 +4,7 @@ import dev.jayanpatel.flagon.platform.Platform;
 import dev.jayanpatel.flagon.platform.Platforms;
 import dev.jayanpatel.flagon.runtime.Program;
 
-/** smallest hosted program: proves a java main reached the browser. */
 public final class HelloProgram implements Program {
-
     @Override
     public String id() {
         return "hello";

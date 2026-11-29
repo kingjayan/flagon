@@ -18,12 +18,11 @@ for (const backend of BACKENDS) {
             await open(page, backend, 'program=fixedfunction');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 
-            // the background stays the clear colour the fixed-function calls set
             const corner = await readPixel(page, 8, 8);
             expect(corner[0]).toBeLessThan(40);
             expect(corner[2]).toBeLessThan(40);
 
-            // the triangle's own pixels came from gl_Color and gl_Vertex, so they are neither
+            // shaded from gl_Color and gl_Vertex
             const middle = await readPixel(page, 320, 200);
             expect(middle[0] + middle[1] + middle[2]).toBeGreaterThan(60);
         });

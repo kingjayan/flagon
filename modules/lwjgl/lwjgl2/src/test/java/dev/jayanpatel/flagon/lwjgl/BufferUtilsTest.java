@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BufferUtilsTest {
-
     @Test
     void sizesDirectBufs() {
         assertTrue(BufferUtils.createByteBuffer(16).isDirect());
@@ -25,7 +24,6 @@ class BufferUtilsTest {
         assertEquals(2, BufferUtils.createDoubleBuffer(2).capacity());
     }
 
-    /** a big-endian default would scramble every typed view of the same bytes. */
     @Test
     void usesNativeOrder() {
         assertEquals(ByteOrder.nativeOrder(), BufferUtils.createByteBuffer(4).order());

@@ -22,21 +22,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
-/**
- * carries the members of chosen classes through compilation, so reflection can still find them
- */
 public final class ReflectableClasses extends SimpleReflectionPolicy {
-
     private IntrospectClass<?> externalizable;
 
     public static final String PATTERNS = "flagon.reflect.classes";
     public static final String PROXIES = "flagon.reflect.proxies";
-    /** a classpath resource that lists one class per line */
     public static final String CONSTRUCTED = "META-INF/flagon/constructed.txt";
     public static final String CONVERTED = "flagon.reflect.converted";
-    /** classes found by name and built through a static factory, like log4j plugins */
     public static final String PRESERVED = "META-INF/flagon/preserved.txt";
-    /** globs of the classes a classpath scan finds, as {@code KeepNamedClasses} keeps them */
     public static final String SCANNED = "flagon.preserve";
 
     private static final String UNCONSTRUCTED = "dev.jayanpatel.flagon.serial.Unconstructed";
@@ -64,7 +57,7 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
                     .reflectableMethods(ReflectableClasses::convertsFromText);
         }
 
-        // a classpath scan loads every class it lists by name
+        // classpath scans load every listed class
         for (String pattern : patterns(SCANNED)) {
             selectClasses(present(type -> GlobMatch.match(pattern, type.name()))).foundByName();
         }
@@ -96,17 +89,12 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
         }
     }
 
-    /** teavm passes null for a class it cannot find, and a missing class keeps nothing */
     private static Predicate<IntrospectClass<?>> present(Predicate<IntrospectClass<?>> test) {
         return type -> type != null && test.test(type);
     }
 
-    /**
-     * what java serialization reads and writes of a serializable class. of its constructors, only
-     * the ones deserialization calls, since keeping one keeps its code
-     */
     private boolean serializes(IntrospectMember member) {
-        // an enum constant goes by its name alone
+        // enum constants go by name only
         if (isEnum(member.declaringClass())) {
             return false;
         }
@@ -128,7 +116,6 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
         return parameters.size() == 1 && UNCONSTRUCTED.equals(parameters.get(0).type().name());
     }
 
-    /** an enum, or the class body of one of its constants */
     private static boolean isEnum(IntrospectClass<?> type) {
         IntrospectClass<?> parent = type.superclass();
         return type.isEnum() || parent != null && parent.isEnum();
@@ -139,7 +126,6 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
                 || name.startsWith("sun.") || name.startsWith("org.teavm.");
     }
 
-    /** valueOf(String) or a (String) constructor, which an option parser calls to read a value */
     private static boolean convertsFromText(IntrospectMethod method) {
         if (!Modifier.isPublic(method.modifiers()) || method.parameters().size() != 1
                 || !"java.lang.String".equals(method.parameters().get(0).type().name())) {

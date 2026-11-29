@@ -10,9 +10,7 @@ import java.security.spec.AlgorithmParameterSpec;
 import java.util.Arrays;
 import java.util.Locale;
 
-/** hmac over md5, sha-1 and the sha-2 family, from RFC 2104 */
 public class Mac implements Cloneable {
-
     private final String algorithm;
     private final String digestName;
     private final int blockSize;

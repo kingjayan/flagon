@@ -1,8 +1,6 @@
 package org.lwjgl.openal;
 
-/** where lwjgl 3 loads openal. the mixer is always there, so there is nothing to load */
 public final class ALC {
-
     private static ALCCapabilities capabilities;
 
     private ALC() {

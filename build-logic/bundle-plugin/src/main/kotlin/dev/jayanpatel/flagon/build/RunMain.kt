@@ -28,9 +28,7 @@ abstract class RunMainAction : WorkAction<RunMainParameters> {
     }
 }
 
-/** calls a main class in the daemon, under a class loader of its own */
 abstract class RunMain : DefaultTask() {
-
     @get:Inject
     abstract val workers: WorkerExecutor
 
