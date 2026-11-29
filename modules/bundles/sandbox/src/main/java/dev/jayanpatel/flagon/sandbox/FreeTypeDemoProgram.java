@@ -1,0 +1,94 @@
+package dev.jayanpatel.flagon.sandbox;
+
+import static org.lwjgl.util.freetype.FreeType.*;
+
+import dev.jayanpatel.flagon.lwjgl.FontBuilder;
+import dev.jayanpatel.flagon.platform.ConsoleSink;
+import dev.jayanpatel.flagon.platform.Platforms;
+import dev.jayanpatel.flagon.runtime.Program;
+import java.nio.ByteBuffer;
+import org.lwjgl.PointerBuffer;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.util.freetype.FT_Bitmap;
+import org.lwjgl.util.freetype.FT_Face;
+import org.lwjgl.util.freetype.FT_GlyphSlot;
+import org.lwjgl.util.freetype.FT_Vector;
+
+public final class FreeTypeDemoProgram implements Program {
+
+    @Override
+    public String id() {
+        return "freetype";
+    }
+
+    @Override
+    public String description() {
+        return "renders glyphs from a truetype font with lwjgl 3 freetype";
+    }
+
+    @Override
+    public void run(String[] arguments) {
+        ConsoleSink console = Platforms.get().console();
+        byte[] bytes = FontBuilder.sample();
+        ByteBuffer font = MemoryUtil.memAlloc(bytes.length);
+        font.put(bytes).flip();
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            PointerBuffer handle = stack.mallocPointer(1);
+            FT_Init_FreeType(handle);
+            long library = handle.get(0);
+            int opened = FT_New_Memory_Face(library, font, 0, handle);
+            FT_Face face = FT_Face.create(handle.get(0));
+            console.info("freetype: opened " + (opened == FT_Err_Ok) + ", "
+                    + face.family_nameString() + " " + face.style_nameString() + " with "
+                    + face.num_glyphs() + " glyphs");
+
+            FT_Set_Pixel_Sizes(face, 0, 10);
+            FT_GlyphSlot slot = face.glyph();
+            FT_Load_Char(face, 'H', FT_LOAD_RENDER);
+            FT_Bitmap bitmap = slot.bitmap();
+            console.info("freetype: H is " + bitmap.width() + "x" + bitmap.rows() + " at "
+                    + slot.bitmap_left() + "," + slot.bitmap_top() + ", covered "
+                    + coverage(bitmap) + "%, advance " + (slot.advance().x() >> 6));
+
+            FT_Load_Char(face, 'O', FT_LOAD_RENDER);
+            ByteBuffer ring = bitmap.buffer(bitmap.rows() * bitmap.pitch());
+            int middle = (bitmap.rows() / 2) * bitmap.pitch() + bitmap.width() / 2;
+            console.info("freetype: O has a hole " + (ring.get(middle) == 0)
+                    + " and a solid edge " + ((ring.get(middle - 2) & 0xFF) == 255));
+
+            FT_Vector kerning = FT_Vector.malloc(stack);
+            FT_Get_Kerning(face, FT_Get_Char_Index(face, 'H'), FT_Get_Char_Index(face, 'O'),
+                    FT_KERNING_UNSCALED, kerning);
+            console.info("freetype: H to O kerns " + kerning.x() + " units");
+
+            FT_Load_Char(face, 'H', FT_LOAD_RENDER | FT_LOAD_MONOCHROME);
+            console.info("freetype: mono H row reads "
+                    + Integer.toBinaryString(bitmap.buffer(bitmap.pitch()).get(0) & 0xFF));
+
+            byte[] cff = bytes.clone();
+            cff[0] = 'O';
+            cff[1] = 'T';
+            cff[2] = 'T';
+            cff[3] = 'O';
+            ByteBuffer refused = MemoryUtil.memAlloc(cff.length);
+            refused.put(cff).flip();
+            console.info("freetype: a cff font is an unknown format "
+                    + (FT_New_Memory_Face(library, refused, 0, handle)
+                            == FT_Err_Unknown_File_Format));
+
+            FT_Done_Face(face);
+            FT_Done_FreeType(library);
+        }
+    }
+
+    private static int coverage(FT_Bitmap bitmap) {
+        ByteBuffer pixels = bitmap.buffer(bitmap.rows() * bitmap.pitch());
+        long sum = 0;
+        for (int at = 0; at < pixels.capacity(); at++) {
+            sum += pixels.get(at) & 0xFF;
+        }
+        return (int) (sum * 100 / (255L * pixels.capacity()));
+    }
+}

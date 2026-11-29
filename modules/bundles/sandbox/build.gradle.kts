@@ -16,6 +16,8 @@ dependencies {
     implementation(project(":platform:web"))
     implementation(project(":lwjgl:lwjgl2"))
     implementation(project(":lwjgl:lwjgl3"))
+    // the freetype demo's font
+    implementation(project(path = ":lwjgl:core", configuration = "testFixtures"))
     implementation(project(":toolchain:socket-classlib"))
     implementation(project(":toolchain:nio-classlib"))
     implementation(project(":toolchain:jdk-classlib"))

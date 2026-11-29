@@ -8,6 +8,7 @@ val realJars = mapOf(
     "opengles" to libs.lwjgl3.opengles,
     "glfw" to libs.lwjgl3.glfw,
     "vulkan" to libs.lwjgl3.vulkan,
+    "freetype" to libs.lwjgl3.freetype,
 ).mapValues { (name, library) ->
     configurations.create("real${name.replaceFirstChar(Char::uppercase)}") {
         isTransitive = false
