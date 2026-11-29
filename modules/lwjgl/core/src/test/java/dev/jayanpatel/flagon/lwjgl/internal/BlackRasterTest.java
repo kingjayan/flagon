@@ -27,7 +27,8 @@ class BlackRasterTest {
     @Test
     void ignoresDropouts() {
         byte[] bits = new byte[4];
-        assertEquals(BlackRaster.OK, BlackRaster.render(X, Y, TAGS, ENDS, 1, 4, 0x8, bits, 4, 4, 1));
+        assertEquals(BlackRaster.OK,
+                BlackRaster.render(X, Y, TAGS, ENDS, 1, 4, 0x8, bits, 4, 4, 1));
         assertArrayEquals(new byte[4], bits);
     }
 
