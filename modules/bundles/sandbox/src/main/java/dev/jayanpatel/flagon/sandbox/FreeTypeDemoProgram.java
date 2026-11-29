@@ -2,6 +2,7 @@ package dev.jayanpatel.flagon.sandbox;
 
 import static org.lwjgl.util.freetype.FreeType.*;
 
+import dev.jayanpatel.flagon.lwjgl.CffBuilder;
 import dev.jayanpatel.flagon.lwjgl.FontBuilder;
 import dev.jayanpatel.flagon.platform.ConsoleSink;
 import dev.jayanpatel.flagon.platform.Platforms;
@@ -24,7 +25,7 @@ public final class FreeTypeDemoProgram implements Program {
 
     @Override
     public String description() {
-        return "renders glyphs from a truetype font with lwjgl 3 freetype";
+        return "renders glyphs from truetype and cff fonts with lwjgl 3 freetype";
     }
 
     @Override
@@ -67,16 +68,25 @@ public final class FreeTypeDemoProgram implements Program {
             console.info("freetype: mono H row reads "
                     + Integer.toBinaryString(bitmap.buffer(bitmap.pitch()).get(0) & 0xFF));
 
-            byte[] cff = bytes.clone();
-            cff[0] = 'O';
-            cff[1] = 'T';
-            cff[2] = 'T';
-            cff[3] = 'O';
-            ByteBuffer refused = MemoryUtil.memAlloc(cff.length);
-            refused.put(cff).flip();
-            console.info("freetype: a cff font is an unknown format "
-                    + (FT_New_Memory_Face(library, refused, 0, handle)
-                            == FT_Err_Unknown_File_Format));
+            FontBuilder compact = new FontBuilder(1000, 800, -200, 0).cff("CFF ",
+                    new CffBuilder().glyph("endchar")
+                            .glyph("100 0 rmoveto 500 hlineto 0 300 -200 400 -300 0 rrcurveto"
+                                    + " endchar")
+                            .build());
+            compact.glyph(700);
+            byte[] cffBytes = compact.map('A', 1).build();
+            ByteBuffer cffFont = MemoryUtil.memAlloc(cffBytes.length);
+            cffFont.put(cffBytes).flip();
+            FT_New_Memory_Face(library, cffFont, 0, handle);
+            FT_Face cff = FT_Face.create(handle.get(0));
+            FT_Set_Pixel_Sizes(cff, 0, 10);
+            FT_Load_Char(cff, 'A', FT_LOAD_NO_HINTING);
+            FT_GlyphSlot cffSlot = cff.glyph();
+            console.info("freetype: cff A has " + cffSlot.outline().n_points()
+                    + " points, cubic "
+                    + (cffSlot.outline().tags().get(2) == FT_CURVE_TAG_CUBIC) + ", advance "
+                    + (cffSlot.advance().x() >> 6));
+            FT_Done_Face(cff);
 
             FT_Done_Face(face);
             FT_Done_FreeType(library);

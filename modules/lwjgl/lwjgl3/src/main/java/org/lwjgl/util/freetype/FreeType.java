@@ -13,7 +13,7 @@ import java.util.List;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
 
-// truetype faces on a java rasterizer: no hinting, no cff, no bitmap fonts
+// sfnt faces on a java rasterizer: no hinting, no bitmap fonts
 public class FreeType {
     public static final int FT_FACE_FLAG_SCALABLE = 1;
     public static final int FT_FACE_FLAG_FIXED_SIZES = 2;
@@ -1113,6 +1113,13 @@ public class FreeType {
             font = TrueType.parse(bytes, (int) faceIndex);
         } catch (UnsupportedOperationException unknown) {
             return FT_Err_Unknown_File_Format;
+        } catch (TrueType.MissingTable missing) {
+            return switch (missing.tag) {
+                case "hhea" -> FT_Err_Horiz_Header_Missing;
+                case "loca" -> FT_Err_Locations_Missing;
+                case "hmtx" -> FT_Err_Hmtx_Table_Missing;
+                default -> FT_Err_Table_Missing;
+            };
         } catch (IllegalArgumentException outOfRange) {
             return FT_Err_Invalid_Argument;
         } catch (RuntimeException broken) {
