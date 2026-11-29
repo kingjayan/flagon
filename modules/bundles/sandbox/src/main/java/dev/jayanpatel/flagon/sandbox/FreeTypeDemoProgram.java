@@ -68,6 +68,14 @@ public final class FreeTypeDemoProgram implements Program {
             console.info("freetype: mono H row reads "
                     + Integer.toBinaryString(bitmap.buffer(bitmap.pitch()).get(0) & 0xFF));
 
+            FT_Load_Char(face, 'H', FT_LOAD_DEFAULT);
+            FT_Render_Glyph(slot, FT_RENDER_MODE_SDF);
+            ByteBuffer field = bitmap.buffer(bitmap.rows() * bitmap.pitch());
+            int edge = 11 * bitmap.pitch() + 7;
+            console.info("freetype: sdf H is " + bitmap.width() + "x" + bitmap.rows()
+                    + " with " + Integer.toHexString(field.get(edge) & 0xFF) + " and "
+                    + Integer.toHexString(field.get(edge + 1) & 0xFF) + " at its edge");
+
             FontBuilder compact = new FontBuilder(1000, 800, -200, 0).cff("CFF ",
                     new CffBuilder().glyph("endchar")
                             .glyph("100 0 rmoveto 500 hlineto 0 300 -200 400 -300 0 rrcurveto"

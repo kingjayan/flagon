@@ -1,7 +1,7 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
 // freetype's smooth rasterizer in integers: cells of cover and area at 1/256 pixel
-public final class GlyphRaster {
+public final class GlyphRaster implements Outlines.Path {
     private static final int PIXEL_BITS = 8;
     private static final int ONE_PIXEL = 1 << PIXEL_BITS;
     private static final int OVERLAP_SCALE = 4;
@@ -28,7 +28,7 @@ public final class GlyphRaster {
                               int width, int height, boolean overlap) {
         if (!overlap) {
             GlyphRaster raster = new GlyphRaster(width, height);
-            raster.decompose(x, y, tags, ends, contours);
+            Outlines.decompose(x, y, tags, ends, contours, raster);
             return raster.sweep();
         }
         long[] wideX = new long[x.length];
@@ -38,7 +38,7 @@ public final class GlyphRaster {
             wideY[point] = y[point] * OVERLAP_SCALE;
         }
         GlyphRaster raster = new GlyphRaster(width * OVERLAP_SCALE, height * OVERLAP_SCALE);
-        raster.decompose(wideX, wideY, tags, ends, contours);
+        Outlines.decompose(wideX, wideY, tags, ends, contours, raster);
         byte[] fine = raster.sweep();
         int scaled = width * OVERLAP_SCALE;
         int rows = height * OVERLAP_SCALE;
@@ -61,80 +61,8 @@ public final class GlyphRaster {
         return pixels;
     }
 
-    private void decompose(long[] x, long[] y, byte[] tags, int[] ends, int contours) {
-        int last = -1;
-        for (int contour = 0; contour < contours; contour++) {
-            int first = last + 1;
-            last = ends[contour];
-            if (last < first || tags[first] == TrueType.CUBIC) {
-                return;
-            }
-            long startX = x[first];
-            long startY = y[first];
-            int limit = last;
-            int point = first;
-            if (tags[first] == TrueType.CONIC) {
-                if (tags[last] == TrueType.ON) {
-                    startX = x[last];
-                    startY = y[last];
-                    limit--;
-                } else {
-                    startX = (startX + x[last]) / 2;
-                    startY = (startY + y[last]) / 2;
-                }
-                point--;
-            }
-            moveTo(startX, startY);
-            boolean closed = false;
-            while (point < limit && !closed) {
-                point++;
-                int tag = tags[point];
-                if (tag == TrueType.ON) {
-                    lineTo(x[point], y[point]);
-                } else if (tag == TrueType.CONIC) {
-                    long controlX = x[point];
-                    long controlY = y[point];
-                    while (true) {
-                        if (point >= limit) {
-                            conicTo(controlX, controlY, startX, startY);
-                            closed = true;
-                            break;
-                        }
-                        point++;
-                        if (tags[point] == TrueType.ON) {
-                            conicTo(controlX, controlY, x[point], y[point]);
-                            break;
-                        }
-                        if (tags[point] != TrueType.CONIC) {
-                            return;
-                        }
-                        conicTo(controlX, controlY, (controlX + x[point]) / 2,
-                                (controlY + y[point]) / 2);
-                        controlX = x[point];
-                        controlY = y[point];
-                    }
-                } else {
-                    if (point + 1 > limit || tags[point + 1] != TrueType.CUBIC) {
-                        return;
-                    }
-                    point += 2;
-                    if (point <= limit) {
-                        cubicTo(x[point - 2], y[point - 2], x[point - 1], y[point - 1], x[point],
-                                y[point]);
-                    } else {
-                        cubicTo(x[point - 2], y[point - 2], x[point - 1], y[point - 1], startX,
-                                startY);
-                        closed = true;
-                    }
-                }
-            }
-            if (!closed) {
-                lineTo(startX, startY);
-            }
-        }
-    }
-
-    private void moveTo(long x, long y) {
+    @Override
+    public void moveTo(long x, long y) {
         long toX = x * (ONE_PIXEL >> 6);
         long toY = y * (ONE_PIXEL >> 6);
         setCell((int) (toX >> PIXEL_BITS), (int) (toY >> PIXEL_BITS));
@@ -142,7 +70,8 @@ public final class GlyphRaster {
         penY = toY;
     }
 
-    private void lineTo(long x, long y) {
+    @Override
+    public void lineTo(long x, long y) {
         renderLine(x * (ONE_PIXEL >> 6), y * (ONE_PIXEL >> 6));
     }
 
@@ -259,7 +188,8 @@ public final class GlyphRaster {
         return (int) ((value * reciprocal) >>> 32);
     }
 
-    private void conicTo(long controlX, long controlY, long x, long y) {
+    @Override
+    public void conicTo(long controlX, long controlY, long x, long y) {
         long p0x = penX;
         long p0y = penY;
         long p1x = controlX * (ONE_PIXEL >> 6);
@@ -302,7 +232,9 @@ public final class GlyphRaster {
         }
     }
 
-    private void cubicTo(long firstX, long firstY, long secondX, long secondY, long x, long y) {
+    @Override
+    public void cubicTo(long firstX, long firstY, long secondX, long secondY, long x,
+                        long y) {
         long[] arcX = new long[16 * 3 + 1];
         long[] arcY = new long[16 * 3 + 1];
         int arc = 0;

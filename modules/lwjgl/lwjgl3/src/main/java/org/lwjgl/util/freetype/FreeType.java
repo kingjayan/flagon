@@ -13,7 +13,7 @@ import java.util.List;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
 
-// sfnt faces on a java rasterizer: no hinting, no bitmap fonts
+// sfnt faces on a java rasterizer: no hinting, no bitmap fonts, sdf from freetype's renderers
 public class FreeType {
     public static final int FT_FACE_FLAG_SCALABLE = 1;
     public static final int FT_FACE_FLAG_FIXED_SIZES = 2;
@@ -1049,7 +1049,7 @@ public class FreeType {
     }
 
     public static int FT_Init_FreeType(PointerBuffer alibrary) {
-        long library = Handles.add(new Object());
+        long library = Handles.add(new Library());
         LIBRARIES.add(library);
         alibrary.put(alibrary.position(), library);
         return FT_Err_Ok;
@@ -1067,6 +1067,36 @@ public class FreeType {
         }
         Handles.drop(library);
         return FT_Err_Ok;
+    }
+
+    public static int FT_Property_Set(long library, ByteBuffer module_name,
+                                      ByteBuffer property_name, ByteBuffer value) {
+        return FT_Property_Set(library, MemoryUtil.memASCII(MemoryUtil.memAddress(module_name)),
+                MemoryUtil.memASCII(MemoryUtil.memAddress(property_name)), value);
+    }
+
+    public static int FT_Property_Set(long library, CharSequence module_name,
+                                      CharSequence property_name, ByteBuffer value) {
+        Library settings = LIBRARIES.contains(library) ? Handles.get(library, Library.class) : null;
+        if (settings == null) {
+            return FT_Err_Invalid_Library_Handle;
+        }
+        return settings.set(module_name.toString(), property_name.toString(), value);
+    }
+
+    public static int FT_Property_Get(long library, ByteBuffer module_name,
+                                      ByteBuffer property_name, ByteBuffer value) {
+        return FT_Property_Get(library, MemoryUtil.memASCII(MemoryUtil.memAddress(module_name)),
+                MemoryUtil.memASCII(MemoryUtil.memAddress(property_name)), value);
+    }
+
+    public static int FT_Property_Get(long library, CharSequence module_name,
+                                      CharSequence property_name, ByteBuffer value) {
+        Library settings = LIBRARIES.contains(library) ? Handles.get(library, Library.class) : null;
+        if (settings == null) {
+            return FT_Err_Invalid_Library_Handle;
+        }
+        return settings.get(module_name.toString(), property_name.toString(), value);
     }
 
     public static void FT_Library_Version(long library, IntBuffer amajor, IntBuffer aminor,

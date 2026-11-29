@@ -16,6 +16,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('freetype: O has a hole true and a solid edge true');
             await expect(log).toContainText('freetype: H to O kerns -50 units');
             await expect(log).toContainText('freetype: mono H row reads 11111000');
+            await expect(log).toContainText('freetype: sdf H is 21x23 with 78 and 88 at its edge');
             await expect(log).toContainText('freetype: cff A has 5 points, cubic true, advance 7');
             expect(failures).toEqual([]);
         });

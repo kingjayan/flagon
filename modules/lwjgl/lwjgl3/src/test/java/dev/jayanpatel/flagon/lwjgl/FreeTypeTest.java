@@ -157,6 +157,84 @@ class FreeTypeTest {
     }
 
     @Test
+    void rendersDistanceField() {
+        FT_Set_Pixel_Sizes(face, 0, 10);
+        assertEquals(FT_Err_Ok, FT_Load_Char(face, 'H', FT_LOAD_DEFAULT));
+        FT_GlyphSlot slot = face.glyph();
+        assertEquals(FT_Err_Ok, FT_Render_Glyph(slot, FT_RENDER_MODE_SDF));
+        FT_Bitmap bitmap = slot.bitmap();
+
+        assertEquals(21, bitmap.width());
+        assertEquals(23, bitmap.rows());
+        assertEquals(255, bitmap.num_grays());
+        assertEquals(-7, slot.bitmap_left());
+        assertEquals(15, slot.bitmap_top());
+        ByteBuffer middle = bitmap.buffer(bitmap.rows() * bitmap.pitch());
+        int row = 11 * bitmap.pitch();
+        assertEquals(0x08, middle.get(row) & 0xFF);
+        assertEquals(0x78, middle.get(row + 7) & 0xFF);
+        assertEquals(0x88, middle.get(row + 8) & 0xFF);
+        assertEquals(0xA8, middle.get(row + 10) & 0xFF);
+    }
+
+    @Test
+    void setsDistanceProperties() {
+        ByteBuffer value = MemoryUtil.memAlloc(4).order(java.nio.ByteOrder.nativeOrder());
+        value.putInt(0, 4);
+        assertEquals(FT_Err_Ok, FT_Property_Set(library, "sdf", "spread", value));
+        value.putInt(0, 1);
+        assertEquals(FT_Err_Ok, FT_Property_Set(library, "sdf", "flip_sign", value));
+        FT_Set_Pixel_Sizes(face, 0, 10);
+        FT_Load_Char(face, 'H', FT_LOAD_RENDER | FT_RENDER_MODE_SDF << 16);
+        FT_Bitmap bitmap = face.glyph().bitmap();
+
+        assertEquals(13, bitmap.width());
+        assertEquals(0x70, bitmap.buffer(bitmap.pitch() * bitmap.rows())
+                .get(7 * bitmap.pitch() + 4) & 0xFF);
+        value.putInt(0, 0);
+        assertEquals(FT_Err_Ok, FT_Property_Get(library, "sdf", "spread", value));
+        assertEquals(4, value.getInt(0));
+        assertEquals(FT_Err_Invalid_Argument, FT_Property_Set(library, "sdf", "spread",
+                value.putInt(0, 1)));
+        assertEquals(FT_Err_Missing_Property, FT_Property_Set(library, "sdf", "size", value));
+        assertEquals(FT_Err_Missing_Module, FT_Property_Set(library, "lcd", "spread", value));
+    }
+
+    @Test
+    void rendersBitmapDistanceField() {
+        FT_Set_Pixel_Sizes(face, 0, 10);
+        FT_Load_Char(face, 'H', FT_LOAD_RENDER);
+        FT_GlyphSlot slot = face.glyph();
+        assertEquals(FT_Err_Ok, FT_Render_Glyph(slot, FT_RENDER_MODE_SDF));
+        FT_Bitmap bitmap = slot.bitmap();
+
+        assertEquals(21, bitmap.width());
+        assertEquals(-7, slot.bitmap_left());
+        ByteBuffer pixels = bitmap.buffer(bitmap.rows() * bitmap.pitch());
+        int row = 11 * bitmap.pitch();
+        assertTrue((pixels.get(row + 2) & 0xFF) < (pixels.get(row + 6) & 0xFF));
+        assertTrue((pixels.get(row + 7) & 0xFF) < 128);
+        assertTrue((pixels.get(row + 10) & 0xFF) > 128);
+    }
+
+    @Test
+    void separatesOverlappingContours() {
+        ByteBuffer value = MemoryUtil.memAlloc(1);
+        value.put(0, (byte) 1);
+        assertEquals(FT_Err_Ok, FT_Property_Set(library, "sdf", "overlaps", value));
+        FT_Set_Pixel_Sizes(face, 0, 10);
+        FT_Load_Char(face, 'O', FT_LOAD_DEFAULT);
+        FT_Render_Glyph(face.glyph(), FT_RENDER_MODE_SDF);
+        FT_Bitmap bitmap = face.glyph().bitmap();
+        ByteBuffer pixels = bitmap.buffer(bitmap.rows() * bitmap.pitch());
+        int middle = (bitmap.rows() / 2) * bitmap.pitch();
+
+        assertTrue((pixels.get(middle + bitmap.width() / 2) & 0xFF) < 128);
+        assertTrue((pixels.get(middle + 9) & 0xFF) > 128);
+        assertTrue((pixels.get(middle) & 0xFF) < 128);
+    }
+
+    @Test
     void leavesSpaceEmpty() {
         FT_Set_Pixel_Sizes(face, 0, 10);
         assertEquals(FT_Err_Ok, FT_Load_Char(face, ' ', FT_LOAD_RENDER));
