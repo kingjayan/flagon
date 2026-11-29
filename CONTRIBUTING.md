@@ -2,7 +2,7 @@
 
 ## Setup
 
-Requires JDK 25+, [Bun](https://bun.sh) and `ffmpeg`.
+Requires JDK 25+ and [Bun](https://bun.sh). `make app` also needs `ffmpeg` for a JAR with Ogg Vorbis audio.
 
 ```bash
 make setup    # web deps and Playwright browsers
@@ -11,6 +11,19 @@ make dev      # site at http://127.0.0.1:5273
 ```
 
 Read [Architecture](web/docs/architecture.md) before a large change. The other pages under [web/docs/](web/docs/) are the user docs.
+
+## Builds
+
+All builds write to `web/public/flagon/`. Gradle caches tasks, so a rebuild compiles only changed bundles.
+
+| Command | Output | Use | CI |
+| --- | --- | --- | --- |
+| `make fast` | WebAssembly, dev | quickest loop | none |
+| `make bundles` | WebAssembly + JavaScript, dev | default | pull requests, about 1 min cached |
+| `make debug` | `bundles` + WebAssembly source maps | browser devtools | none |
+| `make bundles-release` | `bundles` + `wasm-opt`, size budgets | classlib, shim or sandbox changes | `main`, about 2.5 min cached |
+
+A change in a shared module rebuilds every bundle: about 5 min for `make fast` on a laptop.
 
 ## Change
 
@@ -32,10 +45,9 @@ Read [Architecture](web/docs/architecture.md) before a large change. The other p
 | `make check` | CI |
 
 Notes:
-- PR CI only builds dev bundles
 - Run `make bundles-release` before you change a class library, a shim or the sandbox
 - Failing size budgets block the site deploy
-- Time Firefox in a normal install: Playwright's Firefox runs WebAssembly without its optimizing compiler
+- Time Firefox with `FIREFOX=installed make browser`. It runs the installed Firefox: Playwright's Firefox has no optimizing WebAssembly compiler, so its timings are 5-9x too slow
 - Never commit `vendor/`
 
 ## Commits and PRs

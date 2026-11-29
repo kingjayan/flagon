@@ -65,7 +65,11 @@ export default defineConfig({
                 '**/webapis.spec.ts',
                 '**/workers.spec.ts',
             ],
-            use: { ...devices['Desktop Firefox'] },
+            // FIREFOX=installed: real firefox, which has the optimizing wasm tier
+            use: {
+                ...devices['Desktop Firefox'],
+                ...(process.env.FIREFOX === 'installed' ? { channel: 'moz-firefox' } : {}),
+            },
         },
         {
             name: 'served',

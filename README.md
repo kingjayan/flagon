@@ -25,17 +25,18 @@ Current target is full Minecraft 1.8.9, right now it loads singleplayer worlds i
 >[!IMPORTANT]
 >Flagon is not affiliated with or endorsed by Mojang Studios or Microsoft. It does not distribute Minecraft or any proprietary third-party content. Users must independently supply their own JAR files and assets, and are responsible for ensuring they have the necessary rights to use them. Flagon is not intended to facilitate software piracy or copyright infringement.
 
-**Future**:
-- Native modded minecraft(packaged into bundle, FabricMC)
-- Equal functionality across 1.8.9, 1.12.x, 1.20.x, and modern versions
-- Flagon CLI on Homebrew/MacPorts
-- 3.0: **Vulkan**, freetype, shaderc, spvc, **stb**, **assimp** support
-- **WebGPU**(WGSL) option
-- Native C->Executable backend
+**Roadmap**, in order:
+1. Playable 1.8.9 performance
+2. Equal functionality across 1.8.9, 1.12.x, 1.20.x, and modern versions
+3. Native modded Minecraft (packaged into bundle, FabricMC)
+4. Flagon CLI on Homebrew/MacPorts
+5. **WebGPU** (WGSL) option
+6. 3.0: **Vulkan**, freetype, shaderc, spvc, **stb**, **assimp** support
+7. Native C->Executable backend
 
 ## Quickstart
 
-Requires **JDK 25+** and **[Bun](https://bun.sh)**.
+Requires **JDK 25+** and **[Bun](https://bun.sh)**. `make app` also needs `ffmpeg` for a JAR with Ogg Vorbis audio.
 
 ```bash
 make setup   # Install dependencies
