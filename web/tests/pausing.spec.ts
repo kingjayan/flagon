@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // the webassembly loader sets up every string before a thread exists, and this bundle makes that
 // setup code that can pause
 for (const build of ['wasm', 'jspi']) {
-    test(`loads a bundle whose string setup can pause (${build})`, async ({ page }) => {
+    test(`loads pausing bundle (${build})`, async ({ page }) => {
         const lines: string[] = [];
         const crashes: string[] = [];
         page.on('console', (message) => lines.push(message.text()));

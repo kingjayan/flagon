@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test(`starts bundle workers and talks to them on ${backend}`, async ({ page }) => {
+    test(`workers on ${backend}`, async ({ page }) => {
         const { failures } = watchForFailures(page);
         await open(page, backend, 'program=workers');
 

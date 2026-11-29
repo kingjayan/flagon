@@ -20,15 +20,15 @@ async function pacedMillis(page: Page): Promise<number> {
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`the display lifecycle on ${backend}`, () => {
-        test('holds a loop to the frame rate it was asked for', async ({ page }) => {
+    test.describe(`display on ${backend}`, () => {
+        test('caps frame rate', async ({ page }) => {
             await start(page, backend);
 
             // unpaced, thirty animation frames take about half a second
             expect(await pacedMillis(page)).toBeGreaterThan((FRAMES / RATE) * 1000 * 0.8);
         });
 
-        test('opens another display after one is destroyed', async ({ page }) => {
+        test('reopens display', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');
 
@@ -44,7 +44,7 @@ for (const backend of BACKENDS) {
             expect(pixel[1]).toBeLessThan(80);
         });
 
-        test('shows no frame that paused half drawn', async ({ page }) => {
+        test('hides half-drawn frames', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');
             await expect(log).toContainText('pausing mid-frame', { timeout: 30_000 });
@@ -77,7 +77,7 @@ for (const backend of BACKENDS) {
             expect(blue.filter((value) => value > 150)).toEqual([]);
         });
 
-        test('leaves the page its canvas where the page supplied one', async ({ page }) => {
+        test('keeps page canvas', async ({ page }) => {
             await start(page, backend);
             await expect(page.getByTestId('log')).toContainText('display again', {
                 timeout: 30_000,
@@ -91,7 +91,7 @@ for (const backend of BACKENDS) {
             ).toBe(true);
         });
 
-        test('reports the canvas losing and regaining the keyboard', async ({ page }) => {
+        test('tracks focus', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');
 
@@ -107,7 +107,7 @@ for (const backend of BACKENDS) {
         });
 
         // headless chromium keeps a backgrounded tab visible, so the state itself is what moves here
-        test('reports a tab nobody is looking at as hidden', async ({ page }) => {
+        test('tracks visibility', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');
             await expect(log).toContainText('focus: active=true visible=true', { timeout: 30_000 });
@@ -128,7 +128,7 @@ for (const backend of BACKENDS) {
             });
         });
 
-        test('runs the whole demo without a console error', async ({ page }) => {
+        test('runs demo cleanly', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await start(page, backend);

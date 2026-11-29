@@ -2,10 +2,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`shutdown hooks on ${backend}`, () => {
-        test('run when main ends, in order, and skip the one that was removed', async ({
-            page,
-        }) => {
+    test.describe(`hooks on ${backend}`, () => {
+        test('run in order', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=shutdownhook');
 

@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`playing a bundle on ${backend}`, () => {
-        test('runs a program with the viewport to itself', async ({ page }) => {
+    test.describe(`play on ${backend}`, () => {
+        test('fills viewport', async ({ page }) => {
             const logged: string[] = [];
             page.on('console', (message) => logged.push(message.text()));
 
@@ -23,7 +23,7 @@ for (const backend of BACKENDS) {
             expect(box.height).toBe(viewport.height);
         });
 
-        test('shows nothing over the program once it is running', async ({ page }) => {
+        test('hides veil', async ({ page }) => {
             await page.goto(
                 `/play/?bundle=example&backend=${backend}&program=spinner&arg=--frames&arg=90`,
             );
@@ -34,7 +34,7 @@ for (const backend of BACKENDS) {
     });
 }
 
-test('says how to make the app bundle when there is none', async ({ page }) => {
+test('explains missing app', async ({ page }) => {
     await page.route('**/flagon/*/app.*', (route) => route.fulfill({ status: 404 }));
     await page.goto('/play/');
 
@@ -42,7 +42,7 @@ test('says how to make the app bundle when there is none', async ({ page }) => {
     await expect(page.getByTestId('detail')).toContainText('Put a jar in vendor/');
 });
 
-test('runs the bundle built from a jar in vendor/', async ({ page, request }) => {
+test('runs vendor jar', async ({ page, request }) => {
     // a served page is not a bundle: the server answers an unknown path with html
     const built = await request.head('/flagon/js/app.js');
     const html = built.headers()['content-type']?.includes('text/html') ?? false;
@@ -60,24 +60,24 @@ test('runs the bundle built from a jar in vendor/', async ({ page, request }) =>
     expect(logged.some((line) => line.includes('platform'))).toBe(true);
 });
 
-test('names the bundles it will run when asked for one it will not', async ({ page }) => {
+test('lists bundles on unknown', async ({ page }) => {
     await page.goto('/play/?bundle=nonesuch');
 
     await expect(page.getByTestId('headline')).toHaveText('Nothing to run');
     await expect(page.getByTestId('detail')).toContainText('sandbox, example, app');
 });
 
-test('reports a backend that does not exist', async ({ page }) => {
+test('rejects unknown backend', async ({ page }) => {
     await page.goto('/play/?bundle=sandbox&backend=asm');
 
     await expect(page.getByTestId('headline')).toHaveText('Nothing to run');
     await expect(page.getByTestId('detail')).toContainText('js, wasm');
 });
 
-test.describe('the two pages read one url', () => {
+test.describe('shared url', () => {
     const asked = 'bundle=nope&backend=js';
 
-    test('and refuse an unknown bundle with the same words', async ({ page }) => {
+    test('share unknown-bundle text', async ({ page }) => {
         await page.goto(`/?${asked}`);
         await expect(page.getByTestId('log')).toContainText("no bundle named 'nope'");
 
@@ -85,7 +85,7 @@ test.describe('the two pages read one url', () => {
         await expect(page.getByTestId('detail')).toContainText("no bundle named 'nope'");
     });
 
-    test('and offer the same bundles, so neither can drift from the other', async ({ page }) => {
+    test('share bundle list', async ({ page }) => {
         await page.goto('/');
         const offered = await page
             .locator('#bundle option')
@@ -99,10 +99,10 @@ test.describe('the two pages read one url', () => {
 });
 
 // needs a display
-test.describe('the controls on /play/', () => {
+test.describe('play controls', () => {
     const running = '/play/?bundle=sandbox&backend=js&program=lwjgl';
 
-    test('stay out of the way until the reader asks for them', async ({ page }) => {
+    test('auto-hide', async ({ page }) => {
         await page.goto(running);
         const controls = page.getByTestId('controls');
         await expect(page.getByTestId('stop')).toBeEnabled({ timeout: 30_000 });
@@ -115,7 +115,7 @@ test.describe('the controls on /play/', () => {
         await expect(controls).toHaveCSS('opacity', '1');
     });
 
-    test('show the program output on the page, not only in devtools', async ({ page }) => {
+    test('show output', async ({ page }) => {
         await page.goto(running);
         const log = page.getByTestId('log');
         await expect(log).toBeHidden();
@@ -126,14 +126,14 @@ test.describe('the controls on /play/', () => {
         await expect(page.getByTestId('output')).toHaveAttribute('aria-expanded', 'true');
     });
 
-    test('report the rate the program is drawing at', async ({ page }) => {
+    test('show fps', async ({ page }) => {
         await page.goto(running);
         const rate = page.getByTestId('rate');
 
         await expect(rate).toHaveText(/[1-9]\d* fps/, { timeout: 30_000 });
     });
 
-    test('stop a running program', async ({ page }) => {
+    test('stop program', async ({ page }) => {
         await page.goto(running);
         const stop = page.getByTestId('stop');
         await expect(stop).toBeEnabled({ timeout: 30_000 });
@@ -145,7 +145,7 @@ test.describe('the controls on /play/', () => {
         await expect(stop).toBeDisabled();
     });
 
-    test('offer fullscreen, and say so when the browser refuses', async ({ page }) => {
+    test('toggle fullscreen', async ({ page }) => {
         await page.goto(running);
         const button = page.getByTestId('fullscreen');
         await expect(page.getByTestId('stop')).toBeEnabled({ timeout: 30_000 });
@@ -156,9 +156,7 @@ test.describe('the controls on /play/', () => {
         await expect(button).toHaveText('Fullscreen');
     });
 
-    test('lead back to the shell, which is where the console and the arguments are', async ({
-        page,
-    }) => {
+    test('link to shell', async ({ page }) => {
         await page.goto('/play/?bundle=nonesuch');
 
         await expect(page.locator('.away')).toHaveAttribute('href', '/');

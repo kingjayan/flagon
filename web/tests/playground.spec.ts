@@ -23,12 +23,12 @@ async function write(page: Page, source: string): Promise<void> {
     await page.locator('#run').click();
 }
 
-test.describe('the playground', () => {
+test.describe('playground', () => {
     test.beforeEach(async ({ page }) => {
         await page.addInitScript(() => localStorage.clear());
     });
 
-    test('runs a program until its threads finish', async ({ page }) => {
+    test('waits for threads', async ({ page }) => {
         await write(
             page,
             `public class Main {
@@ -52,7 +52,7 @@ test.describe('the playground', () => {
         await expect(page.getByTestId('log')).toHaveText('main returns\nworker done\n');
     });
 
-    test('points at the line a compile error is on', async ({ page }) => {
+    test('marks error line', async ({ page }) => {
         await write(
             page,
             'public class Main {\n    public static void main(String[] args) {\n        int x = "text";\n    }\n}\n',
@@ -68,7 +68,7 @@ test.describe('the playground', () => {
         );
     });
 
-    test('highlights java and completes words', async ({ page }) => {
+    test('highlights and completes', async ({ page }) => {
         await page.goto('/playground/');
         const code = page.locator('#code');
         await paste(page, 'public class Main {\n    // note\n    String text = "hi";\n}');
@@ -94,7 +94,7 @@ test.describe('the playground', () => {
         await expect(code).toHaveText(/\nSystem\n {4}x\n?$/);
     });
 
-    test('stops a program that never ends', async ({ page }) => {
+    test('stops runaway', async ({ page }) => {
         await write(
             page,
             'public class Main {\n    public static void main(String[] args) {\n        while (true) {\n        }\n    }\n}\n',

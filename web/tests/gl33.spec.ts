@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`lwjgl 3 gl 3.3 on ${backend}`, () => {
-        test('draws and reads back through lwjgl 3 names', async ({ page }) => {
+    test.describe(`lwjgl3 gl 3.3 on ${backend}`, () => {
+        test('draws and reads back', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=gl33');
 

@@ -8,10 +8,8 @@ async function runDemo(page: Page, backend: Backend): Promise<void> {
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`java.io on the browser filesystem on ${backend}`, () => {
-        test('runs against the origin private file system, not a heap stand-in', async ({
-            page,
-        }) => {
+    test.describe(`files on ${backend}`, () => {
+        test('uses opfs', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await runDemo(page, backend);
@@ -20,7 +18,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('writes and reads a file back through streams', async ({ page }) => {
+        test('round-trips streams', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText(
@@ -29,7 +27,7 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('log')).toContainText('read back: hello from java.io');
         });
 
-        test('overwrites in place through RandomAccessFile', async ({ page }) => {
+        test('overwrites via raf', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText('after seek: hello java.io says');
@@ -38,7 +36,7 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('creates, lists, renames and deletes', async ({ page }) => {
+        test('manages files', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText('renamed: true');
@@ -47,7 +45,7 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('log')).toContainText('deleted kept.dat: true');
         });
 
-        test('keeps files across a reload', async ({ page }) => {
+        test('persists across reload', async ({ page }) => {
             await runDemo(page, backend);
             await expect(page.getByTestId('log')).toContainText('run 1');
 

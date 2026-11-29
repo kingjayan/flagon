@@ -27,8 +27,8 @@ async function canvasPoint(page: Page, x: number, y: number): Promise<{ x: numbe
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`lwjgl input on ${backend}`, () => {
-        test('reports key presses and releases with their characters', async ({ page }) => {
+    test.describe(`input on ${backend}`, () => {
+        test('reports keys and chars', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');
 
@@ -43,7 +43,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('key down LEFT char=none');
         });
 
-        test('tracks a held key until it is released', async ({ page }) => {
+        test('tracks held key', async ({ page }) => {
             await start(page, backend);
             await page.keyboard.down('KeyW');
             await expect
@@ -56,7 +56,7 @@ for (const backend of BACKENDS) {
                 .toBeLessThan(60);
         });
 
-        test('maps mouse buttons to the lwjgl order', async ({ page }) => {
+        test('orders mouse btns', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');
             const point = await canvasPoint(page, 320, 180);
@@ -78,7 +78,7 @@ for (const backend of BACKENDS) {
         /**
          * dom y vs gl y
          */
-        test('reports the pointer with y counted up from the bottom', async ({ page }) => {
+        test('flips pointer y', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');
 
@@ -90,7 +90,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText(/button 0 down at 100,3\d\d/);
         });
 
-        test('turns wheel movement into notches away from the user', async ({ page }) => {
+        test('maps wheel notches', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');
             const point = await canvasPoint(page, 320, 180);
@@ -103,7 +103,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('wheel -240');
         });
 
-        test('draws the marker under the pointer', async ({ page }) => {
+        test('draws pointer marker', async ({ page }) => {
             await start(page, backend);
 
             const point = await canvasPoint(page, 200, 120);
@@ -115,7 +115,7 @@ for (const backend of BACKENDS) {
             expect((await readPixel(page, 200, 60))[1]).toBeLessThan(100);
         });
 
-        test('takes the keyboard only while the canvas has focus', async ({ page }) => {
+        test('gates kbd on focus', async ({ page }) => {
             await start(page, backend);
             const focused = () => page.evaluate(() => document.activeElement?.id ?? '');
 
@@ -150,7 +150,7 @@ for (const backend of BACKENDS) {
             expect(await swallowed()).toBe(true);
         });
 
-        test('reports the pointer in canvas pixels, not css pixels', async ({ page }) => {
+        test('uses canvas px', async ({ page }) => {
             await page.setViewportSize({ width: 420, height: 800 });
             await start(page, backend);
             const log = page.getByTestId('log');
@@ -168,10 +168,10 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText(/button 0 down at 3[12]\d,1[78]\d/);
         });
 
-        test.describe('on a touch screen', () => {
+        test.describe('touch', () => {
             test.use({ hasTouch: true, viewport: { width: 420, height: 860 } });
 
-            test('reports a tap as the pointer it is', async ({ page }) => {
+            test('maps tap', async ({ page }) => {
                 await start(page, backend);
                 const log = page.getByTestId('log');
 
@@ -183,7 +183,7 @@ for (const backend of BACKENDS) {
                 await expect(log).toContainText(/button 0 up at 3[12]\d,1[78]\d/);
             });
 
-            test('drags without the page panning under it', async ({ page }) => {
+            test('drags without pan', async ({ page }) => {
                 const { failures } = watchForFailures(page);
                 await start(page, backend);
                 const box = await page.locator(CANVAS).boundingBox();
@@ -221,7 +221,7 @@ for (const backend of BACKENDS) {
             });
         });
 
-        test('runs the whole demo without a console error', async ({ page }) => {
+        test('runs demo cleanly', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await start(page, backend);

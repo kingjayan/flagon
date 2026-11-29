@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`reflection over a class the build stripped on ${backend}`, () => {
-        test('warns, and says how to keep the members', async ({ page }) => {
+    test.describe(`stripped reflection on ${backend}`, () => {
+        test('warns with fix', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=selftest');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });
@@ -15,7 +15,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('says it once for a class, however often it is asked', async ({ page }) => {
+        test('warns once', async ({ page }) => {
             await open(page, backend, 'program=selftest');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });
 
@@ -23,7 +23,7 @@ for (const backend of BACKENDS) {
             await expect(said).toHaveCount(1);
         });
 
-        test('stays quiet for a class the build was told to keep', async ({ page }) => {
+        test('skips kept class', async ({ page }) => {
             await open(page, backend, 'program=selftest');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });
 

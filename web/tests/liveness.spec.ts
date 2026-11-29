@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { open } from './harness';
 
-test.describe('showing that the shell is working', () => {
-    test('shows the bundle being fetched instead of nothing at all', async ({ page }) => {
+test.describe('liveness', () => {
+    test('shows fetch progress', async ({ page }) => {
         await page.route('**/flagon/js/sandbox.js', async (route) => {
             await new Promise((wait) => setTimeout(wait, 2_000));
             await route.continue();
@@ -21,7 +21,7 @@ test.describe('showing that the shell is working', () => {
         await expect(progress).toBeHidden();
     });
 
-    test('names the bundle it is waiting on with its size', async ({ page }) => {
+    test('shows bundle size', async ({ page }) => {
         await open(page, 'js', 'program=hello');
         await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
 
@@ -30,7 +30,7 @@ test.describe('showing that the shell is working', () => {
         );
     });
 
-    test('gives every run state a look of its own', async ({ page }) => {
+    test('styles run states', async ({ page }) => {
         await open(page, 'js', 'program=hello');
         await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
 

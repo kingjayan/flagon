@@ -15,8 +15,8 @@ async function runSpinner(page: Page, backend: Backend, frames = 600): Promise<v
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`an application jar in the browser on ${backend}`, () => {
-        test('boots a main() out of a jar built against real LWJGL', async ({ page }) => {
+    test.describe(`app jar on ${backend}`, () => {
+        test('boots lwjgl jar', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await runSpinner(page, backend);
@@ -25,7 +25,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('renders the application into the canvas', async ({ page }) => {
+        test('renders to canvas', async ({ page }) => {
             await runSpinner(page, backend);
 
             const background = await readPixel(page, 5, 5);
@@ -35,7 +35,7 @@ for (const backend of BACKENDS) {
             expect(center.slice(0, 3).some((channel) => channel > 40)).toBe(true);
         });
 
-        test('drives the application with real key events', async ({ page }) => {
+        test('handles key events', async ({ page }) => {
             await runSpinner(page, backend);
 
             const rotation = async (): Promise<string> =>
@@ -58,7 +58,7 @@ for (const backend of BACKENDS) {
             await expectChanging(rotation, 'the square never rotated');
         });
 
-        test('reports the application exiting on its own terms', async ({ page }) => {
+        test('reports exit', async ({ page }) => {
             await open(page, backend, 'bundle=example&program=spinner&arg=--frames&arg=30');
 
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
@@ -109,8 +109,8 @@ async function runBlocks(page: Page, backend: Backend, frames = 3600): Promise<v
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`a complete game out of the example jar on ${backend}`, () => {
-        test('opens a display, a keyboard and a mixer without complaint', async ({ page }) => {
+    test.describe(`example game on ${backend}`, () => {
+        test('opens display, kbd, mixer', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await runBlocks(page, backend);
@@ -119,7 +119,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('draws the bricks, the paddle and the hud', async ({ page }) => {
+        test('draws scene', async ({ page }) => {
             await runBlocks(page, backend);
             await page.waitForTimeout(300);
 
@@ -139,13 +139,13 @@ for (const backend of BACKENDS) {
             expect(hud[0], `hud was ${hud}`).toBeGreaterThan(150);
         });
 
-        test('runs a simulation the player can watch', async ({ page }) => {
+        test('runs sim', async ({ page }) => {
             await runBlocks(page, backend);
 
             await expectChanging(() => ballAt(page), 'nothing moved');
         });
 
-        test('takes the paddle where the keyboard says', async ({ page }) => {
+        test('moves paddle by key', async ({ page }) => {
             await runBlocks(page, backend);
 
             const before = await paddlecenter(page);
@@ -158,7 +158,7 @@ for (const backend of BACKENDS) {
             expect(after, `the paddle went from ${before} to ${after}`).toBeLessThan(before - 40);
         });
 
-        test('pauses itself when it loses the keyboard', async ({ page }) => {
+        test('pauses on blur', async ({ page }) => {
             await runBlocks(page, backend);
             const log = page.getByTestId('log');
 
@@ -169,7 +169,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('blocks: resumed', { timeout: 10_000 });
         });
 
-        test('keeps a high score across a reload', async ({ page }) => {
+        test('keeps high score', async ({ page }) => {
             await runBlocks(page, backend, 300);
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });
             await expect(page.getByTestId('log')).toContainText(/blocks: (saved )?high score/);
@@ -183,7 +183,7 @@ for (const backend of BACKENDS) {
     });
 }
 
-test('names an unknown bundle rather than failing silently', async ({ page }) => {
+test('rejects unknown bundle', async ({ page }) => {
     await page.goto('/?bundle=nope');
 
     await expect(page.getByTestId('state')).toHaveText('failed', { timeout: 30_000 });

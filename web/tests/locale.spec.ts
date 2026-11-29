@@ -12,8 +12,8 @@ const EXPECTED = readFileSync(
     .map((line) => `locale: ${line}`);
 
 for (const backend of BACKENDS) {
-    test.describe(`java.text and java.time on ${backend}`, () => {
-        test('says what the jdk says', async ({ page }) => {
+    test.describe(`locale on ${backend}`, () => {
+        test('matches jdk', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=locale');
 

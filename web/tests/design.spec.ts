@@ -2,8 +2,8 @@
 import { test, expect } from '@playwright/test';
 import { open } from './harness';
 
-test.describe('the shell as a designed page', () => {
-    test('wears the mark the readme leads with', async ({ page }) => {
+test.describe('shell design', () => {
+    test('shows logo', async ({ page }) => {
         await open(page, 'js', 'program=hello');
 
         await expect(page.locator('link[rel=icon]')).toHaveAttribute('href', '/favicon.ico');
@@ -14,7 +14,7 @@ test.describe('the shell as a designed page', () => {
         ).toBeGreaterThan(0);
     });
 
-    test('gives the display more weight than the chrome around it', async ({ page }) => {
+    test('emphasizes display', async ({ page }) => {
         await open(page, 'js', 'program=lwjgl');
         await expect(page.locator('#display')).toBeVisible({ timeout: 30_000 });
 
@@ -36,7 +36,7 @@ test.describe('the shell as a designed page', () => {
         expect(stage).toBeGreaterThan(await liftOf('.console'));
     });
 
-    test('sizes every text role from one scale', async ({ page }) => {
+    test('uses type scale', async ({ page }) => {
         await open(page, 'js', 'program=hello');
         await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
 
@@ -75,7 +75,7 @@ test.describe('the shell as a designed page', () => {
     });
 });
 
-test.describe('one design language across both pages', () => {
+test.describe('shared design', () => {
     const SHARED = ['--ink', '--muted', '--accent', '--bad', '--ok', '--line', '--sans', '--mono'];
 
     async function tokensOf(page: import('@playwright/test').Page, url: string) {
@@ -88,7 +88,7 @@ test.describe('one design language across both pages', () => {
         }, SHARED);
     }
 
-    test('resolves every shared token on the shell and on /play/', async ({ page }) => {
+    test('resolves shared tokens', async ({ page }) => {
         const shell = await tokensOf(page, '/');
         const play = await tokensOf(page, '/play/?bundle=nonesuch');
 
@@ -100,9 +100,7 @@ test.describe('one design language across both pages', () => {
         expect(play['--mono']).toBe(shell['--mono']);
     });
 
-    test('gives /play/ the dark end of the same palette, not a palette of its own', async ({
-        page,
-    }) => {
+    test('shares dark palette', async ({ page }) => {
         await page.emulateMedia({ colorScheme: 'light' });
         const shell = await tokensOf(page, '/');
         const play = await tokensOf(page, '/play/?bundle=nonesuch');
@@ -116,7 +114,7 @@ test.describe('one design language across both pages', () => {
         expect(play['--accent']).toBe(shellAtNight['--accent']);
     });
 
-    test('leaves no token defined and never used', async ({ page }) => {
+    test('has no unused tokens', async ({ page }) => {
         await page.goto('/');
         const unused = await page.evaluate(async () => {
             const sheets = await Promise.all(

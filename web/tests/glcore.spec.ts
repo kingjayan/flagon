@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, readPixel, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`the GLxxC core-profile classes on ${backend}`, () => {
-        test('build and draw a program the way lwjgl 3 code writes it', async ({ page }) => {
+    test.describe(`GLxxC on ${backend}`, () => {
+        test('builds program', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=glcore');
 
@@ -15,7 +15,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('draw the triangle the vertex buffer describes', async ({ page }) => {
+        test('draws vbo tri', async ({ page }) => {
             await open(page, backend, 'program=glcore');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 
@@ -26,7 +26,7 @@ for (const backend of BACKENDS) {
             expect(middle[0] + middle[1] + middle[2]).toBeGreaterThan(120);
         });
 
-        test('run to the end with nothing failing', async ({ page }) => {
+        test('runs cleanly', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=glcore');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });

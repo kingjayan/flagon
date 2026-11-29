@@ -9,8 +9,8 @@ async function runDemo(page: Page, backend: Backend): Promise<void> {
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`OpenAL on web audio on ${backend}`, () => {
-        test('runs against a live web audio context, not a silent stand-in', async ({ page }) => {
+    test.describe(`openal on ${backend}`, () => {
+        test('uses live audio ctx', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await runDemo(page, backend);
@@ -20,9 +20,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('shifts a moving source, since web audio has no doppler of its own', async ({
-            page,
-        }) => {
+        test('applies doppler', async ({ page }) => {
             await open(page, backend, 'program=audio');
 
             const log = page.getByTestId('log');
@@ -34,7 +32,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('doppler: no error');
         });
 
-        test('keeps a source its rolloff when the model stops using it', async ({ page }) => {
+        test('keeps rolloff', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText(
@@ -42,14 +40,14 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('takes raw pcm and reports it back', async ({ page }) => {
+        test('round-trips pcm', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText('buffered 11024 bytes at 22050 Hz');
         });
 
         /** the mixer decides when a source is done */
-        test('plays a source through to its end', async ({ page }) => {
+        test('plays src to end', async ({ page }) => {
             await runDemo(page, backend);
 
             const log = await page.getByTestId('log').textContent();
@@ -63,7 +61,7 @@ for (const backend of BACKENDS) {
         });
 
         /** music is buffers queued ahead, taken back as they play, and filled again */
-        test('streams a queue of buffers and takes back what it has played', async ({ page }) => {
+        test('streams buf queue', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText('streamed: queued 2');
@@ -74,7 +72,7 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('log')).toContainText('streaming: no error');
         });
 
-        test('opens its mixer through the context layer a game expects', async ({ page }) => {
+        test('opens mixer via ctx', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText(
@@ -82,7 +80,7 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('plays through the handles an lwjgl 3 program opens', async ({ page }) => {
+        test('plays via lwjgl3 handles', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText(
@@ -90,7 +88,7 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('reads a wave file into a buffer', async ({ page }) => {
+        test('reads wav', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText(
@@ -99,7 +97,7 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('log')).toContainText('wave: buffered 11024 bytes');
         });
 
-        test('reports a bad name through alGetError rather than throwing', async ({ page }) => {
+        test('reports bad name via alGetError', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText(
@@ -108,14 +106,14 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('log')).toContainText('error cleared: true');
         });
 
-        test('releases its buffers and sources', async ({ page }) => {
+        test('frees bufs and srcs', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText('released: true true');
             await expect(page.getByTestId('log')).toContainText('teardown: no error');
         });
 
-        test('plays again once destroyed and created anew', async ({ page }) => {
+        test('replays after recreate', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText('restarted: output live true');

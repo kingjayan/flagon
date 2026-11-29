@@ -19,7 +19,7 @@ function onDisk(): string[] {
     });
 }
 
-test('the server is serving the bundles that are on disk', async ({ request }) => {
+test('serves built bundles', async ({ request }) => {
     const names = onDisk();
     expect(names, `no bundles in ${BUNDLES} — run 'make bundles'`).not.toHaveLength(0);
 

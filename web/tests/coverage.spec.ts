@@ -10,8 +10,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
  * a spec says '// needs a display' on its first line, and the firefox project lists the rest.
  */
 
-test.describe('which engine runs which spec', () => {
-    test('firefox runs exactly the specs that need no display', async () => {
+test.describe('engine coverage', () => {
+    test('limits firefox specs', async () => {
         const config = await fs.readFile(path.join(here, '../playwright.config.ts'), 'utf8');
         const listed = /testMatch: \[(.*?)\]/s.exec(config);
         const matched = new Set(
@@ -40,7 +40,7 @@ test.describe('which engine runs which spec', () => {
         expect(declared.size).toBeGreaterThan(0);
     });
 
-    test('every spec file is one or the other, and none was left unnamed', async () => {
+    test('assigns every spec', async () => {
         const names = (await fs.readdir(here)).filter((name) => name.endsWith('.spec.ts'));
 
         expect(names.length).toBeGreaterThan(20);

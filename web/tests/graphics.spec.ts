@@ -12,7 +12,7 @@ const EXPECTED = readFileSync(
     .map((line) => `graphics: ${line}`);
 
 for (const backend of BACKENDS) {
-    test(`draws java.awt and decodes images as the jdk does on ${backend}`, async ({ page }) => {
+    test(`awt and images on ${backend}`, async ({ page }) => {
         const { failures } = watchForFailures(page);
         await open(page, backend, 'program=graphics');
 

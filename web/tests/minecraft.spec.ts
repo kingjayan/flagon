@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 
 for (const backend of ['wasm', 'js']) {
-    test(`1.8.9 reaches the main menu on ${backend}`, async ({ page, request, browserName }) => {
+    test(`1.8.9 menu on ${backend}`, async ({ page, request, browserName }) => {
         test.skip(browserName !== 'chromium', 'the milestone is chromium');
         const catalog = await request.get('/flagon/app.catalog.json');
         const minecraft =

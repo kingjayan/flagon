@@ -18,8 +18,8 @@ async function runDemo(page: Page, backend: Backend): Promise<void> {
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`an application-supplied shader program on ${backend}`, () => {
-        test('links a desktop GLSL 1.20 program and reports it', async ({ page }) => {
+    test.describe(`shaders on ${backend}`, () => {
+        test('links glsl 120', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await runDemo(page, backend);
@@ -30,7 +30,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('reads past what the comments say the shader used to do', async ({ page }) => {
+        test('ignores comments', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await runDemo(page, backend);
@@ -38,7 +38,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('draws the triangle its own shader colors', async ({ page }) => {
+        test('draws shaded tri', async ({ page }) => {
             await runDemo(page, backend);
 
             const inside = await readPixel(page, 320, 153);
@@ -53,7 +53,7 @@ for (const backend of BACKENDS) {
             }
         });
 
-        test('normalises the byte attribute the vertices carry', async ({ page }) => {
+        test('normalizes byte attrib', async ({ page }) => {
             await runDemo(page, backend);
 
             const nearApex = await readPixel(page, 320, 270);
@@ -63,7 +63,7 @@ for (const backend of BACKENDS) {
             expect(nearRight[2], `right corner was ${nearRight}`).toBeGreaterThan(nearRight[0]);
         });
 
-        test('drives the program from a uniform every frame', async ({ page }) => {
+        test('updates uniform', async ({ page }) => {
             await runDemo(page, backend);
 
             const signature = async (): Promise<string> =>
@@ -82,7 +82,7 @@ for (const backend of BACKENDS) {
             await expectChanging(signature, 'the scale uniform never changed the triangle');
         });
 
-        test('returns to fixed-function drawing when the program is unbound', async ({ page }) => {
+        test('restores fixed fn', async ({ page }) => {
             await runDemo(page, backend);
 
             const marker = await readPixel(page, 12, 12);

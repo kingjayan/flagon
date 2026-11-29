@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`gl 3.2 core profile on ${backend}`, () => {
-        test('reports a 3.2 context and binds a vertex array', async ({ page }) => {
+    test.describe(`gl 3.2 core on ${backend}`, () => {
+        test('reports 3.2 and binds vao', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=core-profile');
 
@@ -16,7 +16,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('draws instanced triangles', async ({ page }) => {
+        test('draws instanced', async ({ page }) => {
             await open(page, backend, 'program=core-profile');
 
             const log = page.getByTestId('log');
@@ -25,7 +25,7 @@ for (const backend of BACKENDS) {
             await expect(page.locator('canvas')).toBeVisible();
         });
 
-        test('refuses a base vertex webgl2 cannot honour', async ({ page }) => {
+        test('rejects base vertex', async ({ page }) => {
             await open(page, backend, 'program=core-profile');
 
             const log = page.getByTestId('log');
@@ -36,8 +36,8 @@ for (const backend of BACKENDS) {
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`glsl 150 translation on ${backend}`, () => {
-        test('compiles a core profile shader written against glsl 150', async ({ page }) => {
+    test.describe(`glsl 150 on ${backend}`, () => {
+        test('compiles glsl 150', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=core-profile');
 

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test(`runs on ${backend} under the shipping content policy`, async ({ page }) => {
+    test(`runs ${backend} under csp`, async ({ page }) => {
         const { failures } = watchForFailures(page);
 
         await open(page, backend, 'program=selftest');

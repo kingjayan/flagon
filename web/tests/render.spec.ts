@@ -20,8 +20,8 @@ async function runDemo(page: Page, backend: Backend): Promise<void> {
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`lwjgl rendering on ${backend}`, () => {
-        test('draws through the compatibility layer into a webgl2 canvas', async ({ page }) => {
+    test.describe(`render on ${backend}`, () => {
+        test('draws to webgl2', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await runDemo(page, backend);
@@ -35,7 +35,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('answers the queries a program checks its context with', async ({ page }) => {
+        test('answers ctx queries', async ({ page }) => {
             await open(page, backend, 'program=lwjgl&arg=--frames&arg=90');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
 
@@ -45,7 +45,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('no gl errors');
         });
 
-        test('draws each fixed-function feature the demo exercises', async ({ page }) => {
+        test('draws fixed fn features', async ({ page }) => {
             await runDemo(page, backend);
 
             const green = [0, 204, 51];
@@ -98,7 +98,7 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('keeps presenting frames', async ({ page }) => {
+        test('keeps presenting', async ({ page }) => {
             await runDemo(page, backend);
 
             await expectChanging(
@@ -120,14 +120,14 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('reports the frame loop finishing', async ({ page }) => {
+        test('reports loop end', async ({ page }) => {
             await open(page, backend, 'program=lwjgl');
             await expect(page.getByTestId('log')).toContainText('frame 60', { timeout: 30_000 });
         });
 
         // a floor, not a benchmark: a runner is slow and shared, but a layer that started doing
         // per-frame work it should not would fall through this long before anyone noticed by eye
-        test('presents frames faster than the floor this layer has to clear', async ({ page }) => {
+        test('beats fps floor', async ({ page }) => {
             await open(page, backend, 'program=lwjgl&arg=--frames&arg=600');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 

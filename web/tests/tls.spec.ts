@@ -75,8 +75,8 @@ function through(proxy: number, host: string, port: number, tls: boolean): Promi
     });
 }
 
-test.describe("tls the proxy speaks on the page's behalf", () => {
-    test('carries an https server to a page that cannot do the handshake itself', async () => {
+test.describe('proxy tls', () => {
+    test('proxies https', async () => {
         const { key, cert } = selfSigned();
         const secure = https.createServer({ key, cert }, (_asked, answer) => {
             answer.writeHead(200, { 'content-length': '2' });
@@ -92,7 +92,7 @@ test.describe("tls the proxy speaks on the page's behalf", () => {
         proxy.close();
     });
 
-    test('refuses a certificate nobody told it to trust', async () => {
+    test('rejects untrusted cert', async () => {
         const { key, cert } = selfSigned();
         const secure = https.createServer({ key, cert }, (_asked, answer) => answer.end('hi'));
         await new Promise<void>((up) => secure.listen(0, '127.0.0.1', up));
@@ -105,7 +105,7 @@ test.describe("tls the proxy speaks on the page's behalf", () => {
         proxy.close();
     });
 
-    test('leaves a plain socket plain when tls was not asked for', async () => {
+    test('keeps plain socket', async () => {
         const plain = http.createServer((_asked, answer) => {
             answer.writeHead(200, { 'content-length': '2' });
             answer.end('hi');
@@ -120,7 +120,7 @@ test.describe("tls the proxy speaks on the page's behalf", () => {
         proxy.close();
     });
 
-    test('fails the handshake rather than sending plaintext to a server with no tls', async () => {
+    test('fails non-tls handshake', async () => {
         const plain = net.createServer((socket) => socket.end('nothing here'));
         await new Promise<void>((up) => plain.listen(0, '127.0.0.1', up));
         const proxy = await proxyOn('');

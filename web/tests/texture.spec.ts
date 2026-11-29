@@ -10,7 +10,7 @@ async function runDemo(page: Page, backend: Backend): Promise<void> {
 
 for (const backend of BACKENDS) {
     test.describe(`textures on ${backend}`, () => {
-        test('samples every texel of an uploaded image', async ({ page }) => {
+        test('samples texels', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await runDemo(page, backend);
@@ -23,7 +23,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('keeps the channel order the pixels were given in', async ({ page }) => {
+        test('keeps channel order', async ({ page }) => {
             await runDemo(page, backend);
 
             const red = await readPixel(page, 120, 260);
@@ -32,13 +32,13 @@ for (const backend of BACKENDS) {
             expectColor(await readPixel(page, 560, 260), [135, 135, 141], 'faded quad');
         });
 
-        test('modulates the texel by the vertex color', async ({ page }) => {
+        test('modulates by color', async ({ page }) => {
             await runDemo(page, backend);
 
             expectColor(await readPixel(page, 420, 260), [128, 0, 0], 'tinted quad');
         });
 
-        test('tiles a texture whose coordinates run past its edge', async ({ page }) => {
+        test('repeats tex', async ({ page }) => {
             await runDemo(page, backend);
 
             expectColor(await readPixel(page, 630, 285), [255, 0, 0], 'first tile, top left texel');
@@ -59,7 +59,7 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('samples the mipmap level the minification asks for', async ({ page }) => {
+        test('samples mip level', async ({ page }) => {
             await runDemo(page, backend);
 
             expectColor(
@@ -70,9 +70,7 @@ for (const backend of BACKENDS) {
             expectColor(await readPixel(page, 724, 206), [0, 0, 255], 'a lower level, minified');
         });
 
-        test('combines two texture units through the environment mode each was given', async ({
-            page,
-        }) => {
+        test('combines units', async ({ page }) => {
             await runDemo(page, backend);
 
             expectColor(await readPixel(page, 830, 290), [128, 0, 0], 'unit 1 modulating unit 0');
@@ -84,21 +82,21 @@ for (const backend of BACKENDS) {
             expectColor(await readPixel(page, 900, 110), [128, 0, 128], 'unit 1 combining unit 0');
         });
 
-        test('generates texture coordinates from eye and object planes', async ({ page }) => {
+        test('gens tex coords', async ({ page }) => {
             await runDemo(page, backend);
 
             expectColor(await readPixel(page, 100, 18), [255, 0, 0], 'the left of the strip');
             expectColor(await readPixel(page, 300, 18), [0, 255, 0], 'the right of the strip');
         });
 
-        test('widens a texture uploaded in a narrower format', async ({ page }) => {
+        test('widens format', async ({ page }) => {
             await runDemo(page, backend);
 
             expectColor(await readPixel(page, 830, 180), [32, 160, 64], 'the rgb texture');
             expectColor(await readPixel(page, 900, 180), [128, 128, 128], 'the luminance texture');
         });
 
-        test('takes a texture uploaded as packed ints', async ({ page }) => {
+        test('reads packed ints', async ({ page }) => {
             await runDemo(page, backend);
 
             expectColor(await readPixel(page, 830, 110), [32, 128, 192], 'the packed texture');

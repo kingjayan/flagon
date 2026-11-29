@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`what the resource pack carries on ${backend}`, () => {
-        test('reads a packed file by both the relative and the absolute name', async ({ page }) => {
+    test.describe(`resources on ${backend}`, () => {
+        test('reads by both paths', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=resources');
 
@@ -21,7 +21,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('opens the same file through the url getResource hands back', async ({ page }) => {
+        test('opens via url', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=resources');
 
@@ -36,7 +36,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('fetches a file kept apart once, then reads it from the cache', async ({ page }) => {
+        test('caches loose file', async ({ page }) => {
             const apart: string[] = [];
             page.on('request', (request) => {
                 if (request.url().includes('/sandbox.files/')) {
@@ -59,7 +59,7 @@ for (const backend of BACKENDS) {
             expect(apart).toHaveLength(fetched);
         });
 
-        test('reads nothing for a file the build packed none of', async ({ page }) => {
+        test('skips unpacked', async ({ page }) => {
             await open(page, backend, 'program=resources');
 
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });

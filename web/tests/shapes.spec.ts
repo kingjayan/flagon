@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`code the compiler once got wrong on ${backend}`, () => {
-        test('runs a conditional that can suspend under a string', async ({ page }) => {
+    test.describe(`compiler regressions on ${backend}`, () => {
+        test('suspends in string cond', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=shapes');
 
@@ -14,9 +14,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('lists a reflected class whose other method takes a missing class', async ({
-            page,
-        }) => {
+        test('lists class with missing ref', async ({ page }) => {
             await open(page, backend, 'program=shapes');
 
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
