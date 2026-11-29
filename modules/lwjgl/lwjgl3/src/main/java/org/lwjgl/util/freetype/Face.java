@@ -2,7 +2,12 @@ package org.lwjgl.util.freetype;
 
 import static org.lwjgl.util.freetype.FreeType.*;
 
+import static dev.jayanpatel.flagon.lwjgl.internal.Fixed.divFix;
+import static dev.jayanpatel.flagon.lwjgl.internal.Fixed.mulDiv;
+import static dev.jayanpatel.flagon.lwjgl.internal.Fixed.mulFix;
+
 import dev.jayanpatel.flagon.lwjgl.internal.GlyphRaster;
+import dev.jayanpatel.flagon.lwjgl.internal.SignedDistance;
 import dev.jayanpatel.flagon.lwjgl.internal.TrueType;
 import java.nio.ByteBuffer;
 import org.lwjgl.system.MemoryUtil;
@@ -479,7 +484,10 @@ final class Face {
 
     int render(int mode) {
         if (format == FT_GLYPH_FORMAT_BITMAP) {
-            return FT_Err_Ok;
+            return mode == FT_RENDER_MODE_SDF ? bitmapDistance() : FT_Err_Ok;
+        }
+        if (format == FT_GLYPH_FORMAT_OUTLINE && mode == FT_RENDER_MODE_SDF) {
+            return outlineDistance();
         }
         if (format != FT_GLYPH_FORMAT_OUTLINE || mode < FT_RENDER_MODE_NORMAL
                 || mode > FT_RENDER_MODE_MONO) {
@@ -519,6 +527,64 @@ final class Face {
         return FT_Err_Ok;
     }
 
+    // distances from the outline, padded by the spread on each side
+    private int outlineDistance() {
+        Library.Distance settings = Handles.get(library, Library.class).sdf;
+        preset(FT_RENDER_MODE_NORMAL);
+        format = FT_GLYPH_FORMAT_BITMAP;
+        if (rows == 0 || pitch == 0) {
+            return FT_Err_Ok;
+        }
+        pad(settings.spread);
+        long[] px = new long[points];
+        long[] py = new long[points];
+        int[] last = new int[contours];
+        for (int point = 0; point < points; point++) {
+            px[point] = x[point] - left * 64L;
+            py[point] = y[point] - (top - rows) * 64L;
+        }
+        for (int contour = 0; contour < contours; contour++) {
+            last[contour] = ends[contour];
+        }
+        byte[] distances = SignedDistance.outline(px, py, tags, last, contours, width, rows,
+                settings.spread, settings.flipSign, settings.flipY, settings.overlaps);
+        pixels = MemoryUtil.memAlloc(distances.length);
+        pixels.put(distances).flip();
+        return FT_Err_Ok;
+    }
+
+    // distances from a rendered or embedded bitmap
+    private int bitmapDistance() {
+        if (rows == 0 || pitch == 0 || pixels == null) {
+            return FT_Err_Ok;
+        }
+        if (pixelMode != FT_PIXEL_MODE_GRAY && pixelMode != FT_PIXEL_MODE_MONO) {
+            return FT_Err_Unimplemented_Feature;
+        }
+        Library.Distance settings = Handles.get(library, Library.class).bsdf;
+        byte[] source = new byte[pitch * rows];
+        for (int at = 0; at < source.length; at++) {
+            source[at] = pixels.get(at);
+        }
+        byte[] distances = SignedDistance.bitmap(source, width, rows, pitch,
+                pixelMode == FT_PIXEL_MODE_MONO, settings.spread, settings.flipSign,
+                settings.flipY);
+        pad(settings.spread);
+        pixels = MemoryUtil.memAlloc(distances.length);
+        pixels.put(distances).flip();
+        return FT_Err_Ok;
+    }
+
+    private void pad(int spread) {
+        rows += 2 * spread;
+        width += 2 * spread;
+        pitch = width;
+        pixelMode = FT_PIXEL_MODE_GRAY;
+        grays = 255;
+        top += spread;
+        left -= spread;
+    }
+
     long kerning(int leftGlyph, int rightGlyph, int mode) {
         long units = font.kerning(leftGlyph, rightGlyph);
         if (mode == FT_KERNING_UNSCALED) {
@@ -532,22 +598,6 @@ final class Face {
             scaled = mulDiv(scaled, xPpem, 25);
         }
         return round(scaled);
-    }
-
-    static long mulFix(long a, long b) {
-        long product = Math.abs(a) * Math.abs(b);
-        long result = (product + 0x8000) >> 16;
-        return (a < 0) != (b < 0) ? -result : result;
-    }
-
-    static long divFix(long a, long b) {
-        long result = ((Math.abs(a) << 16) + Math.abs(b) / 2) / Math.abs(b);
-        return (a < 0) != (b < 0) ? -result : result;
-    }
-
-    static long mulDiv(long a, long b, long c) {
-        long result = (Math.abs(a) * Math.abs(b) + Math.abs(c) / 2) / Math.abs(c);
-        return ((a < 0) != (b < 0)) != (c < 0) ? -result : result;
     }
 
     static long floor(long value) {

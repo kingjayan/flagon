@@ -305,7 +305,8 @@ Browsers have no Vulkan. `org.lwjgl.vulkan` acts as a Vulkan loader with no driv
 
 - `FT_New_Memory_Face` and `FT_New_Face` open TrueType and OpenType fonts and collections, with `glyf`, `CFF ` or `CFF2` outlines. CID-keyed CFF works. `CFF2` fonts use their default instance. Bitmap fonts return `FT_Err_Unknown_File_Format`.
 - Sizes, metrics, kerning and charmaps follow FreeType 2.13: scaled, then rounded to whole pixels unless `FT_LOAD_NO_HINTING` is set. The `kern` table gives kerning. `GPOS` does not.
-- Gray glyphs match desktop FreeType bit for bit when both are unhinted. Mono glyphs can differ by a few pixels. Outlines are not hinted, so small sizes look softer than in desktop FreeType. LCD and SDF modes return `FT_Err_Cannot_Render_Glyph`.
+- Gray glyphs match desktop FreeType bit for bit when both are unhinted. Mono glyphs can differ by a few pixels. Outlines are not hinted, so small sizes look softer than in desktop FreeType. LCD modes return `FT_Err_Cannot_Render_Glyph`.
+- `FT_RENDER_MODE_SDF` renders signed distance fields from outlines and from bitmaps, as FreeType's `sdf` and `bsdf` modules do. `FT_Property_Set` and `FT_Property_Get` take their `spread`, `flip_sign`, `flip_y` and `overlaps` properties.
 - `FT_GlyphSlot.outline()` gives the points, tags and contours. `FT_Outline_Decompose`, strokers and caches are absent.
 
 ## Audio
