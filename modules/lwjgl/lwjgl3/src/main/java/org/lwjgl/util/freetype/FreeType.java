@@ -2,6 +2,7 @@ package org.lwjgl.util.freetype;
 
 import static org.lwjgl.system.MemoryUtil.NULL;
 
+import dev.jayanpatel.flagon.lwjgl.internal.BitmapFont;
 import dev.jayanpatel.flagon.lwjgl.internal.TrueType;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -13,7 +14,7 @@ import java.util.List;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
 
-// sfnt faces on a java rasterizer: no hinting, no bitmap fonts, sdf from freetype's renderers
+// sfnt, bdf and pcf faces on a java rasterizer, without hinting
 public class FreeType {
     public static final int FT_FACE_FLAG_SCALABLE = 1;
     public static final int FT_FACE_FLAG_FIXED_SIZES = 2;
@@ -1142,7 +1143,7 @@ public class FreeType {
         try {
             font = TrueType.parse(bytes, (int) faceIndex);
         } catch (UnsupportedOperationException unknown) {
-            return FT_Err_Unknown_File_Format;
+            return openBitmapFont(library, bytes, faceIndex, aface);
         } catch (TrueType.MissingTable missing) {
             return switch (missing.tag) {
                 case "hhea" -> FT_Err_Horiz_Header_Missing;
@@ -1158,6 +1159,67 @@ public class FreeType {
         Face face = new Face(library, font, (int) Math.max(0, faceIndex));
         FACES.add(face);
         aface.put(aface.position(), face.handle);
+        return FT_Err_Ok;
+    }
+
+    private static int openBitmapFont(long library, byte[] bytes, long faceIndex,
+                                      PointerBuffer aface) {
+        BitmapFont font;
+        try {
+            font = BitmapFont.parse(bytes);
+        } catch (UnsupportedOperationException unknown) {
+            return FT_Err_Unknown_File_Format;
+        } catch (RuntimeException broken) {
+            return FT_Err_Invalid_File_Format;
+        }
+        if (faceIndex > 0 && (faceIndex & 0xFFFF) > 0) {
+            return FT_Err_Invalid_Argument;
+        }
+        Face face = new Face(library, font);
+        FACES.add(face);
+        aface.put(aface.position(), face.handle);
+        return FT_Err_Ok;
+    }
+
+    public static int FT_Select_Size(FT_Face face, int strike_index) {
+        if (face == null || !FACES.contains(face.face)) {
+            return FT_Err_Invalid_Face_Handle;
+        }
+        return face.face.selectSize(strike_index);
+    }
+
+    public static int FT_Get_BDF_Charset_ID(FT_Face face, PointerBuffer acharset_encoding,
+                                            PointerBuffer acharset_registry) {
+        BitmapFont font = face == null ? null : face.face.bitmaps;
+        if (font == null) {
+            return FT_Err_Invalid_Argument;
+        }
+        acharset_encoding.put(acharset_encoding.position(), face.face.atom(font.charsetEncoding));
+        acharset_registry.put(acharset_registry.position(), face.face.atom(font.charsetRegistry));
+        return FT_Err_Ok;
+    }
+
+    public static int FT_Get_BDF_Property(FT_Face face, ByteBuffer prop_name,
+                                          BDF_Property aproperty) {
+        return FT_Get_BDF_Property(face, MemoryUtil.memASCII(MemoryUtil.memAddress(prop_name)),
+                aproperty);
+    }
+
+    public static int FT_Get_BDF_Property(FT_Face face, CharSequence prop_name,
+                                          BDF_Property aproperty) {
+        BitmapFont font = face == null ? null : face.face.bitmaps;
+        BitmapFont.Property property = font == null ? null
+                : font.properties.get(prop_name.toString());
+        if (property == null) {
+            aproperty.set(BDF_PROPERTY_TYPE_NONE, null, 0);
+            return FT_Err_Invalid_Argument;
+        }
+        int type = switch (property.type) {
+            case BitmapFont.ATOM -> BDF_PROPERTY_TYPE_ATOM;
+            case BitmapFont.CARDINAL -> BDF_PROPERTY_TYPE_CARDINAL;
+            default -> BDF_PROPERTY_TYPE_INTEGER;
+        };
+        aproperty.set(type, property.atom, property.value);
         return FT_Err_Ok;
     }
 
@@ -1219,7 +1281,7 @@ public class FreeType {
             found = selecting.unicodeCharmap();
         } else {
             for (int at = 0; at < selecting.charmaps.length && found < 0; at++) {
-                if (Face.encodingOf(selecting.font.charmaps.get(at)) == encoding) {
+                if (Face.encodingOf(selecting.maps.get(at)) == encoding) {
                     found = at;
                 }
             }
@@ -1254,7 +1316,7 @@ public class FreeType {
     public static long FT_Get_Next_Char(FT_Face face, long char_code, IntBuffer agindex) {
         Face searched = face.face;
         long next = searched.charmap < 0 ? -1
-                : searched.font.charmaps.get(searched.charmap).next(char_code);
+                : searched.maps.get(searched.charmap).next(char_code);
         put(agindex, next < 0 ? 0 : searched.glyphFor(next));
         return Math.max(0, next);
     }

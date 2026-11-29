@@ -8,6 +8,7 @@ import dev.jayanpatel.flagon.platform.ConsoleSink;
 import dev.jayanpatel.flagon.platform.Platforms;
 import dev.jayanpatel.flagon.runtime.Program;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -17,6 +18,32 @@ import org.lwjgl.util.freetype.FT_GlyphSlot;
 import org.lwjgl.util.freetype.FT_Vector;
 
 public final class FreeTypeDemoProgram implements Program {
+    private static final String BDF = """
+            STARTFONT 2.1
+            FONT -misc-demo-medium-r-normal--8-80-75-75-c-50-iso10646-1
+            SIZE 8 75 75
+            FONTBOUNDINGBOX 5 8 0 -1
+            STARTPROPERTIES 2
+            FONT_ASCENT 7
+            FONT_DESCENT 1
+            ENDPROPERTIES
+            CHARS 1
+            STARTCHAR A
+            ENCODING 65
+            SWIDTH 500 0
+            DWIDTH 5 0
+            BBX 5 7 0 0
+            BITMAP
+            20
+            50
+            88
+            F8
+            88
+            88
+            88
+            ENDCHAR
+            ENDFONT
+            """;
 
     @Override
     public String id() {
@@ -25,7 +52,7 @@ public final class FreeTypeDemoProgram implements Program {
 
     @Override
     public String description() {
-        return "renders glyphs from truetype and cff fonts with lwjgl 3 freetype";
+        return "renders glyphs from truetype, cff and bdf fonts with lwjgl 3 freetype";
     }
 
     @Override
@@ -95,6 +122,19 @@ public final class FreeTypeDemoProgram implements Program {
                     + (cffSlot.outline().tags().get(2) == FT_CURVE_TAG_CUBIC) + ", advance "
                     + (cffSlot.advance().x() >> 6));
             FT_Done_Face(cff);
+
+            byte[] bdfBytes = BDF.getBytes(StandardCharsets.US_ASCII);
+            ByteBuffer bdfFont = MemoryUtil.memAlloc(bdfBytes.length);
+            bdfFont.put(bdfBytes).flip();
+            FT_New_Memory_Face(library, bdfFont, 0, handle);
+            FT_Face bdf = FT_Face.create(handle.get(0));
+            FT_Select_Size(bdf, 0);
+            FT_Load_Char(bdf, 'A', FT_LOAD_RENDER);
+            FT_Bitmap letter = bdf.glyph().bitmap();
+            console.info("freetype: bdf A is " + letter.width() + "x" + letter.rows()
+                    + ", mono " + (letter.pixel_mode() == FT_PIXEL_MODE_MONO) + ", advance "
+                    + (bdf.glyph().advance().x() >> 6));
+            FT_Done_Face(bdf);
 
             FT_Done_Face(face);
             FT_Done_FreeType(library);

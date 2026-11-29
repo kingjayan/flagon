@@ -45,6 +45,8 @@ public final class TrueType {
     private final int vMetricCount;
     private final boolean longLoca;
     private final Cff cff;
+    public final Strikes strikes;
+    public final boolean scalable;
 
     public final int faceCount;
     public final int glyphCount;
@@ -100,23 +102,34 @@ public final class TrueType {
         int head = table(base, "head");
         int hhea = table(base, "hhea");
         int maxp = table(base, "maxp");
-        hmtx = table(base, "hmtx");
         loca = table(base, "loca");
         glyf = table(base, "glyf");
         int compact = table(base, "CFF ");
         int compact2 = table(base, "CFF2");
+        // apple sbit fonts carry bhed and no metrics headers
+        int bhed = glyf < 0 && compact < 0 && compact2 < 0 ? table(base, "bhed") : -1;
+        boolean appleSbit = bhed >= 0;
+        if (appleSbit && table(base, "sbix") < 0) {
+            head = bhed;
+        }
         if (head < 0) {
             throw new UnsupportedOperationException("no head table");
         }
-        require(hhea, "hhea");
+        if (!appleSbit && (hhea >= 0 || tag != TRUE)) {
+            require(hhea, "hhea");
+        }
         if (tag == OTTO) {
             require(Math.max(compact, compact2), "CFF ");
             cff = new Cff(data, Math.max(compact, compact2), compact < 0);
         } else {
-            require(loca, "loca");
             cff = null;
         }
-        require(hmtx, "hmtx");
+        hmtx = hhea >= 0 && !appleSbit ? table(base, "hmtx") : -1;
+        if (hhea >= 0 && !appleSbit) {
+            require(hmtx, "hmtx");
+        } else {
+            hhea = -1;
+        }
         int kerning = table(base, "kern");
         kern = kerning >= 0 && u16(kerning) == 0 ? kerning : -1;
 
@@ -133,16 +146,17 @@ public final class TrueType {
         }
 
         glyphCount = maxp < 0 ? 0 : u16(maxp + 4);
-        int os2 = table(base, "OS/2");
+        int os2 = appleSbit ? -1 : table(base, "OS/2");
         hasOs2 = os2 >= 0 && u16(os2) != 0xFFFF;
         typoAscender = hasOs2 ? data.getShort(os2 + 68) : 0;
         typoDescender = hasOs2 ? data.getShort(os2 + 70) : 0;
         fsSelection = hasOs2 ? u16(os2 + 62) : 0;
-        int rise = data.getShort(hhea + 4);
-        int fall = data.getShort(hhea + 6);
+        int rise = hhea < 0 ? 0 : data.getShort(hhea + 4);
+        int fall = hhea < 0 ? 0 : data.getShort(hhea + 6);
         hheaAscender = rise;
         hheaDescender = fall;
-        int gap = data.getShort(hhea + 8);
+        int gap = hhea < 0 ? 0 : data.getShort(hhea + 8);
+        final int hheaGap = gap;
         boolean typo = hasOs2 && (fsSelection & 128) != 0;
         if (typo || rise == 0 && fall == 0 && hasOs2) {
             if (typo || typoAscender != 0 || typoDescender != 0) {
@@ -159,9 +173,9 @@ public final class TrueType {
         descender = fall;
         lineGap = gap;
         height = (short) (rise - fall + gap);
-        advanceWidthMax = u16(hhea + 10);
-        hMetricCount = Math.max(1, u16(hhea + 34));
-        int vhea = table(base, "vhea");
+        advanceWidthMax = hhea < 0 ? 0 : u16(hhea + 10);
+        hMetricCount = hhea < 0 ? 0 : Math.max(1, u16(hhea + 34));
+        int vhea = appleSbit ? -1 : table(base, "vhea");
         int vertical = table(base, "vmtx");
         vMetricCount = vhea >= 0 && vertical >= 0 ? u16(vhea + 34) : 0;
         vmtx = vMetricCount > 0 ? vertical : -1;
@@ -171,6 +185,17 @@ public final class TrueType {
         underlineThickness = post < 0 ? 0 : data.getShort(post + 10);
         underlinePosition = post < 0 ? 0 : data.getShort(post + 8);
         fixedPitch = post >= 0 && data.getInt(post + 12) != 0;
+
+        final int directory = base;
+        strikes = Strikes.find(data, wanted -> {
+            int at = table(directory, wanted);
+            return at < 0 ? null : new int[] {at, tableLength(directory, wanted)};
+        }, unitsPerEm, new int[] {hheaAscender, hheaDescender, hheaGap,
+            advanceWidthMax}, hasOs2 ? data.getShort(os2 + 2) : 0, hasOs2 || appleSbit);
+        scalable = cff != null || loca >= 0 && glyf >= 0;
+        if (cff == null && loca < 0 && strikes == null) {
+            require(loca, "loca");
+        }
 
         int name = table(base, "name");
         family = name < 0 ? null : name(name, 1);
@@ -206,13 +231,23 @@ public final class TrueType {
         return at < 0 ? 0 : data.getShort(at + 2);
     }
 
+    public int glyphYMin(int glyph) {
+        int at = glyphAt(glyph);
+        return at < 0 ? 0 : data.getShort(at + 4);
+    }
+
+    public int glyphContours(int glyph) {
+        int at = glyphAt(glyph);
+        return at < 0 ? 0 : data.getShort(at);
+    }
+
     public int glyphYMax(int glyph) {
         int at = glyphAt(glyph);
         return at < 0 ? 0 : data.getShort(at + 8);
     }
 
     private int glyphAt(int glyph) {
-        if (cff != null || glyph < 0 || glyph >= glyphCount) {
+        if (cff != null || loca < 0 || glyph < 0 || glyph >= glyphCount) {
             return -1;
         }
         int start = longLoca ? data.getInt(loca + 4 * glyph) : 2 * u16(loca + 2 * glyph);
@@ -235,12 +270,22 @@ public final class TrueType {
         return kern >= 0;
     }
 
+    public boolean hasHorizontalMetrics() {
+        return hmtx >= 0;
+    }
+
     public int advance(int glyph) {
+        if (hmtx < 0) {
+            return 0;
+        }
         int metric = Math.min(glyph, hMetricCount - 1);
         return u16(hmtx + 4 * metric);
     }
 
     public int leftBearing(int glyph) {
+        if (hmtx < 0) {
+            return 0;
+        }
         if (glyph < hMetricCount) {
             return data.getShort(hmtx + 4 * glyph + 2);
         }
@@ -437,6 +482,18 @@ public final class TrueType {
         return data.getShort(at) / 16384f;
     }
 
+    private int tableLength(int base, String tag) {
+        int wanted = tag.charAt(0) << 24 | tag.charAt(1) << 16 | tag.charAt(2) << 8 | tag.charAt(3);
+        int tables = u16(base + 4);
+        for (int table = 0; table < tables; table++) {
+            int record = base + 12 + 16 * table;
+            if (data.getInt(record) == wanted) {
+                return data.getInt(record + 12);
+            }
+        }
+        return 0;
+    }
+
     private int table(int base, String tag) {
         int wanted = tag.charAt(0) << 24 | tag.charAt(1) << 16 | tag.charAt(2) << 8 | tag.charAt(3);
         int tables = u16(base + 4);
@@ -551,7 +608,8 @@ public final class TrueType {
                 return null;
             }
         }
-        return new Charmap(platform, encoding, format, ranges.sorted(), glyphCount);
+        return new Charmap(platform, encoding, format, Charmap.FROM_PLATFORM, ranges.sorted(),
+                glyphCount);
     }
 
     private int u16(int at) {
@@ -597,18 +655,36 @@ public final class TrueType {
     }
 
     public static final class Charmap {
+        public static final int FROM_PLATFORM = 0;
+        public static final int UNICODE = 1;
+        public static final int NONE = 2;
+        public static final int ADOBE_STANDARD = 3;
+
         public final int platform;
         public final int encoding;
         public final int format;
+        public final int kind;
         private final long[] ranges;
         private final int glyphCount;
 
-        private Charmap(int platform, int encoding, int format, long[] ranges, int glyphCount) {
+        private Charmap(int platform, int encoding, int format, int kind, long[] ranges,
+                        int glyphCount) {
             this.platform = platform;
             this.encoding = encoding;
             this.format = format;
+            this.kind = kind;
             this.ranges = ranges;
             this.glyphCount = glyphCount;
+        }
+
+        // a map built from code and glyph pairs, for fonts without cmap tables
+        public static Charmap of(int platform, int encoding, int kind, long[] codes,
+                                 int[] glyphs, int glyphCount) {
+            Ranges ranges = new Ranges();
+            for (int at = 0; at < codes.length; at++) {
+                ranges.add(codes[at], codes[at], glyphs[at] - codes[at]);
+            }
+            return new Charmap(platform, encoding, -1, kind, ranges.sorted(), glyphCount);
         }
 
         public int glyph(long code) {
