@@ -41,6 +41,10 @@ svg {
   white-space: pre-wrap;
 }
 
+.log .debug {
+  color: var(--muted);
+}
+
 .log .warn {
   color: var(--accent);
 }

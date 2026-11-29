@@ -22,6 +22,8 @@ Try the demos and the Java playground at [flagon-nu.vercel.app](https://flagon-n
 
 Current target is full Minecraft 1.8.9, right now it loads singleplayer worlds in Chromium and Firefox, but is slow and gameplay is untested.
 
+Java threads share one core. CPU work on threads, such as chunk building, stalls the page, and the shell logs a warning when it does. See [Threads](https://flagon-nu.vercel.app/docs/?page=compatibility#threads).
+
 >[!IMPORTANT]
 >Flagon is not affiliated with or endorsed by Mojang Studios or Microsoft. It does not distribute Minecraft or any proprietary third-party content. Users must independently supply their own JAR files and assets, and are responsible for ensuring they have the necessary rights to use them. Flagon is not intended to facilitate software piracy or copyright infringement.
 

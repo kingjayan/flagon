@@ -55,4 +55,19 @@ test.describe('liveness', () => {
 
         expect(new Set(looks).size).toBe(looks.length);
     });
+
+    test('warns on blocked page', async ({ page }) => {
+        await open(page, 'js', 'program=lwjgl');
+        await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
+
+        await page.evaluate(() => {
+            const until = performance.now() + 1_500;
+            while (performance.now() < until) {
+                // spin
+            }
+        });
+
+        const warning = page.locator('#log .warn', { hasText: 'java threads share one core' });
+        await expect(warning).toHaveCount(1);
+    });
 });

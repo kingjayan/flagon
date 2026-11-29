@@ -1,4 +1,4 @@
-export type Kind = 'warn' | 'error';
+export type Kind = 'debug' | 'warn' | 'error';
 
 export interface Line {
     text: string;

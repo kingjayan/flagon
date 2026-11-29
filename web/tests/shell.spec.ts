@@ -237,3 +237,11 @@ test.describe('app bundle', () => {
         );
     });
 });
+
+test('logs failed catalog', async ({ page }) => {
+    await page.route('**/flagon/sandbox.catalog.json', (route) => route.abort());
+    await page.goto('/?program=hello');
+
+    const line = page.locator('#log .debug', { hasText: 'no catalog for sandbox' });
+    await expect(line).toBeVisible({ timeout: 30_000 });
+});

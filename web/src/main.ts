@@ -9,7 +9,9 @@ import {
     type HostBridge,
 } from './bundle';
 import { element } from './dom';
+import { messageOf } from './errors';
 import { watchFrames, type Frames } from './frames';
+import { watchStalls, type Stalls } from './stalls';
 import { kindOf, Log, type Line } from './log';
 import { DEMOS, isWorkbench, keyOf, SOURCE_ROOT, type Choice } from './site';
 import { installStop } from './stopping';
@@ -46,6 +48,7 @@ const ui = {
 const log = new Log(element<HTMLPreElement>('#log'));
 const workbench = await isWorkbench();
 let frames: Frames | undefined;
+let stalls: Stalls | undefined;
 
 const { relent } = installStop({
     button: ui.stop,
@@ -61,10 +64,13 @@ function setState(state: State): void {
     ui.progress.hidden = state !== 'loading' && state !== 'booting';
     if (state === 'running') {
         frames ??= watchFrames(ui.rate, 'no frames yet');
+        stalls ??= watchStalls((text) => log.append(text, 'warn'));
     } else {
         relent();
         frames?.stop();
         frames = undefined;
+        stalls?.stop();
+        stalls = undefined;
     }
 }
 
@@ -84,7 +90,9 @@ function announceDownload(url: string): void {
                 ui.progress.textContent = `fetching ${name} — ${(bytes / 1e6).toFixed(1)} MB`;
             }
         })
-        .catch(() => {});
+        .catch((error: unknown) => {
+            log.append(`no size for ${name}: ${messageOf(error)}`, 'debug');
+        });
 }
 
 function restorePreviousLog(): void {
@@ -118,7 +126,8 @@ async function fetchCatalog(bundle: string): Promise<Entry[]> {
         }
         const read: unknown = await response.json();
         return Array.isArray(read) ? (read as Entry[]).filter((entry) => Boolean(entry?.id)) : [];
-    } catch {
+    } catch (error) {
+        log.append(`no catalog for ${bundle}: ${messageOf(error)}`, 'debug');
         return [];
     }
 }
