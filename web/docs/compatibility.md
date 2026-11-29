@@ -228,7 +228,7 @@ A [WASI component](packaging.md#wasi) runs headless in a WASI preview 2 host. wa
 | Module | Supplies |
 | --- | --- |
 | `lwjgl/lwjgl2` | `Display`, `GL11` to `GL21` and `GL11C` to `GL21C`, the common ARB and EXT extensions, `Keyboard`, `Mouse`, OpenAL, `BufferUtils`, `GLU`, `util.vector` and `WaveData`. |
-| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack`, `PointerBuffer`, and the Vulkan instance calls with `GLFWVulkan`. |
+| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack`, `PointerBuffer`, FreeType, and the Vulkan instance calls with `GLFWVulkan`. |
 
 `lwjgl/lwjgl3` brings `lwjgl/lwjgl2`. A class that LWJGL 2 and LWJGL 3 both name is in `lwjgl/lwjgl2` and has both forms. For example, `ALC10` takes an `ALCdevice` or a `long` handle, and `GL20` has `glUniformMatrix4` and `glUniformMatrix4fv`.
 
@@ -298,6 +298,15 @@ Browsers have no Vulkan. `org.lwjgl.vulkan` acts as a Vulkan loader with no driv
 - `vkCreateInstance` returns `VK_ERROR_INCOMPATIBLE_DRIVER`.
 - `vkEnumerateInstanceExtensionProperties` and `vkEnumerateInstanceLayerProperties` list nothing. The instance version is 1.0.
 - `VK10` to `VK13` have every core constant. Other Vulkan classes are absent: a call into one fails only when it runs.
+
+## FreeType
+
+`org.lwjgl.util.freetype` renders TrueType fonts in Java, so a program can draw text without native FreeType.
+
+- `FT_New_Memory_Face` and `FT_New_Face` open TrueType fonts and collections. CFF outlines and bitmap fonts return `FT_Err_Unknown_File_Format`.
+- Sizes, metrics, kerning and charmaps follow FreeType 2.13: scaled, then rounded to whole pixels unless `FT_LOAD_NO_HINTING` is set. The `kern` table gives kerning. `GPOS` does not.
+- Glyphs render as 8-bit gray or 1-bit mono. Outlines are not hinted, so small sizes look softer than in desktop FreeType. LCD and SDF modes return `FT_Err_Cannot_Render_Glyph`.
+- `FT_GlyphSlot.outline()` gives the points, tags and contours. `FT_Outline_Decompose`, strokers and caches are absent.
 
 ## Audio
 

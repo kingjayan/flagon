@@ -11,7 +11,7 @@ application JAR, unmodified
         │  compiled ahead of time
 lwjgl/lwjgl2 · lwjgl/lwjgl3     org.lwjgl.* APIs
         │
-lwjgl/core                        GL and AL state, fixed-function pipeline, GLSL translator
+lwjgl/core                        GL and AL state, fixed-function pipeline, GLSL translator, fonts
         │
 platform/api                      host contracts: graphics, audio, files, input, network, clock
         │
@@ -37,7 +37,7 @@ The Gradle modules live in `modules/`. The project `:platform:api` is the direct
 | `platform/browser` | Implements `platform/api` in the browser. |
 | `platform/wasi` | Implements `platform/api` headless, over WASI, for a [WASI component](packaging.md#wasi). |
 | `runtime` | Boots a platform, picks a program, runs it, and reports to the host. Installs `System.out`, URL handlers and shutdown hooks. |
-| `lwjgl/core` | GL and AL state machines, immediate mode, display lists, the fixed-function shader generator and the GLSL translator. No `org.lwjgl` classes. |
+| `lwjgl/core` | GL and AL state machines, immediate mode, display lists, the fixed-function shader generator, the GLSL translator and the TrueType rasterizer. No `org.lwjgl` classes. |
 | `lwjgl/lwjgl2` | The LWJGL 2 API. |
 | `lwjgl/lwjgl3` | The LWJGL 3 API. |
 

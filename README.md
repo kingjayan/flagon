@@ -33,7 +33,7 @@ Java threads share one core. CPU work on threads, such as chunk building, stalls
 3. Native modded Minecraft (packaged into bundle, FabricMC)
 4. Flagon CLI on Homebrew/MacPorts
 5. **WebGPU** (WGSL) option
-6. 3.0: **Vulkan**, freetype, shaderc, spvc, **stb**, **assimp** support
+6. 3.0: **Vulkan** on WebGPU, shaderc, spvc, **stb**, **assimp** support
 7. Native C->Executable backend
 
 ## Quickstart

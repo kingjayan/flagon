@@ -1,0 +1,23 @@
+import { test, expect } from '@playwright/test';
+import { BACKENDS, open, watchForFailures } from './harness';
+
+for (const backend of BACKENDS) {
+    test.describe(`freetype on ${backend}`, () => {
+        test('renders glyphs', async ({ page }) => {
+            const { failures } = watchForFailures(page);
+            await open(page, backend, 'program=freetype');
+
+            await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
+            const log = page.getByTestId('log');
+            await expect(log).toContainText(
+                'freetype: opened true, Flagon Test Bold with 5 glyphs',
+            );
+            await expect(log).toContainText('freetype: H is 5x7 at 1,7, covered 100%, advance 7');
+            await expect(log).toContainText('freetype: O has a hole true and a solid edge true');
+            await expect(log).toContainText('freetype: H to O kerns -50 units');
+            await expect(log).toContainText('freetype: mono H row reads 11111000');
+            await expect(log).toContainText('freetype: a cff font is an unknown format true');
+            expect(failures).toEqual([]);
+        });
+    });
+}

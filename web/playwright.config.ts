@@ -43,6 +43,7 @@ export default defineConfig({
                 '**/crypto.spec.ts',
                 '**/docs.spec.ts',
                 '**/files.spec.ts',
+                '**/freetype.spec.ts',
                 '**/graphics.spec.ts',
                 '**/html.spec.ts',
                 '**/http.spec.ts',
