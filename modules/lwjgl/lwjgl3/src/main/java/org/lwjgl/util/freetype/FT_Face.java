@@ -108,7 +108,7 @@ public class FT_Face {
     }
 
     public short max_advance_height() {
-        return face.height;
+        return (short) face.font.advanceHeightMax;
     }
 
     public short underline_position() {

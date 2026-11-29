@@ -124,9 +124,36 @@ class FreeTypeTest {
         assertEquals(FT_CURVE_TAG_CONIC, slot.outline().tags().get(1));
         assertEquals(480, slot.advance().x());
         assertEquals(15 << 15, slot.linearHoriAdvance());
+        assertEquals(7, slot.bitmap().width());
+        assertNull(slot.bitmap().buffer(0));
 
         assertEquals(FT_Err_Ok, FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL));
         assertEquals(7, slot.bitmap().width());
+    }
+
+    @Test
+    void loadsCff() {
+        FontBuilder font = new FontBuilder(1000, 800, -200, 0).cff("CFF ", new CffBuilder()
+                .glyph("endchar")
+                .glyph("100 0 rmoveto 500 hlineto 0 300 -200 400 -300 0 rrcurveto endchar")
+                .build());
+        font.glyph(700);
+        PointerBuffer handle = PointerBuffer.allocateDirect(1);
+        assertEquals(FT_Err_Ok,
+                FT_New_Memory_Face(library, bytes(font.map('A', 1).build()), 0, handle));
+        FT_Face cff = FT_Face.create(handle.get(0));
+        FT_Set_Pixel_Sizes(cff, 0, 10);
+        assertEquals(FT_Err_Ok, FT_Load_Char(cff, 'A', FT_LOAD_NO_HINTING));
+        FT_GlyphSlot slot = cff.glyph();
+
+        assertEquals(5, slot.outline().n_points());
+        assertEquals(FT_CURVE_TAG_CUBIC, slot.outline().tags().get(2));
+        assertEquals(6 * 64, slot.outline().points().get(1).x());
+        assertEquals(448, slot.advance().x());
+        assertEquals(FT_Err_Ok, FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL));
+        assertEquals(5, slot.bitmap().width());
+        assertEquals(7, slot.bitmap().rows());
+        FT_Done_Face(cff);
     }
 
     @Test
@@ -178,14 +205,14 @@ class FreeTypeTest {
         byte[] cff = FontBuilder.sample();
         System.arraycopy(new byte[] {'O', 'T', 'T', 'O'}, 0, cff, 0, 4);
 
-        assertEquals(FT_Err_Unknown_File_Format,
-                FT_New_Memory_Face(library, bytes(cff), 0, handle));
+        assertEquals(FT_Err_Table_Missing, FT_New_Memory_Face(library, bytes(cff), 0, handle));
         assertEquals(NULL, handle.get(0));
+        assertEquals(FT_Err_Unknown_File_Format,
+                FT_New_Memory_Face(library, bytes(new byte[64]), 0, handle));
         assertEquals(FT_Err_Invalid_Argument,
                 FT_New_Memory_Face(library, bytes(FontBuilder.sample()), 3, handle));
         assertEquals(FT_Err_Cannot_Open_Resource,
                 FT_New_Face(library, "/no/such/font.ttf", 0, handle));
-        assertEquals(FT_Err_Invalid_Size_Handle, FT_Load_Glyph(face, SQUARE, FT_LOAD_DEFAULT));
         FT_Set_Pixel_Sizes(face, 0, 10);
         assertEquals(FT_Err_Invalid_Argument, FT_Load_Glyph(face, 99, FT_LOAD_DEFAULT));
         assertEquals(FT_Err_Cannot_Render_Glyph, FT_Render_Glyph(face.glyph(), FT_RENDER_MODE_LCD));

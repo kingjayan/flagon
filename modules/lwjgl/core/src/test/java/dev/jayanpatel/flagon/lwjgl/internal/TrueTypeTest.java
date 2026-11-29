@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.jayanpatel.flagon.lwjgl.CffBuilder;
 import dev.jayanpatel.flagon.lwjgl.FontBuilder;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -77,7 +78,7 @@ class TrueTypeTest {
         TrueType.Outline ring = face.outline(RING);
         assertEquals(12, ring.size);
         assertArrayEquals(new int[] {7, 11}, Arrays.copyOf(ring.ends, 2));
-        assertEquals(false, ring.on[1]);
+        assertEquals(TrueType.CONIC, ring.tags[1]);
 
         TrueType.Outline shifted = face.outline(SHIFTED);
         assertArrayEquals(new float[] {200, 200, 700, 700}, Arrays.copyOf(shifted.x, 4));
@@ -106,13 +107,16 @@ class TrueTypeTest {
 
     @Test
     void refusesOtherFormats() {
-        byte[] cff = FontBuilder.sample();
-        cff[0] = 'O';
-        cff[1] = 'T';
-        cff[2] = 'T';
-        cff[3] = 'O';
+        byte[] noLocations = FontBuilder.sample();
+        int tables = ByteBuffer.wrap(noLocations).getShort(4);
+        for (int table = 0; table < tables; table++) {
+            if (noLocations[12 + 16 * table] == 'l') {
+                noLocations[12 + 16 * table] = 'x';
+            }
+        }
 
-        assertThrows(UnsupportedOperationException.class, () -> TrueType.parse(cff, 0));
+        assertEquals("loca", assertThrows(TrueType.MissingTable.class,
+                () -> TrueType.parse(noLocations, 0)).tag);
         assertThrows(UnsupportedOperationException.class,
                 () -> TrueType.parse(new byte[64], 0));
         assertThrows(UnsupportedOperationException.class, () -> TrueType.parse(new byte[3], 0));
@@ -120,11 +124,72 @@ class TrueTypeTest {
     }
 
     @Test
+    void readsCffOutlines() {
+        TrueType face = cffFace(new CffBuilder()
+                .glyph("endchar")
+                .glyph("700 0 50 hstem hintmask:80 100 0 rmoveto 500 hlineto 700 vlineto"
+                        + " -500 hlineto endchar", 34)
+                .glyph("0 0 rmoveto 100 100 100 100 hvcurveto -200 -200 rlineto endchar", 125)
+                .localSubr("500 hlineto return")
+                .globalSubr("700 vlineto return")
+                .glyph("100 0 rmoveto -107 callsubr -107 callgsubr -500 hlineto endchar")
+                .glyph("50 300 65 194 endchar")
+                .glyph("0 0 rmoveto 100 0 100 0 100 0 100 0 100 0 100 0 50 flex endchar")
+                .build(), "CFF ");
+
+        assertTrue(face.isCff());
+        TrueType.Outline square = face.outline(1);
+        assertEquals(4, square.size);
+        assertArrayEquals(new float[] {100, 600, 600, 100}, Arrays.copyOf(square.x, 4));
+        assertArrayEquals(new float[] {0, 0, 700, 700}, Arrays.copyOf(square.y, 4));
+
+        TrueType.Outline curve = face.outline(2);
+        assertArrayEquals(new byte[] {TrueType.ON, TrueType.CUBIC, TrueType.CUBIC, TrueType.ON},
+                Arrays.copyOf(curve.tags, 4));
+        assertArrayEquals(new float[] {0, 100, 200, 200}, Arrays.copyOf(curve.x, 4));
+        assertEquals(4, curve.size);
+
+        TrueType.Outline called = face.outline(3);
+        assertArrayEquals(Arrays.copyOf(square.x, 4), Arrays.copyOf(called.x, 4));
+        assertArrayEquals(Arrays.copyOf(square.y, 4), Arrays.copyOf(called.y, 4));
+
+        TrueType.Outline accented = face.outline(4);
+        assertEquals(2, accented.contours);
+        assertEquals(50, accented.x[0]);
+        assertEquals(300, accented.y[0]);
+        assertEquals(100, accented.x[4]);
+
+        TrueType.Outline flexed = face.outline(5);
+        assertEquals(7, flexed.size);
+        assertEquals(600, flexed.x[6]);
+    }
+
+    @Test
+    void readsCff2Blend() {
+        TrueType face = cffFace(new CffBuilder()
+                .glyph("")
+                .glyph("100 0 rmoveto 500 50 1 blend hlineto 700 vlineto -500 hlineto")
+                .buildCff2(), "CFF2");
+
+        TrueType.Outline square = face.outline(1);
+        assertEquals(4, square.size);
+        assertArrayEquals(new float[] {100, 600, 600, 100}, Arrays.copyOf(square.x, 4));
+    }
+
+    private static TrueType cffFace(byte[] table, String tag) {
+        FontBuilder font = new FontBuilder(1000, 800, -200, 0).cff(tag, table);
+        for (int glyph = 1; glyph < 6; glyph++) {
+            font.glyph(700);
+        }
+        return TrueType.parse(font.map('H', 1).build(), 0);
+    }
+
+    @Test
     void fillsSquare() {
-        float[] x = {1, 1, 6, 6};
-        float[] y = {0, 7, 7, 0};
-        byte[] pixels = GlyphRaster.fill(x, y, new boolean[] {true, true, true, true},
-                new int[] {3}, 1, 8, 8);
+        long[] x = {64, 64, 6 * 64, 6 * 64};
+        long[] y = {64, 8 * 64, 8 * 64, 64};
+        byte[] pixels = GlyphRaster.fill(x, y, new byte[] {1, 1, 1, 1}, new int[] {3}, 1, 8, 8,
+                false);
 
         for (int row = 0; row < 8; row++) {
             for (int column = 0; column < 8; column++) {
@@ -136,10 +201,10 @@ class TrueTypeTest {
 
     @Test
     void coversHalfPixel() {
-        float[] x = {0.5f, 0.5f, 2, 2};
-        float[] y = {0, 1, 1, 0};
-        byte[] pixels = GlyphRaster.fill(x, y, new boolean[] {true, true, true, true},
-                new int[] {3}, 1, 2, 1);
+        long[] x = {32, 32, 128, 128};
+        long[] y = {0, 64, 64, 0};
+        byte[] pixels = GlyphRaster.fill(x, y, new byte[] {1, 1, 1, 1}, new int[] {3}, 1, 2, 1,
+                false);
 
         assertEquals(128, pixels[0] & 0xFF);
         assertEquals(255, pixels[1] & 0xFF);
@@ -148,16 +213,20 @@ class TrueTypeTest {
     @Test
     void leavesHole() {
         TrueType.Outline ring = TrueType.parse(FontBuilder.sample(), 0).outline(RING);
-        float[] x = new float[ring.size];
-        float[] y = new float[ring.size];
+        long[] x = new long[ring.size];
+        long[] y = new long[ring.size];
         for (int point = 0; point < ring.size; point++) {
-            x[point] = ring.x[point] / 100;
-            y[point] = 7 - ring.y[point] / 100;
+            x[point] = (long) (ring.x[point] * 64 / 100);
+            y[point] = (long) (ring.y[point] * 64 / 100);
         }
-        byte[] pixels = GlyphRaster.fill(x, y, ring.on, ring.ends, ring.contours, 7, 7);
+        byte[] pixels = GlyphRaster.fill(x, y, ring.tags, ring.ends, ring.contours, 7, 7, false);
+        byte[] overlapped = GlyphRaster.fill(x, y, ring.tags, ring.ends, ring.contours, 7, 7,
+                true);
 
         assertEquals(0, pixels[3 * 7 + 3] & 0xFF);
         assertEquals(255, pixels[3 * 7 + 1] & 0xFF);
         assertTrue((pixels[0] & 0xFF) < 64);
+        assertEquals(0, overlapped[3 * 7 + 3] & 0xFF);
+        assertEquals(255, overlapped[3 * 7 + 1] & 0xFF);
     }
 }

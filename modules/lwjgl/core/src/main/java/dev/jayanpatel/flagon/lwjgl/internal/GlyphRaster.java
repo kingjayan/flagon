@@ -1,199 +1,386 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
-// antialiased coverage by signed area, nonzero fill, y down
+// freetype's smooth rasterizer in integers: cells of cover and area at 1/256 pixel
 public final class GlyphRaster {
-    private static final float FLAT_ENOUGH = 0.333f;
-    private static final float TOLERANCE = 3f;
+    private static final int PIXEL_BITS = 8;
+    private static final int ONE_PIXEL = 1 << PIXEL_BITS;
+    private static final int OVERLAP_SCALE = 4;
 
     private final int width;
     private final int height;
-    private final float[] area;
+    private final int stride;
+    private final int[] cover;
+    private final long[] area;
+    private int cell = -1;
+    private long penX;
+    private long penY;
 
-    private float startX;
-    private float startY;
-    private float penX;
-    private float penY;
-
-    public GlyphRaster(int width, int height) {
+    private GlyphRaster(int width, int height) {
         this.width = width;
         this.height = height;
-        area = new float[width * height + 2];
+        stride = width + 1;
+        cover = new int[stride * height];
+        area = new long[stride * height];
     }
 
-    // points in pixels; quadratic outlines with on and off curve points
-    public static byte[] fill(float[] x, float[] y, boolean[] on, int[] ends, int contours,
-                              int width, int height) {
-        GlyphRaster raster = new GlyphRaster(width, height);
-        int first = 0;
-        for (int contour = 0; contour < contours; contour++) {
-            raster.contour(x, y, on, first, ends[contour]);
-            first = ends[contour] + 1;
+    // 26.6 points, y up from the bottom left of the bitmap; rows come back top first
+    public static byte[] fill(long[] x, long[] y, byte[] tags, int[] ends, int contours,
+                              int width, int height, boolean overlap) {
+        if (!overlap) {
+            GlyphRaster raster = new GlyphRaster(width, height);
+            raster.decompose(x, y, tags, ends, contours);
+            return raster.sweep();
         }
-        return raster.coverage();
-    }
-
-    private void contour(float[] x, float[] y, boolean[] on, int first, int last) {
-        if (last < first) {
-            return;
+        long[] wideX = new long[x.length];
+        long[] wideY = new long[y.length];
+        for (int point = 0; point < x.length; point++) {
+            wideX[point] = x[point] * OVERLAP_SCALE;
+            wideY[point] = y[point] * OVERLAP_SCALE;
         }
-        float beginX;
-        float beginY;
-        int from = first;
-        int to = last;
-        if (on[first]) {
-            beginX = x[first];
-            beginY = y[first];
-            from++;
-        } else if (on[last]) {
-            beginX = x[last];
-            beginY = y[last];
-            to--;
-        } else {
-            beginX = (x[first] + x[last]) / 2;
-            beginY = (y[first] + y[last]) / 2;
-        }
-        moveTo(beginX, beginY);
-
-        boolean pending = false;
-        float controlX = 0;
-        float controlY = 0;
-        for (int point = from; point <= to; point++) {
-            if (on[point]) {
-                if (pending) {
-                    quadTo(controlX, controlY, x[point], y[point]);
-                    pending = false;
-                } else {
-                    lineTo(x[point], y[point]);
+        GlyphRaster raster = new GlyphRaster(width * OVERLAP_SCALE, height * OVERLAP_SCALE);
+        raster.decompose(wideX, wideY, tags, ends, contours);
+        byte[] fine = raster.sweep();
+        int scaled = width * OVERLAP_SCALE;
+        int rows = height * OVERLAP_SCALE;
+        int[] sums = new int[width * height];
+        for (int row = 0; row < rows; row++) {
+            int target = (row / OVERLAP_SCALE) * width;
+            for (int column = 0; column < scaled; column++) {
+                int sample = fine[row * scaled + column] & 0xFF;
+                if (sample != 0) {
+                    int at = target + column / OVERLAP_SCALE;
+                    int sum = sums[at] + (sample + 8) / 16;
+                    sums[at] = sum - (sum >> 8);
                 }
-                continue;
             }
-            if (pending) {
-                quadTo(controlX, controlY, (controlX + x[point]) / 2, (controlY + y[point]) / 2);
-            }
-            controlX = x[point];
-            controlY = y[point];
-            pending = true;
         }
-        if (pending) {
-            quadTo(controlX, controlY, beginX, beginY);
-        } else {
-            close();
-        }
-    }
-
-    public void moveTo(float x, float y) {
-        startX = x;
-        startY = y;
-        penX = x;
-        penY = y;
-    }
-
-    public void lineTo(float x, float y) {
-        line(penX, penY, x, y);
-        penX = x;
-        penY = y;
-    }
-
-    public void quadTo(float controlX, float controlY, float x, float y) {
-        float ddx = penX - 2 * controlX + x;
-        float ddy = penY - 2 * controlY + y;
-        float deviation = ddx * ddx + ddy * ddy;
-        if (deviation < FLAT_ENOUGH) {
-            lineTo(x, y);
-            return;
-        }
-        int steps = 1 + (int) Math.floor(Math.sqrt(Math.sqrt(TOLERANCE * deviation)));
-        float fromX = penX;
-        float fromY = penY;
-        for (int step = 1; step <= steps; step++) {
-            float t = step / (float) steps;
-            float u = 1 - t;
-            lineTo(u * u * fromX + 2 * u * t * controlX + t * t * x,
-                    u * u * fromY + 2 * u * t * controlY + t * t * y);
-        }
-    }
-
-    public void close() {
-        lineTo(startX, startY);
-    }
-
-    private void line(float x0, float y0, float x1, float y1) {
-        if (y0 == y1) {
-            return;
-        }
-        float direction = 1;
-        if (y0 > y1) {
-            direction = -1;
-            float swap = x0;
-            x0 = x1;
-            x1 = swap;
-            swap = y0;
-            y0 = y1;
-            y1 = swap;
-        }
-        float slope = (x1 - x0) / (y1 - y0);
-        float x = x0;
-        if (y0 < 0) {
-            x -= y0 * slope;
-        }
-        int last = Math.min(height, (int) Math.ceil(y1));
-        for (int row = Math.max(0, (int) y0); row < last; row++) {
-            int line = row * width;
-            float dy = Math.min(row + 1, y1) - Math.max(row, y0);
-            float next = x + slope * dy;
-            float d = dy * direction;
-            float left = Math.min(x, next);
-            float right = Math.max(x, next);
-            float leftFloor = (float) Math.floor(left);
-            int leftCell = (int) leftFloor;
-            float rightCeil = (float) Math.ceil(right);
-            int rightCell = (int) rightCeil;
-            if (leftCell < 0) {
-                leftCell = 0;
-                leftFloor = 0;
-            }
-            if (rightCell <= leftCell + 1) {
-                float middle = 0.5f * (x + next) - leftFloor;
-                add(line + leftCell, d - d * middle);
-                add(line + leftCell + 1, d * middle);
-            } else {
-                float inverse = 1 / (right - left);
-                float leftPart = left - leftFloor;
-                float firstArea = 0.5f * inverse * (1 - leftPart) * (1 - leftPart);
-                float rightPart = right - rightCeil + 1;
-                float lastArea = 0.5f * inverse * rightPart * rightPart;
-                add(line + leftCell, d * firstArea);
-                if (rightCell == leftCell + 2) {
-                    add(line + leftCell + 1, d * (1 - firstArea - lastArea));
-                } else {
-                    float secondArea = inverse * (1.5f - leftPart);
-                    add(line + leftCell + 1, d * (secondArea - firstArea));
-                    for (int cell = leftCell + 2; cell < rightCell - 1; cell++) {
-                        add(line + cell, d * inverse);
-                    }
-                    float beforeLast = secondArea + (rightCell - leftCell - 3) * inverse;
-                    add(line + rightCell - 1, d * (1 - beforeLast - lastArea));
-                }
-                add(line + rightCell, d * lastArea);
-            }
-            x = next;
-        }
-    }
-
-    private void add(int cell, float value) {
-        if (cell >= 0 && cell < area.length) {
-            area[cell] += value;
-        }
-    }
-
-    public byte[] coverage() {
         byte[] pixels = new byte[width * height];
-        float sum = 0;
-        for (int cell = 0; cell < pixels.length; cell++) {
-            sum += area[cell];
-            float covered = Math.min(1f, Math.abs(sum));
-            pixels[cell] = (byte) (int) (covered * 255 + 0.5f);
+        for (int at = 0; at < pixels.length; at++) {
+            pixels[at] = (byte) sums[at];
         }
         return pixels;
+    }
+
+    private void decompose(long[] x, long[] y, byte[] tags, int[] ends, int contours) {
+        int last = -1;
+        for (int contour = 0; contour < contours; contour++) {
+            int first = last + 1;
+            last = ends[contour];
+            if (last < first || tags[first] == TrueType.CUBIC) {
+                return;
+            }
+            long startX = x[first];
+            long startY = y[first];
+            int limit = last;
+            int point = first;
+            if (tags[first] == TrueType.CONIC) {
+                if (tags[last] == TrueType.ON) {
+                    startX = x[last];
+                    startY = y[last];
+                    limit--;
+                } else {
+                    startX = (startX + x[last]) / 2;
+                    startY = (startY + y[last]) / 2;
+                }
+                point--;
+            }
+            moveTo(startX, startY);
+            boolean closed = false;
+            while (point < limit && !closed) {
+                point++;
+                int tag = tags[point];
+                if (tag == TrueType.ON) {
+                    lineTo(x[point], y[point]);
+                } else if (tag == TrueType.CONIC) {
+                    long controlX = x[point];
+                    long controlY = y[point];
+                    while (true) {
+                        if (point >= limit) {
+                            conicTo(controlX, controlY, startX, startY);
+                            closed = true;
+                            break;
+                        }
+                        point++;
+                        if (tags[point] == TrueType.ON) {
+                            conicTo(controlX, controlY, x[point], y[point]);
+                            break;
+                        }
+                        if (tags[point] != TrueType.CONIC) {
+                            return;
+                        }
+                        conicTo(controlX, controlY, (controlX + x[point]) / 2,
+                                (controlY + y[point]) / 2);
+                        controlX = x[point];
+                        controlY = y[point];
+                    }
+                } else {
+                    if (point + 1 > limit || tags[point + 1] != TrueType.CUBIC) {
+                        return;
+                    }
+                    point += 2;
+                    if (point <= limit) {
+                        cubicTo(x[point - 2], y[point - 2], x[point - 1], y[point - 1], x[point],
+                                y[point]);
+                    } else {
+                        cubicTo(x[point - 2], y[point - 2], x[point - 1], y[point - 1], startX,
+                                startY);
+                        closed = true;
+                    }
+                }
+            }
+            if (!closed) {
+                lineTo(startX, startY);
+            }
+        }
+    }
+
+    private void moveTo(long x, long y) {
+        long toX = x * (ONE_PIXEL >> 6);
+        long toY = y * (ONE_PIXEL >> 6);
+        setCell((int) (toX >> PIXEL_BITS), (int) (toY >> PIXEL_BITS));
+        penX = toX;
+        penY = toY;
+    }
+
+    private void lineTo(long x, long y) {
+        renderLine(x * (ONE_PIXEL >> 6), y * (ONE_PIXEL >> 6));
+    }
+
+    private void setCell(int ex, int ey) {
+        if (ey < 0 || ey >= height || ex >= width) {
+            cell = -1;
+        } else {
+            cell = ey * stride + Math.max(ex, -1) + 1;
+        }
+    }
+
+    private void integrate(int delta, long weight) {
+        if (cell >= 0) {
+            cover[cell] += delta;
+            area[cell] += delta * weight;
+        }
+    }
+
+    private void renderLine(long toX, long toY) {
+        int ey1 = (int) (penY >> PIXEL_BITS);
+        int ey2 = (int) (toY >> PIXEL_BITS);
+        if (ey1 >= height && ey2 >= height || ey1 < 0 && ey2 < 0) {
+            penX = toX;
+            penY = toY;
+            return;
+        }
+        int ex1 = (int) (penX >> PIXEL_BITS);
+        int ex2 = (int) (toX >> PIXEL_BITS);
+        int fx1 = (int) (penX & (ONE_PIXEL - 1));
+        int fy1 = (int) (penY & (ONE_PIXEL - 1));
+        long dx = toX - penX;
+        long dy = toY - penY;
+        int fx2;
+        int fy2;
+        boolean crosses = ex1 != ex2 || ey1 != ey2;
+        if (crosses && dy == 0) {
+            setCell(ex2, ey2);
+            penX = toX;
+            penY = toY;
+            return;
+        }
+        if (!crosses) {
+            fy2 = fy1;
+        } else if (dx == 0) {
+            if (dy > 0) {
+                do {
+                    fy2 = ONE_PIXEL;
+                    integrate(fy2 - fy1, fx1 * 2L);
+                    fy1 = 0;
+                    ey1++;
+                    setCell(ex1, ey1);
+                } while (ey1 != ey2);
+            } else {
+                do {
+                    fy2 = 0;
+                    integrate(fy2 - fy1, fx1 * 2L);
+                    fy1 = ONE_PIXEL;
+                    ey1--;
+                    setCell(ex1, ey1);
+                } while (ey1 != ey2);
+            }
+        } else {
+            long prod = dx * fy1 - dy * fx1;
+            long dxR = ex1 != ex2 ? 0xFFFFFFFFL / dx : 0;
+            long dyR = ey1 != ey2 ? 0xFFFFFFFFL / dy : 0;
+            do {
+                if (prod - dx * ONE_PIXEL > 0 && prod <= 0) {
+                    fx2 = 0;
+                    fy2 = divide(-prod, -dxR);
+                    prod -= dy * ONE_PIXEL;
+                    integrate(fy2 - fy1, fx1 + fx2);
+                    fx1 = ONE_PIXEL;
+                    fy1 = fy2;
+                    ex1--;
+                } else if (prod - dx * ONE_PIXEL + dy * ONE_PIXEL > 0
+                        && prod - dx * ONE_PIXEL <= 0) {
+                    prod -= dx * ONE_PIXEL;
+                    fx2 = divide(-prod, dyR);
+                    fy2 = ONE_PIXEL;
+                    integrate(fy2 - fy1, fx1 + fx2);
+                    fx1 = fx2;
+                    fy1 = 0;
+                    ey1++;
+                } else if (prod + dy * ONE_PIXEL >= 0
+                        && prod - dx * ONE_PIXEL + dy * ONE_PIXEL <= 0) {
+                    prod += dy * ONE_PIXEL;
+                    fx2 = ONE_PIXEL;
+                    fy2 = divide(prod, dxR);
+                    integrate(fy2 - fy1, fx1 + fx2);
+                    fx1 = 0;
+                    fy1 = fy2;
+                    ex1++;
+                } else {
+                    fx2 = divide(prod, -dyR);
+                    fy2 = 0;
+                    prod += dx * ONE_PIXEL;
+                    integrate(fy2 - fy1, fx1 + fx2);
+                    fx1 = fx2;
+                    fy1 = ONE_PIXEL;
+                    ey1--;
+                }
+                setCell(ex1, ey1);
+            } while (ex1 != ex2 || ey1 != ey2);
+        }
+        fx2 = (int) (toX & (ONE_PIXEL - 1));
+        fy2 = (int) (toY & (ONE_PIXEL - 1));
+        integrate(fy2 - fy1, fx1 + fx2);
+        penX = toX;
+        penY = toY;
+    }
+
+    // a multiply and shift that stands in for a division within one pixel
+    private static int divide(long value, long reciprocal) {
+        return (int) ((value * reciprocal) >>> 32);
+    }
+
+    private void conicTo(long controlX, long controlY, long x, long y) {
+        long p0x = penX;
+        long p0y = penY;
+        long p1x = controlX * (ONE_PIXEL >> 6);
+        long p1y = controlY * (ONE_PIXEL >> 6);
+        long p2x = x * (ONE_PIXEL >> 6);
+        long p2y = y * (ONE_PIXEL >> 6);
+        if (p0y >> PIXEL_BITS >= height && p1y >> PIXEL_BITS >= height
+                && p2y >> PIXEL_BITS >= height
+                || p0y >> PIXEL_BITS < 0 && p1y >> PIXEL_BITS < 0 && p2y >> PIXEL_BITS < 0) {
+            penX = p2x;
+            penY = p2y;
+            return;
+        }
+        long bx = p1x - p0x;
+        long by = p1y - p0y;
+        long ax = p2x - p1x - bx;
+        long ay = p2y - p1y - by;
+        long deviation = Math.max(Math.abs(ax), Math.abs(ay));
+        if (deviation <= ONE_PIXEL / 4) {
+            renderLine(p2x, p2y);
+            return;
+        }
+        int shift = 0;
+        do {
+            deviation >>= 2;
+            shift++;
+        } while (deviation > ONE_PIXEL / 4);
+        long rx = ax << (33 - 2 * shift);
+        long ry = ay << (33 - 2 * shift);
+        long qx = (bx << (33 - shift)) + (ax << (32 - 2 * shift));
+        long qy = (by << (33 - shift)) + (ay << (32 - 2 * shift));
+        long px = p0x << 32;
+        long py = p0y << 32;
+        for (int count = 1 << shift; count > 0; count--) {
+            px += qx;
+            py += qy;
+            qx += rx;
+            qy += ry;
+            renderLine(px >> 32, py >> 32);
+        }
+    }
+
+    private void cubicTo(long firstX, long firstY, long secondX, long secondY, long x, long y) {
+        long[] arcX = new long[16 * 3 + 1];
+        long[] arcY = new long[16 * 3 + 1];
+        int arc = 0;
+        arcX[0] = x * (ONE_PIXEL >> 6);
+        arcY[0] = y * (ONE_PIXEL >> 6);
+        arcX[1] = secondX * (ONE_PIXEL >> 6);
+        arcY[1] = secondY * (ONE_PIXEL >> 6);
+        arcX[2] = firstX * (ONE_PIXEL >> 6);
+        arcY[2] = firstY * (ONE_PIXEL >> 6);
+        arcX[3] = penX;
+        arcY[3] = penY;
+        boolean above = true;
+        boolean below = true;
+        for (int point = 0; point < 4; point++) {
+            above &= arcY[point] >> PIXEL_BITS >= height;
+            below &= arcY[point] >> PIXEL_BITS < 0;
+        }
+        if (above || below) {
+            penX = arcX[0];
+            penY = arcY[0];
+            return;
+        }
+        while (true) {
+            if (Math.abs(2 * arcX[arc] - 3 * arcX[arc + 1] + arcX[arc + 3]) > ONE_PIXEL / 2
+                    || Math.abs(2 * arcY[arc] - 3 * arcY[arc + 1] + arcY[arc + 3]) > ONE_PIXEL / 2
+                    || Math.abs(arcX[arc] - 3 * arcX[arc + 2] + 2 * arcX[arc + 3]) > ONE_PIXEL / 2
+                    || Math.abs(arcY[arc] - 3 * arcY[arc + 2] + 2 * arcY[arc + 3])
+                    > ONE_PIXEL / 2) {
+                split(arcX, arc);
+                split(arcY, arc);
+                arc += 3;
+                continue;
+            }
+            renderLine(arcX[arc], arcY[arc]);
+            if (arc == 0) {
+                return;
+            }
+            arc -= 3;
+        }
+    }
+
+    private static void split(long[] base, int at) {
+        base[at + 6] = base[at + 3];
+        long a = base[at] + base[at + 1];
+        long b = base[at + 1] + base[at + 2];
+        long c = base[at + 2] + base[at + 3];
+        base[at + 5] = c >> 1;
+        c += b;
+        base[at + 4] = c >> 2;
+        base[at + 1] = a >> 1;
+        a += b;
+        base[at + 2] = a >> 2;
+        base[at + 3] = (a + c) >> 3;
+    }
+
+    private byte[] sweep() {
+        byte[] pixels = new byte[width * height];
+        for (int ey = 0; ey < height; ey++) {
+            int row = (height - 1 - ey) * width;
+            long covered = 0;
+            for (int ex = -1; ex < width; ex++) {
+                int at = ey * stride + ex + 1;
+                covered += (long) cover[at] * (ONE_PIXEL * 2);
+                long value = covered - area[at];
+                if (value != 0 && ex >= 0) {
+                    pixels[row + ex] = (byte) coverage(value);
+                }
+            }
+        }
+        return pixels;
+    }
+
+    // nonzero winding
+    private static int coverage(long value) {
+        int coverage = (int) (value >> (PIXEL_BITS * 2 + 1 - 8));
+        if (coverage < 0) {
+            coverage = ~coverage;
+        }
+        return Math.min(coverage, 255);
     }
 }

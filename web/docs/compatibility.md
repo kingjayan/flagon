@@ -301,11 +301,11 @@ Browsers have no Vulkan. `org.lwjgl.vulkan` acts as a Vulkan loader with no driv
 
 ## FreeType
 
-`org.lwjgl.util.freetype` renders TrueType fonts in Java, so a program can draw text without native FreeType.
+`org.lwjgl.util.freetype` renders fonts in Java, so a program can draw text without native FreeType.
 
-- `FT_New_Memory_Face` and `FT_New_Face` open TrueType fonts and collections. CFF outlines and bitmap fonts return `FT_Err_Unknown_File_Format`.
+- `FT_New_Memory_Face` and `FT_New_Face` open TrueType and OpenType fonts and collections, with `glyf`, `CFF ` or `CFF2` outlines. CID-keyed CFF works. `CFF2` fonts use their default instance. Bitmap fonts return `FT_Err_Unknown_File_Format`.
 - Sizes, metrics, kerning and charmaps follow FreeType 2.13: scaled, then rounded to whole pixels unless `FT_LOAD_NO_HINTING` is set. The `kern` table gives kerning. `GPOS` does not.
-- Glyphs render as 8-bit gray or 1-bit mono. Outlines are not hinted, so small sizes look softer than in desktop FreeType. LCD and SDF modes return `FT_Err_Cannot_Render_Glyph`.
+- Gray glyphs match desktop FreeType bit for bit when both are unhinted. Mono glyphs can differ by a few pixels. Outlines are not hinted, so small sizes look softer than in desktop FreeType. LCD and SDF modes return `FT_Err_Cannot_Render_Glyph`.
 - `FT_GlyphSlot.outline()` gives the points, tags and contours. `FT_Outline_Decompose`, strokers and caches are absent.
 
 ## Audio

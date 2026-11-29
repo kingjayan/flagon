@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-// writes small truetype fonts for tests
+// writes small sfnt fonts for tests
 public final class FontBuilder {
     public static final int SQUARE = 1;
     public static final int RING = 2;
@@ -24,6 +24,9 @@ public final class FontBuilder {
     private final List<Integer> advances = new ArrayList<>();
     private final TreeMap<Integer, Integer> codes = new TreeMap<>();
     private final TreeMap<Long, Integer> pairs = new TreeMap<>();
+    private final TreeMap<String, byte[]> extra = new TreeMap<>();
+    private byte[] cff;
+    private String cffTag;
     private String family = "Test";
     private String style = "Regular";
     private int macStyle;
@@ -54,6 +57,18 @@ public final class FontBuilder {
         this.family = family;
         this.style = style;
         this.macStyle = macStyle;
+        return this;
+    }
+
+    // a cff or cff2 table replaces glyf outlines; glyphs then only carry advances
+    public FontBuilder cff(String tag, byte[] table) {
+        cffTag = tag;
+        cff = table;
+        return this;
+    }
+
+    public FontBuilder table(String tag, byte[] body) {
+        extra.put(tag, body);
         return this;
     }
 
@@ -136,8 +151,12 @@ public final class FontBuilder {
             }
         }
         loca.putInt(glyf.size());
-        tables.put("glyf", glyf.toByteArray());
-        tables.put("loca", loca.array());
+        if (cff == null) {
+            tables.put("glyf", glyf.toByteArray());
+            tables.put("loca", loca.array());
+        } else {
+            tables.put(cffTag, cff);
+        }
         tables.put("hmtx", hmtx.array());
 
         ByteBuffer head = ByteBuffer.allocate(54);
@@ -156,7 +175,7 @@ public final class FontBuilder {
         tables.put("hhea", hhea.array());
 
         ByteBuffer maxp = ByteBuffer.allocate(32);
-        maxp.putInt(0x00010000).putShort((short) glyphs.size());
+        maxp.putInt(cff == null ? 0x00010000 : 0x00005000).putShort((short) glyphs.size());
         tables.put("maxp", maxp.array());
 
         ByteBuffer post = ByteBuffer.allocate(32);
@@ -168,7 +187,8 @@ public final class FontBuilder {
         if (!pairs.isEmpty()) {
             tables.put("kern", kern());
         }
-        return directory(tables);
+        tables.putAll(extra);
+        return directory(tables, cff == null ? 0x00010000 : 0x4F54544F);
     }
 
     private byte[] cmap() {
@@ -234,11 +254,11 @@ public final class FontBuilder {
         return kern.array();
     }
 
-    private static byte[] directory(TreeMap<String, byte[]> tables) {
+    private static byte[] directory(TreeMap<String, byte[]> tables, int version) {
         int offset = 12 + 16 * tables.size();
         ByteArrayOutputStream bodies = new ByteArrayOutputStream();
         ByteBuffer records = ByteBuffer.allocate(offset);
-        records.putInt(0x00010000).putShort((short) tables.size()).putShort((short) 0)
+        records.putInt(version).putShort((short) tables.size()).putShort((short) 0)
                 .putShort((short) 0).putShort((short) 0);
         for (Map.Entry<String, byte[]> table : tables.entrySet()) {
             records.put(table.getKey().getBytes(StandardCharsets.US_ASCII)).putInt(0)

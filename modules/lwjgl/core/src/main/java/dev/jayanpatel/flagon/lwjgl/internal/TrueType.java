@@ -6,9 +6,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-// truetype outlines only: no cff, no hinting
+// sfnt fonts with glyf, cff or cff2 outlines
 // throws unsupported for other formats, illegal argument for a missing face
 public final class TrueType {
+    public static final byte CONIC = 0;
+    public static final byte ON = 1;
+    public static final byte CUBIC = 2;
+
     private static final int TTCF = 0x74746366;
     private static final int OTTO = 0x4F54544F;
     private static final int TRUE = 0x74727565;
@@ -20,6 +24,7 @@ public final class TrueType {
     private static final int REPEAT = 0x08;
     private static final int X_SAME = 0x10;
     private static final int Y_SAME = 0x20;
+    private static final int OVERLAP_SIMPLE = 0x40;
 
     private static final int ARGS_ARE_WORDS = 0x0001;
     private static final int ARGS_ARE_XY = 0x0002;
@@ -27,6 +32,7 @@ public final class TrueType {
     private static final int MORE_COMPONENTS = 0x0020;
     private static final int HAS_XY_SCALE = 0x0040;
     private static final int HAS_TWO_BY_TWO = 0x0080;
+    private static final int OVERLAP_COMPOUND = 0x0400;
 
     private static final int MAX_DEPTH = 8;
 
@@ -35,7 +41,10 @@ public final class TrueType {
     private final int loca;
     private final int hmtx;
     private final int kern;
+    private final int vmtx;
+    private final int vMetricCount;
     private final boolean longLoca;
+    private final Cff cff;
 
     public final int faceCount;
     public final int glyphCount;
@@ -49,7 +58,15 @@ public final class TrueType {
     public final int ascender;
     public final int descender;
     public final int lineGap;
+    public final int height;
+    public final int hheaAscender;
+    public final int hheaDescender;
     public final int advanceWidthMax;
+    public final int advanceHeightMax;
+    public final boolean hasOs2;
+    public final int typoAscender;
+    public final int typoDescender;
+    public final int fsSelection;
     public final int hMetricCount;
     public final int underlinePosition;
     public final int underlineThickness;
@@ -76,11 +93,8 @@ public final class TrueType {
         }
         faceCount = count;
         int tag = data.getInt(base);
-        if (tag == OTTO) {
-            throw new UnsupportedOperationException("cff outlines");
-        }
-        if (tag != VERSION_1 && tag != TRUE) {
-            throw new UnsupportedOperationException("not a truetype font");
+        if (tag != VERSION_1 && tag != TRUE && tag != OTTO) {
+            throw new UnsupportedOperationException("not an sfnt font");
         }
 
         int head = table(base, "head");
@@ -89,9 +103,20 @@ public final class TrueType {
         hmtx = table(base, "hmtx");
         loca = table(base, "loca");
         glyf = table(base, "glyf");
-        if (head < 0 || hhea < 0 || maxp < 0 || hmtx < 0 || loca < 0 || glyf < 0) {
-            throw new UnsupportedOperationException("no truetype outlines");
+        int compact = table(base, "CFF ");
+        int compact2 = table(base, "CFF2");
+        if (head < 0) {
+            throw new UnsupportedOperationException("no head table");
         }
+        require(hhea, "hhea");
+        if (tag == OTTO) {
+            require(Math.max(compact, compact2), "CFF ");
+            cff = new Cff(data, Math.max(compact, compact2), compact < 0);
+        } else {
+            require(loca, "loca");
+            cff = null;
+        }
+        require(hmtx, "hmtx");
         int kerning = table(base, "kern");
         kern = kerning >= 0 && u16(kerning) == 0 ? kerning : -1;
 
@@ -107,21 +132,40 @@ public final class TrueType {
             throw new IllegalStateException("units per em " + unitsPerEm);
         }
 
-        glyphCount = u16(maxp + 4);
+        glyphCount = maxp < 0 ? 0 : u16(maxp + 4);
         int os2 = table(base, "OS/2");
+        hasOs2 = os2 >= 0 && u16(os2) != 0xFFFF;
+        typoAscender = hasOs2 ? data.getShort(os2 + 68) : 0;
+        typoDescender = hasOs2 ? data.getShort(os2 + 70) : 0;
+        fsSelection = hasOs2 ? u16(os2 + 62) : 0;
         int rise = data.getShort(hhea + 4);
         int fall = data.getShort(hhea + 6);
+        hheaAscender = rise;
+        hheaDescender = fall;
         int gap = data.getShort(hhea + 8);
-        if (rise == 0 && fall == 0 && os2 >= 0) {
-            rise = data.getShort(os2 + 68);
-            fall = data.getShort(os2 + 70);
-            gap = data.getShort(os2 + 72);
+        boolean typo = hasOs2 && (fsSelection & 128) != 0;
+        if (typo || rise == 0 && fall == 0 && hasOs2) {
+            if (typo || typoAscender != 0 || typoDescender != 0) {
+                rise = typoAscender;
+                fall = typoDescender;
+                gap = data.getShort(os2 + 72);
+            } else {
+                rise = u16(os2 + 74);
+                fall = -u16(os2 + 76);
+                gap = 0;
+            }
         }
         ascender = rise;
         descender = fall;
         lineGap = gap;
+        height = (short) (rise - fall + gap);
         advanceWidthMax = u16(hhea + 10);
         hMetricCount = Math.max(1, u16(hhea + 34));
+        int vhea = table(base, "vhea");
+        int vertical = table(base, "vmtx");
+        vMetricCount = vhea >= 0 && vertical >= 0 ? u16(vhea + 34) : 0;
+        vmtx = vMetricCount > 0 ? vertical : -1;
+        advanceHeightMax = vmtx >= 0 ? u16(vhea + 10) : height;
 
         int post = table(base, "post");
         underlineThickness = post < 0 ? 0 : data.getShort(post + 10);
@@ -134,8 +178,57 @@ public final class TrueType {
         charmaps = charmaps(table(base, "cmap"));
     }
 
+    private static void require(int table, String tag) {
+        if (table < 0) {
+            throw new MissingTable(tag);
+        }
+    }
+
     public static TrueType parse(byte[] bytes, int faceIndex) {
         return new TrueType(bytes, faceIndex);
+    }
+
+    public boolean isCff() {
+        return cff != null;
+    }
+
+    public boolean isCidKeyed() {
+        return cff != null && cff.cidKeyed;
+    }
+
+    public boolean hasVertical() {
+        return vmtx >= 0;
+    }
+
+    // the glyf header box, or zero for an empty glyph
+    public int glyphXMin(int glyph) {
+        int at = glyphAt(glyph);
+        return at < 0 ? 0 : data.getShort(at + 2);
+    }
+
+    public int glyphYMax(int glyph) {
+        int at = glyphAt(glyph);
+        return at < 0 ? 0 : data.getShort(at + 8);
+    }
+
+    private int glyphAt(int glyph) {
+        if (cff != null || glyph < 0 || glyph >= glyphCount) {
+            return -1;
+        }
+        int start = longLoca ? data.getInt(loca + 4 * glyph) : 2 * u16(loca + 2 * glyph);
+        int end = longLoca ? data.getInt(loca + 4 * glyph + 4) : 2 * u16(loca + 2 * glyph + 2);
+        return end <= start || glyf < 0 ? -1 : glyf + start;
+    }
+
+    public int verticalAdvance(int glyph) {
+        return u16(vmtx + 4 * Math.min(glyph, vMetricCount - 1));
+    }
+
+    public int topBearing(int glyph) {
+        if (glyph < vMetricCount) {
+            return data.getShort(vmtx + 4 * glyph + 2);
+        }
+        return data.getShort(vmtx + 4 * vMetricCount + 2 * (glyph - vMetricCount));
     }
 
     public boolean hasKerning() {
@@ -191,7 +284,13 @@ public final class TrueType {
 
     public Outline outline(int glyph) {
         Outline outline = new Outline();
-        append(outline, glyph, 0);
+        if (cff == null) {
+            append(outline, glyph, 0);
+        } else if (glyph < 0 || glyph >= Math.min(glyphCount, cff.glyphCount)) {
+            throw new IllegalArgumentException("glyph " + glyph);
+        } else {
+            cff.outline(glyph, outline);
+        }
         return outline;
     }
 
@@ -199,12 +298,10 @@ public final class TrueType {
         if (glyph < 0 || glyph >= glyphCount) {
             throw new IllegalArgumentException("glyph " + glyph);
         }
-        int start = longLoca ? data.getInt(loca + 4 * glyph) : 2 * u16(loca + 2 * glyph);
-        int end = longLoca ? data.getInt(loca + 4 * glyph + 4) : 2 * u16(loca + 2 * glyph + 2);
-        if (end <= start) {
+        int at = glyphAt(glyph);
+        if (at < 0) {
             return;
         }
-        int at = glyf + start;
         int contours = data.getShort(at);
         if (contours >= 0) {
             simple(outline, at, contours);
@@ -239,8 +336,11 @@ public final class TrueType {
         coordinates(flags, ys, cursor, Y_SHORT, Y_SAME);
 
         int first = outline.size;
+        if (first == 0 && points > 0 && (flags[0] & OVERLAP_SIMPLE) != 0) {
+            outline.overlap = true;
+        }
         for (int point = 0; point < points; point++) {
-            outline.add(xs[point], ys[point], (flags[point] & ON_CURVE) != 0);
+            outline.add(xs[point], ys[point], (flags[point] & ON_CURVE) != 0 ? ON : CONIC);
         }
         for (int end : ends) {
             outline.close(first + end);
@@ -265,8 +365,13 @@ public final class TrueType {
 
     private void composite(Outline outline, int at, int depth) {
         int flags;
+        boolean leading = true;
         do {
             flags = u16(at);
+            if (leading && depth == 0 && (flags & OVERLAP_COMPOUND) != 0) {
+                outline.overlap = true;
+            }
+            leading = false;
             int glyph = u16(at + 2);
             at += 4;
             int first;
@@ -320,7 +425,7 @@ public final class TrueType {
             for (int point = 0; point < part.size; point++) {
                 float x = part.x[point];
                 float y = part.y[point];
-                outline.add(x * xx + y * xy + dx, x * yx + y * yy + dy, part.on[point]);
+                outline.add(x * xx + y * xy + dx, x * yx + y * yy + dy, part.tags[point]);
             }
             for (int contour = 0; contour < part.contours; contour++) {
                 outline.close(offset + part.ends[contour]);
@@ -453,23 +558,33 @@ public final class TrueType {
         return data.getShort(at) & 0xFFFF;
     }
 
+    public static final class MissingTable extends IllegalStateException {
+        public final String tag;
+
+        MissingTable(String tag) {
+            super("no " + tag + " table");
+            this.tag = tag;
+        }
+    }
+
     public static final class Outline {
         public float[] x = new float[16];
         public float[] y = new float[16];
-        public boolean[] on = new boolean[16];
+        public byte[] tags = new byte[16];
         public int[] ends = new int[4];
         public int size;
         public int contours;
+        public boolean overlap;
 
-        void add(float px, float py, boolean onCurve) {
+        void add(float px, float py, byte tag) {
             if (size == x.length) {
                 x = Arrays.copyOf(x, size * 2);
                 y = Arrays.copyOf(y, size * 2);
-                on = Arrays.copyOf(on, size * 2);
+                tags = Arrays.copyOf(tags, size * 2);
             }
             x[size] = px;
             y[size] = py;
-            on[size] = onCurve;
+            tags[size] = tag;
             size++;
         }
 
