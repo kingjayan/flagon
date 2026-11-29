@@ -31,7 +31,7 @@ class InputTest {
     }
 
     @Test
-    void keyEventsAreDrainedOneAtATime() throws LWJGLException {
+    void drainsKeyEvents() throws LWJGLException {
         Keyboard.create();
         source.pressKey(Keyboard.KEY_W, 'w');
         source.releaseKey(Keyboard.KEY_W);
@@ -49,7 +49,7 @@ class InputTest {
     }
 
     @Test
-    void heldKeysAreReadableWithoutDrainingEvents() {
+    void readsHeldKeys() {
         source.pressKey(Keyboard.KEY_A, 'a');
         assertTrue(Keyboard.isKeyDown(Keyboard.KEY_A));
         assertFalse(Keyboard.isKeyDown(Keyboard.KEY_D));
@@ -60,7 +60,7 @@ class InputTest {
 
     /** the getters describe the last dequeued event, so they must be inert before the first. */
     @Test
-    void theGettersAreSafeBeforeAnyEvent() {
+    void readsBeforeEvents() {
         assertEquals(Keyboard.KEY_NONE, Keyboard.getEventKey());
         assertEquals(Keyboard.CHAR_NONE, Keyboard.getEventCharacter());
         assertFalse(Keyboard.getEventKeyState());
@@ -69,14 +69,14 @@ class InputTest {
     }
 
     @Test
-    void repeatEventsAreOffUntilAskedFor() {
+    void skipsRepeats() {
         assertFalse(Keyboard.areRepeatEventsEnabled());
         Keyboard.enableRepeatEvents(true);
         assertTrue(Keyboard.areRepeatEventsEnabled());
     }
 
     @Test
-    void keyNamesRoundTrip() {
+    void roundTripsKeyNames() {
         assertEquals("W", Keyboard.getKeyName(Keyboard.KEY_W));
         assertEquals("LSHIFT", Keyboard.getKeyName(Keyboard.KEY_LSHIFT));
         assertEquals(Keyboard.KEY_W, Keyboard.getKeyIndex("W"));
@@ -86,7 +86,7 @@ class InputTest {
     }
 
     @Test
-    void mouseButtonsAndPositionAreReported() throws LWJGLException {
+    void reportsMouse() throws LWJGLException {
         Mouse.create();
         source.moveTo(120, 80);
         source.clickButton(1);
@@ -107,7 +107,7 @@ class InputTest {
 
     /** movement is consumed by reading it, which is how mouselook avoids applying it twice. */
     @Test
-    void movementIsResetByReadingIt() {
+    void resetsMouseDelta() {
         source.moveTo(10, 10);
         source.moveTo(30, 25);
 
@@ -118,7 +118,7 @@ class InputTest {
     }
 
     @Test
-    void wheelIsResetByReadingIt() {
+    void resetsWheel() {
         source.turnWheel(120);
         source.turnWheel(120);
 
@@ -127,7 +127,7 @@ class InputTest {
     }
 
     @Test
-    void grabbingIsReportedRatherThanAssumed() {
+    void reportsGrab() {
         Mouse.setGrabbed(true);
         assertTrue(Mouse.isGrabbed());
 
@@ -140,14 +140,14 @@ class InputTest {
     }
 
     @Test
-    void aGrabbedPointerCountsAsInsideTheWindow() {
+    void treatsGrabAsInside() {
         assertFalse(Mouse.isInsideWindow());
         Mouse.setGrabbed(true);
         assertTrue(Mouse.isInsideWindow());
     }
 
     @Test
-    void inputBeforeDisplayCreateFailsWithAClearMessage() {
+    void rejectsPreCreate() {
         InputState.detach();
 
         LWJGLException failure = assertThrows(LWJGLException.class, Keyboard::create);

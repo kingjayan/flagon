@@ -29,7 +29,7 @@ class JdkFormsTableTest {
             "../jdk-classlib/src/main/java/java/io/JdkForms.java");
 
     @Test
-    void eachFormIsTheJdksOwn() throws IOException, ClassNotFoundException {
+    void matchesJdkForms() throws IOException, ClassNotFoundException {
         String source = Files.readString(FORMS);
         int start = source.indexOf("TABLE = \"\"\"") + "TABLE = \"\"\"".length();
         // a row ending in a backslash continues on the next line, as in a text block

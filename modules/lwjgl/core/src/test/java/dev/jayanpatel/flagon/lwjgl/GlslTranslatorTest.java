@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GlslTranslatorTest {
 
     @Test
-    void aDesktopVersionDirectiveIsDropped() {
+    void dropsDesktopVersion() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 120
                 attribute vec3 position;
@@ -26,7 +26,7 @@ class GlslTranslatorTest {
 
     /** es 1.00 takes only constant loop bounds; minecraft's blur steps from -Radius */
     @Test
-    void aLegacyShaderBecomesEsThreeHundredForItsLoops() {
+    void upgradesLegacyToEs300() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 120
                 uniform sampler2D DiffuseSampler;
@@ -50,7 +50,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aLegacyShaderKeepsNamesLaterVersionsTookAsKeywords() {
+    void keepsLegacyNames() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 110
                 uniform float flat;
@@ -61,7 +61,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aCoreProfileShaderKeepsItsKeywordsButNotEsReservedNames() {
+    void renamesEsReserved() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 330 core
                 layout(location = 0) in vec3 position;
@@ -74,7 +74,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void anEsVersionDirectiveIsLeftAlone() {
+    void keepsEsVersion() {
         String source = """
                 #version 300 es
                 in vec3 position;
@@ -85,7 +85,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aFragmentShaderIsGivenADefaultPrecision() {
+    void addsFragPrecision() {
         String translated = GlslTranslator.toGlslEs("""
                 void main() { gl_FragColor = vec4(1.0); }
                 """, ShaderStage.FRAGMENT);
@@ -94,7 +94,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aFragmentShaderThatSetsItsOwnPrecisionKeepsIt() {
+    void keepsOwnPrecision() {
         String translated = GlslTranslator.toGlslEs("""
                 precision highp float;
                 void main() { gl_FragColor = vec4(1.0); }
@@ -104,7 +104,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aVertexShaderIsNotGivenAPrecision() {
+    void skipsVertPrecision() {
         String translated = GlslTranslator.toGlslEs(
                 "void main() { gl_Position = vec4(0.0); }", ShaderStage.VERTEX);
 
@@ -112,7 +112,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void fixedFunctionBuiltinsBecomeTheUniformsThePipelineFeeds() {
+    void mapsBuiltinsToUniforms() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 120
                 void main() { gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex; }
@@ -128,7 +128,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void ftransformBecomesAFunctionOverTheSameUniforms() {
+    void mapsFtransform() {
         String translated = GlslTranslator.toGlslEs(
                 "void main() { gl_Position = ftransform(); }", ShaderStage.VERTEX);
 
@@ -139,7 +139,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aShaderIsFixedFunctionOnlyWhenItNamesTheState() {
+    void detectsFixedFn() {
         assertTrue(GlslTranslator.readsFixedFunction(
                 "void main() { gl_Position = ftransform(); }"));
         assertFalse(GlslTranslator.readsFixedFunction(
@@ -147,7 +147,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void stateWithNothingBehindItIsStillRefused() {
+    void rejectsUnbackedState() {
         UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
                 () -> GlslTranslator.toGlslEs("""
                         #version 120
@@ -158,7 +158,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aFragmentShaderReadsTheVaryingsTheVertexShaderWrote() {
+    void linksVaryings() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 120
                 void main() { gl_FragColor = gl_Color * gl_TexCoord[0]; }
@@ -171,7 +171,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void fogParametersBecomeAStructTheLayerUploads() {
+    void mapsFogStruct() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 120
                 void main() { gl_FragColor = vec4(gl_Fog.color.rgb, gl_Fog.density); }
@@ -182,7 +182,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void nineteenTwentyKeywordsBecomeInAndOut() {
+    void mapsGlsl120Keywords() {
         String vertex = GlslTranslator.toGlslEs("""
                 #version 120
                 attribute float extra;
@@ -195,14 +195,14 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void anIdentifierThatOnlyLooksLikeABuiltinIsKept() {
+    void keepsLookalikeIdent() {
         String source = "attribute vec4 gl_VertexOfMine;\nvoid main() { gl_Position = vec4(0.0); }";
 
         assertEquals(source, GlslTranslator.toGlslEs(source, ShaderStage.VERTEX));
     }
 
     @Test
-    void aBuiltinNamedInALineCommentIsNotUsed() {
+    void ignoresLineComment() {
         String source = """
                 #version 120
                 // ported from gl_Vertex, which this no longer uses
@@ -216,7 +216,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aBuiltinNamedInABlockCommentIsNotUsed() {
+    void ignoresBlockComment() {
         String source = """
                 /* the desktop original multiplied by gl_ModelViewProjectionMatrix
                    and read gl_Color */
@@ -228,7 +228,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aBuiltinNamedInAContinuedLineCommentIsNotUsed() {
+    void ignoresContinuedComment() {
         String source = "// the original read \\\ngl_Vertex\n"
                 + "void main() { gl_Position = vec4(0.0); }";
 
@@ -236,7 +236,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aVersionInACommentIsNotTheDirective() {
+    void ignoresCommentedVersion() {
         String translated = GlslTranslator.toGlslEs("""
                 // this was #version 330 core on the desktop
                 #version 120
@@ -249,7 +249,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aCommentedOutPrecisionDoesNotCount() {
+    void ignoresCommentedPrecision() {
         String translated = GlslTranslator.toGlslEs("""
                 /* precision highp float; */
                 void main() { gl_FragColor = vec4(1.0); }
@@ -259,14 +259,14 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void anUnterminatedBlockCommentSwallowsTheRest() {
+    void endsAtOpenComment() {
         String source = "void main() { gl_FragColor = vec4(1.0); }\n/* gl_Color";
 
         assertEquals(source, GlslTranslator.toGlslEs(source, ShaderStage.VERTEX));
     }
 
     @Test
-    void aSlashBetweenOperandsIsLeftAlone() {
+    void keepsDivision() {
         String translated = GlslTranslator.toGlslEs(
                 "void main() { gl_Position = gl_Vertex / 2.0; }", ShaderStage.VERTEX);
 
@@ -274,7 +274,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aCoreProfileVertexShaderBecomesEsThreeHundred() {
+    void upgradesCoreVert() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 150 core
                 in vec3 position;
@@ -289,7 +289,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aCoreProfileFragmentShaderGetsAnOutputAndAPrecision() {
+    void upgradesCoreFrag() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 150 core
                 uniform sampler2D atlas;
@@ -305,7 +305,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void aShaderThatDeclaresItsOwnOutputKeepsIt() {
+    void keepsOwnOutput() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 150 core
                 precision mediump float;
@@ -318,7 +318,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void anExtensionDirectiveStaysAheadOfTheInjectedDeclarations() {
+    void keepsExtFirst() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 150 core
                 #extension GL_ARB_explicit_attrib_location : require
@@ -333,7 +333,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void gl330IsTranslatedAndAnythingAboveIsRefused() {
+    void capsAtGlsl330() {
         assertTrue(GlslTranslator.toGlslEs("#version 330 core\nvoid main() {}\n",
                 ShaderStage.VERTEX).startsWith("#version 300 es"));
 
@@ -344,7 +344,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void fragDataBecomesAnOutputArray() {
+    void mapsFragData() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 120
                 void main() { gl_FragData[0] = vec4(1.0); gl_FragData[1] = vec4(0.5); }
@@ -355,7 +355,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void anIntLiteralBecomesAFloatWhereAFloatMeetsIt() {
+    void widensIntLiteral() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 120
                 uniform sampler2D DiffuseSampler;
@@ -380,7 +380,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void precisionFollowsTheExtensionsOfAShaderWithoutAVersion() {
+    void placesPrecisionAfterExt() {
         String translated = GlslTranslator.toGlslEs("""
                 #extension GL_EXT_gpu_shader4 : enable
                 void main() { gl_FragColor = vec4(1.0); }
@@ -391,7 +391,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void anIntLiteralStaysWhereAnIntMeetsIt() {
+    void keepsIntLiteral() {
         String translated = GlslTranslator.toGlslEs("""
                 #version 120
                 uniform float weights[4];
@@ -412,7 +412,7 @@ class GlslTranslatorTest {
     }
 
     @Test
-    void nullSourceIsRejected() {
+    void rejectsNullSrc() {
         assertThrows(IllegalArgumentException.class,
                 () -> GlslTranslator.toGlslEs(null, ShaderStage.VERTEX));
     }

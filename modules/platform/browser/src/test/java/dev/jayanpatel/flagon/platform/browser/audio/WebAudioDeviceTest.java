@@ -31,13 +31,13 @@ class WebAudioDeviceTest {
 
     /** every source hangs off one gain node, so a listener volume is one value and not a sweep */
     @Test
-    void buildsAMasterGainAndConnectsIt() {
+    void connectsMasterGain() {
         assertEquals(1, audio.count("createGain"));
         assertEquals(1, audio.count("getDestination"));
     }
 
     @Test
-    void aDistanceModelOfNoneFlattensThePannerWithoutForgettingTheRolloff() {
+    void flattensNoneModel() {
         int source = device.createSource();
         device.setSourceAttenuation(source, 4.0f, 2.0f, 100.0f);
         assertEquals("setRolloffFactor(2.0)", audio.lastCall("setRolloffFactor"));
@@ -51,7 +51,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void reportsOutputLiveOnlyWhileTheContextIsRunning() {
+    void reportsLiveOutput() {
         context.state(AudioContext.STATE_SUSPENDED);
         assertFalse(device.isOutputLive());
 
@@ -61,7 +61,7 @@ class WebAudioDeviceTest {
 
     /** a paused source resumes where it stopped, which is what the context clock is read for */
     @Test
-    void resumesAPausedSourceWhereItLeftOff() {
+    void resumesFromPause() {
         int source = sourceWithSound();
         device.play(source);
 
@@ -73,7 +73,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void countsATimeStretchedSourceAtTheRateItPlayedAt() {
+    void countsAtPitch() {
         int source = sourceWithSound();
         device.setPitch(source, 2.0f);
         device.play(source);
@@ -86,7 +86,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void neverHandsOutTheSameNameTwice() {
+    void genUniqueNames() {
         int buffer = device.createBuffer();
         int source = device.createSource();
         int another = device.createSource();
@@ -97,7 +97,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void forgetsWhatItWasToldToDelete() {
+    void forgetsDeleted() {
         int source = device.createSource();
         assertTrue(device.isSource(source));
 
@@ -108,14 +108,14 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void refusesABufferThatWasNeverCreated() {
+    void rejectsUnknownBuf() {
         int source = device.createSource();
 
         assertThrows(AudioException.class, () -> device.attachBuffer(source, 404));
     }
 
     @Test
-    void detachesABufferWithoutComplaining() {
+    void detachesBuf() {
         int source = device.createSource();
 
         device.attachBuffer(source, AudioDevice.NO_BUFFER);
@@ -124,7 +124,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void stopsASourceWithNothingInItWhenToldToPlay() {
+    void stopsEmptySrc() {
         int source = device.createSource();
 
         device.play(source);
@@ -133,7 +133,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void givesUpAStoppedQueueForASingleBuffer() {
+    void swapsStoppedQueue() {
         int queued = device.createBuffer();
         int single = device.createBuffer();
         soundIn(queued);
@@ -153,7 +153,7 @@ class WebAudioDeviceTest {
     // the state machine
 
     @Test
-    void movesThroughTheStatesAnApplicationExpects() {
+    void walksStates() {
         int source = sourceWithSound();
         assertEquals(SourceState.INITIAL, device.sourceState(source));
 
@@ -172,7 +172,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void ignoresAPauseOfSomethingThatIsNotPlaying() {
+    void ignoresIdlePause() {
         int source = sourceWithSound();
 
         device.pause(source);
@@ -182,7 +182,7 @@ class WebAudioDeviceTest {
 
     /** web audio nodes are one-shot, so playing again is a new node every time */
     @Test
-    void buildsANewNodeForEveryPlay() {
+    void rebuildsNodePerPlay() {
         int source = sourceWithSound();
 
         device.play(source);
@@ -193,7 +193,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void carriesLoopingOntoTheNodeItPlaysOn() {
+    void setsNodeLoop() {
         int source = sourceWithSound();
 
         device.setLooping(source, true);
@@ -204,7 +204,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void refusesAPitchThatWouldStopTimeOrRunItBackwards() {
+    void rejectsNonPosPitch() {
         int source = device.createSource();
 
         assertThrows(AudioException.class, () -> device.setPitch(source, 0.0f));
@@ -213,7 +213,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void keepsThePitchItWasGiven() {
+    void keepsPitch() {
         int source = device.createSource();
 
         device.setPitch(source, 2.5f);
@@ -222,7 +222,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void putsTheGainItWasGivenOnTheSourcesOwnNode() {
+    void setsSrcGain() {
         int source = device.createSource();
 
         device.setGain(source, 0.25f);
@@ -233,7 +233,7 @@ class WebAudioDeviceTest {
     // position
 
     @Test
-    void keepsASourceWhereItWasPut() {
+    void keepsSrcPos() {
         int source = device.createSource();
         float[] into = new float[3];
 
@@ -246,7 +246,7 @@ class WebAudioDeviceTest {
 
     /** a relative source is placed against the listener, and moves when the listener does */
     @Test
-    void movesARelativeSourceWithTheListener() {
+    void movesRelativeSrc() {
         int source = device.createSource();
         device.setSourceRelative(source, true);
         device.setSourcePosition(source, 1.0f, 0.0f, 0.0f);
@@ -260,7 +260,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void leavesAnAbsoluteSourceWhereItIsWhenTheListenerMoves() {
+    void keepsAbsoluteSrc() {
         int source = device.createSource();
         device.setSourcePosition(source, 1.0f, 0.0f, 0.0f);
         long placed = placements();
@@ -271,7 +271,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void startsFacingForwardWithUpWhereItBelongs() {
+    void defaultsOrientation() {
         float[] into = new float[6];
 
         device.listenerOrientation(into);
@@ -282,14 +282,14 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void refusesAnOrientationThatIsNotSixFloats() {
+    void rejectsShortOrientation() {
         assertThrows(AudioException.class, () -> device.setListenerOrientation(new float[3]));
         assertThrows(AudioException.class, () -> device.setListenerOrientation(null));
         assertThrows(AudioException.class, () -> device.listenerOrientation(new float[5]));
     }
 
     @Test
-    void refusesAVectorTooSmallToHoldTheAnswer() {
+    void rejectsSmallVec() {
         int source = device.createSource();
 
         assertThrows(AudioException.class, () -> device.sourcePosition(source, new float[2]));
@@ -297,7 +297,7 @@ class WebAudioDeviceTest {
 
     /** the platform hands the same device to the next context, so it has to keep playing */
     @Test
-    void letsEverythingGoOnShutdownAndPlaysAgain() {
+    void restartsAfterShutdown() {
         int source = sourceWithSound();
         device.setListenerGain(0.5f);
         device.setDopplerFactor(2.0f);
@@ -321,7 +321,7 @@ class WebAudioDeviceTest {
 
     /** a stream is buffers queued up, played through in order, and taken back to be refilled */
     @Test
-    void schedulesEveryQueuedBufferAndTakesBackWhatHasPlayed() {
+    void schedulesQueue() {
         int source = device.createSource();
         int first = device.createBuffer();
         int second = device.createBuffer();
@@ -347,7 +347,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void refusesToTakeBackMoreThanHasPlayed() {
+    void rejectsOverUnqueue() {
         int source = device.createSource();
         int buffer = device.createBuffer();
         soundIn(buffer);
@@ -357,7 +357,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void keepsAQueueAndASingleBufferApart() {
+    void rejectsMixedQueue() {
         int streaming = device.createSource();
         int buffer = device.createBuffer();
         soundIn(buffer);
@@ -370,7 +370,7 @@ class WebAudioDeviceTest {
     }
 
     @Test
-    void putsEachDistanceModelsOwnCurveOnThePanner() {
+    void setsPannerCurves() {
         int source = device.createSource();
         device.setSourceAttenuation(source, 1.0f, 1.0f, 100.0f);
 

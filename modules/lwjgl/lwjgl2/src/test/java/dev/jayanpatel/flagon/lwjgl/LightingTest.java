@@ -47,7 +47,7 @@ class LightingTest {
     }
 
     @Test
-    void everyVertexCarriesTheNormalItWasGiven() {
+    void packsNormals() {
         GL11.glNormal3f(0.0f, 1.0f, 0.0f);
         GL11.glBegin(GL11.GL_TRIANGLES);
         GL11.glVertex3f(1.0f, 2.0f, 3.0f);
@@ -58,7 +58,7 @@ class LightingTest {
     }
 
     @Test
-    void theNormalStartsPointingDownTheZAxisAsGlSaysItDoes() {
+    void defaultsNormalToZ() {
         drawATriangle();
 
         assertTrue(device.calls("constantAttribute").contains(
@@ -66,14 +66,14 @@ class LightingTest {
     }
 
     @Test
-    void lightingIsOffUntilItIsEnabled() {
+    void defaultsLightingOff() {
         assertFalse(GL11.glIsEnabled(GL11.GL_LIGHTING));
         GL11.glEnable(GL11.GL_LIGHTING);
         assertTrue(GL11.glIsEnabled(GL11.GL_LIGHTING));
     }
 
     @Test
-    void theShaderOnlyHearsAboutLightsWhileLightingIsOn() {
+    void gatesLightUniforms() {
         drawATriangle();
         assertNull(device.uniformFloats("u_lightPosition[0]"));
 
@@ -86,7 +86,7 @@ class LightingTest {
     }
 
     @Test
-    void aLightPositionIsFixedInEyeSpaceWhenItIsSet() {
+    void fixesLightInEyeSpace() {
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glLoadIdentity();
         GL11.glTranslatef(10.0f, 0.0f, 0.0f);
@@ -104,7 +104,7 @@ class LightingTest {
     }
 
     @Test
-    void aDirectionalLightKeepsItsZeroW() {
+    void keepsDirLightW() {
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_LIGHT0);
         GL11.glLight(GL11.GL_LIGHT0, GL11.GL_POSITION, floats(0.0f, 0.0f, 1.0f, 0.0f));
@@ -114,7 +114,7 @@ class LightingTest {
     }
 
     @Test
-    void lightcolorsReachTheShaderInTheirOwnUniforms() {
+    void setsLightColors() {
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_LIGHT1);
         GL11.glLight(GL11.GL_LIGHT1, GL11.GL_DIFFUSE, floats(0.25f, 0.5f, 0.75f, 1.0f));
@@ -126,7 +126,7 @@ class LightingTest {
     }
 
     @Test
-    void attenuationTakesItsThreeFactorsInOrder() {
+    void setsAttenuation() {
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_LIGHT0);
         GL11.glLightf(GL11.GL_LIGHT0, GL11.GL_CONSTANT_ATTENUATION, 0.5f);
@@ -140,14 +140,14 @@ class LightingTest {
     }
 
     @Test
-    void aLightOutsideTheEightNamesItself() {
+    void rejectsNinthLight() {
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> GL11.glLightf(GL11.GL_LIGHT7 + 1, GL11.GL_CONSTANT_ATTENUATION, 1.0f));
         assertTrue(failure.getMessage().contains("GL_LIGHT0"), failure.getMessage());
     }
 
     @Test
-    void materialcolorsReachTheShader() {
+    void setsMaterial() {
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glMaterial(GL11.GL_FRONT_AND_BACK, GL11.GL_AMBIENT_AND_DIFFUSE,
                 floats(0.1f, 0.2f, 0.3f, 1.0f));
@@ -162,7 +162,7 @@ class LightingTest {
     }
 
     @Test
-    void lightsBackFacesWithTheFrontMaterialAsOneSidedGlDoes() {
+    void litsBackWithFront() {
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glMaterial(GL11.GL_FRONT, GL11.GL_AMBIENT, floats(0.25f, 0.5f, 0.75f, 1.0f));
         GL11.glMaterial(GL11.GL_BACK, GL11.GL_AMBIENT, floats(1.0f, 0.0f, 0.0f, 1.0f));
@@ -173,7 +173,7 @@ class LightingTest {
     }
 
     @Test
-    void colorMaterialTellsTheShaderToTakeTheVertexcolor() {
+    void enablesColorMaterial() {
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glColorMaterial(GL11.GL_FRONT_AND_BACK, GL11.GL_AMBIENT_AND_DIFFUSE);
         GL11.glEnable(GL11.GL_COLOR_MATERIAL);
@@ -184,7 +184,7 @@ class LightingTest {
 
     /** minecraft tints its fog with the vertex color standing in for the front ambient alone */
     @Test
-    void colorMaterialStandsInForTheMaterialItNames() {
+    void mapsColorMaterial() {
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_COLOR_MATERIAL);
         GL11.glColorMaterial(GL11.GL_FRONT, GL11.GL_AMBIENT);
@@ -202,7 +202,7 @@ class LightingTest {
     }
 
     @Test
-    void flatShadingTellsTheShaderToTakeTheLastVertex() {
+    void setsFlatShading() {
         GL11.glShadeModel(GL11.GL_FLAT);
         drawATriangle();
         assertArrayEquals(new int[] {1}, device.uniformInts("u_flatShading"));
@@ -213,12 +213,12 @@ class LightingTest {
     }
 
     @Test
-    void aShadeModelThatIsNotOneSaysSo() {
+    void rejectsUnknownShadeModel() {
         assertThrows(IllegalArgumentException.class, () -> GL11.glShadeModel(GL11.GL_LIGHTING));
     }
 
     @Test
-    void fogReachesTheShaderWithItsCurveAndItscolor() {
+    void setsFog() {
         GL11.glEnable(GL11.GL_FOG);
         GL11.glFogi(GL11.GL_FOG_MODE, GL11.GL_LINEAR);
         GL11.glFogf(GL11.GL_FOG_START, 10.0f);
@@ -234,7 +234,7 @@ class LightingTest {
     }
 
     @Test
-    void exponentialFogCarriesItsDensity() {
+    void setsFogDensity() {
         GL11.glEnable(GL11.GL_FOG);
         GL11.glFogi(GL11.GL_FOG_MODE, GL11.GL_EXP2);
         GL11.glFogf(GL11.GL_FOG_DENSITY, 0.125f);
@@ -245,14 +245,14 @@ class LightingTest {
     }
 
     @Test
-    void anUnknownFogCurveNamesTheThreeThatWork() {
+    void rejectsUnknownFogMode() {
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> GL11.glFogi(GL11.GL_FOG_MODE, 0x1234));
         assertTrue(failure.getMessage().contains("GL_EXP2"), failure.getMessage());
     }
 
     @Test
-    void aNormalArrayFeedsTheShaderTheSameSlot() {
+    void bindsNormalArray() {
         GL11.glEnableClientState(GL11.GL_NORMAL_ARRAY);
         GL11.glNormalPointer(0, floats(0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f));
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
@@ -263,7 +263,7 @@ class LightingTest {
     }
 
     @Test
-    void theAttributeStackCarriesLightingAndTheCurrentNormal() {
+    void pushesLightingAttribs() {
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glNormal3f(0.0f, 1.0f, 0.0f);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT);
@@ -280,7 +280,7 @@ class LightingTest {
     }
 
     @Test
-    void aDisplayListReplaysTheLightingCallsInsideIt() {
+    void replaysLightingInList() {
         int list = GL11.glGenLists(1);
         GL11.glNewList(list, GL11.GL_COMPILE);
         GL11.glLight(GL11.GL_LIGHT0, GL11.GL_DIFFUSE, floats(0.5f, 0.5f, 0.5f, 1.0f));

@@ -41,7 +41,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void aClientArrayIsUploadedAndDrawn() {
+    void drawsClientArray() {
         FloatBuffer vertices = positions(0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glVertexPointer(3, 0, vertices);
@@ -53,7 +53,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void aDrawUploadsOnlyTheVerticesItReads() {
+    void uploadsReadVerts() {
         FloatBuffer vertices = positions(0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
                 1.0f, 1.0f, 0.0f, 2.0f, 2.0f, 0.0f);
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
@@ -65,7 +65,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void aClientArrayIsRereadOnEveryDraw() {
+    void rereadsClientArray() {
         FloatBuffer vertices = positions(1.0f, 2.0f, 3.0f);
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glVertexPointer(3, 0, vertices);
@@ -82,7 +82,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void aStrideOfZeroMeansTightlyPacked() {
+    void packsZeroStride() {
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glVertexPointer(3, 0, positions(0.0f, 0.0f, 0.0f));
         GL11.glDrawArrays(GL11.GL_POINTS, 0, 1);
@@ -92,7 +92,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void aDisabledColorArrayFallsBackToTheCurrentColor() {
+    void fallsBackToColor() {
         GL11.glColor4f(0.25f, 0.5f, 0.75f, 1.0f);
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glVertexPointer(3, 0, positions(0.0f, 0.0f, 0.0f));
@@ -103,7 +103,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void byteColorsAreNormalized() {
+    void normalizesByteColors() {
         ByteBuffer colors = BufferUtils.createByteBuffer(4);
         colors.put(new byte[] {(byte) 255, 0, 0, (byte) 255}).flip();
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
@@ -117,7 +117,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void nothingIsDrawnWithoutPositions() {
+    void skipsNoPositions() {
         GL11.glEnableClientState(GL11.GL_COLOR_ARRAY);
         GL11.glColorPointer(4, 0, positions(1.0f, 1.0f, 1.0f, 1.0f));
         GL11.glDrawArrays(GL11.GL_POINTS, 0, 1);
@@ -126,7 +126,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void quadsFromAVertexArrayExpandFromTheirFirstVertex() {
+    void splitsArrayQuads() {
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glVertexPointer(3, 0, positions(new float[24]));
         GL11.glDrawArrays(GL11.GL_QUADS, 4, 4);
@@ -139,7 +139,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void quadsFromADifferentOffsetReuseTheIndexBuffer() {
+    void reusesQuadIdx() {
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glVertexPointer(3, 0, positions(new float[24]));
         GL11.glDrawArrays(GL11.GL_QUADS, 0, 4);
@@ -149,7 +149,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void anUnsupportedClientArrayNamesItself() {
+    void namesUnsupportedArray() {
         // gl_edge_flag_array, undeclared here for the same reason
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glEnableClientState(0x8079));
@@ -157,7 +157,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void aVertexBufferIsBoundRatherThanUploadedAtDrawTime() {
+    void bindsVbo() {
         int buffer = GL15.glGenBuffers();
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer);
         GL15.glBufferData(GL15.GL_ARRAY_BUFFER, positions(0.0f, 0.0f, 0.0f), GL15.GL_STATIC_DRAW);
@@ -172,7 +172,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void bufferUploadsCarryOnlyTheRemainingElements() {
+    void uploadsRemaining() {
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, GL15.glGenBuffers());
         FloatBuffer data = positions(1.0f, 2.0f, 3.0f, 4.0f);
         data.position(2);
@@ -182,7 +182,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void aSizedBufferReservesStorageWithoutData() {
+    void reservesBuf() {
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, GL15.glGenBuffers());
         GL15.glBufferData(GL15.GL_ARRAY_BUFFER, 1024L, GL15.GL_DYNAMIC_DRAW);
 
@@ -190,7 +190,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void theApplicationsBindingsSurviveADraw() {
+    void keepsBindings() {
         int vertexBuffer = GL15.glGenBuffers();
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
@@ -205,7 +205,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void deletingABufferUnbindsIt() {
+    void unbindsDeleted() {
         int buffer = GL15.glGenBuffers();
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer);
         GL15.glDeleteBuffers(buffer);
@@ -215,7 +215,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void anOffsetPointerWithoutABufferSaysWhatToDoInstead() {
+    void rejectsUnbufferedOffset() {
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glVertexPointer(3, GL11.GL_FLOAT, 0, 0L));
         assertTrue(failure.getMessage().contains("glVertexPointer"));
@@ -223,7 +223,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void drawElementsNeedsAnElementBuffer() {
+    void requiresEbo() {
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glVertexPointer(3, 0, positions(0.0f, 0.0f, 0.0f));
 
@@ -233,7 +233,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void indexedQuadsAreRefusedRatherThanDrawnWrong() {
+    void rejectsIndexedQuads() {
         IntBuffer indices = BufferUtils.createIntBuffer(6);
         indices.put(new int[] {0, 1, 2, 0, 2, 3}).flip();
         GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, GL15.glGenBuffers());
@@ -247,7 +247,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void indexedTrianglesDrawFromTheBoundElementBuffer() {
+    void drawsIndexedTris() {
         IntBuffer indices = BufferUtils.createIntBuffer(3);
         indices.put(new int[] {0, 1, 2}).flip();
         GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, GL15.glGenBuffers());
@@ -262,7 +262,7 @@ class VertexArrayTest {
     }
 
     @Test
-    void drawingInsideGlBeginIsRejected() {
+    void rejectsDrawInBegin() {
         GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glVertexPointer(3, 0, positions(0.0f, 0.0f, 0.0f));
         GL11.glBegin(GL11.GL_TRIANGLES);

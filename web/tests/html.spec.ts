@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
 for (const backend of ['js', 'wasm', 'jspi']) {
-    test(`runs the ${backend} build from one file, with no server`, async ({ page }) => {
+    test(`runs ${backend} single file`, async ({ page }) => {
         const requests: string[] = [];
         page.on('request', (request) => requests.push(request.url()));
         const file = new URL(`../public/flagon/html/pausing.${backend}.html`, import.meta.url);

@@ -25,7 +25,7 @@ class ConsoleStreamsTest {
     }
 
     @Test
-    void printlnBecomesOneConsoleLine() {
+    void mapsPrintln() {
         ConsoleStreams.install(console);
         System.out.println("hello from the application");
 
@@ -33,7 +33,7 @@ class ConsoleStreamsTest {
     }
 
     @Test
-    void standardErrorIsReportedAsAnError() {
+    void mapsStderr() {
         ConsoleStreams.install(console);
         System.err.println("something went wrong");
 
@@ -41,7 +41,7 @@ class ConsoleStreamsTest {
     }
 
     @Test
-    void partialWritesAreJoinedUntilTheLineEnds() {
+    void joinsPartials() {
         ConsoleStreams.install(console);
         System.out.print("one ");
         System.out.print("line");
@@ -52,7 +52,7 @@ class ConsoleStreamsTest {
     }
 
     @Test
-    void multipleLinesInOneWriteAreSplit() {
+    void splitsLines() {
         ConsoleStreams.install(console);
         System.out.println("first\nsecond");
 
@@ -61,7 +61,7 @@ class ConsoleStreamsTest {
 
     /** a character can straddle two writes, so bytes are decoded only once a line is whole. */
     @Test
-    void multiByteCharactersSurvive() {
+    void keepsMultibyte() {
         ConsoleStreams.install(console);
         System.out.println("héllo ☃");
 
@@ -69,7 +69,7 @@ class ConsoleStreamsTest {
     }
 
     @Test
-    void aTrailingLineIsFlushedRatherThanLost() {
+    void flushesTrailing() {
         ConsoleStreams.install(console);
         System.out.print("no newline here");
         ConsoleStreams.restore();
@@ -78,7 +78,7 @@ class ConsoleStreamsTest {
     }
 
     @Test
-    void restorePutsTheOriginalStreamsBack() {
+    void restoresStreams() {
         java.io.PrintStream original = System.out;
         ConsoleStreams.install(console);
         assertNotSame(original, System.out);
@@ -88,7 +88,7 @@ class ConsoleStreamsTest {
     }
 
     @Test
-    void installingTwiceDoesNotLoseTheOriginalStream() {
+    void keepsOrigOnReinstall() {
         java.io.PrintStream original = System.out;
         ConsoleStreams.install(console);
         ConsoleStreams.install(console);

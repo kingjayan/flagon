@@ -16,7 +16,7 @@ class GraphicsChecksTest {
 
     /** run with -Dflagon.graphics.update=true to write the fixture again */
     @Test
-    void theFixtureIsWhatTheJdkSays() throws IOException {
+    void matchesJdkFixture() throws IOException {
         List<String> lines = GraphicsChecks.run();
         if (Boolean.getBoolean("flagon.graphics.update")) {
             Files.write(FIXTURE, lines);

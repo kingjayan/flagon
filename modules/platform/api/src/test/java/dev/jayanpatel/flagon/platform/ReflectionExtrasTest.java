@@ -44,7 +44,7 @@ class ReflectionExtrasTest {
     }
 
     @Test
-    void readsGenericSupertypesTheWayTheJvmDoes() {
+    void readsGenericSupers() {
         assertEquals(Box.class.getGenericSuperclass().getTypeName(),
                 Classes.getGenericSuperclass(Box.class).getTypeName());
         assertEquals(Box.class.getGenericInterfaces()[0].getTypeName(),
@@ -59,20 +59,20 @@ class ReflectionExtrasTest {
     }
 
     @Test
-    void hidesTheMethodThatCarriesTheData() {
+    void hidesDataMethod() {
         for (Method method : Classes.getDeclaredMethods(Box.class)) {
             assertTrue(!method.getName().equals(ClassData.METHOD));
         }
     }
 
     @Test
-    void readsPermittedSubclassesOnlyWhenWritten() {
+    void readsPermittedSubs() {
         assertArrayEquals(new Class<?>[] {String.class}, Classes.getPermittedSubclasses(Box.class));
         assertNull(Classes.getPermittedSubclasses(Holder.class));
     }
 
     @Test
-    void readsFieldsWithTheJdksWidening() throws ReflectiveOperationException {
+    void widensFields() throws ReflectiveOperationException {
         Holder holder = new Holder();
         Field count = Holder.class.getDeclaredField("count");
         Field letter = Holder.class.getDeclaredField("letter");
@@ -93,7 +93,7 @@ class ReflectionExtrasTest {
     }
 
     @Test
-    void readsArraysWithTheJdksWidening() {
+    void widensArrays() {
         int[] numbers = {4, 5};
         Arrays.setShort(numbers, 1, (short) 8);
         assertEquals(8, numbers[1]);

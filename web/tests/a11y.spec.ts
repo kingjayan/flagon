@@ -2,8 +2,8 @@
 import { test, expect } from '@playwright/test';
 import { open } from './harness';
 
-test.describe('reaching the shell without a mouse', () => {
-    test('shows every control the keyboard lands on', async ({ page }) => {
+test.describe('keyboard nav', () => {
+    test('shows focus rings', async ({ page }) => {
         await open(page, 'js', 'program=hello');
         await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
 
@@ -38,7 +38,7 @@ test.describe('reaching the shell without a mouse', () => {
         }
     });
 
-    test('lets the keyboard scroll the console it reaches', async ({ page }) => {
+    test('scrolls console by key', async ({ page }) => {
         await open(page, 'js', 'program=hello');
         await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
 
@@ -56,8 +56,8 @@ test.describe('reaching the shell without a mouse', () => {
     });
 });
 
-test.describe('what a screen reader is told', () => {
-    test('announces output as it arrives', async ({ page }) => {
+test.describe('screen reader', () => {
+    test('announces output', async ({ page }) => {
         await open(page, 'js', 'program=hello');
 
         const log = page.locator('#log');
@@ -66,7 +66,7 @@ test.describe('what a screen reader is told', () => {
         await expect(page.locator('.console')).toHaveAccessibleName('Console');
     });
 
-    test('announces the run state as it changes', async ({ page }) => {
+    test('announces run state', async ({ page }) => {
         await open(page, 'js', 'program=hello');
         const state = page.getByTestId('state');
 
@@ -74,7 +74,7 @@ test.describe('what a screen reader is told', () => {
         await expect(state).toHaveAccessibleName('run state: exited', { timeout: 30_000 });
     });
 
-    test('names the canvas and says what it is for without one', async ({ page }) => {
+    test('labels canvas', async ({ page }) => {
         await open(page, 'js', 'program=lwjgl');
         const canvas = page.locator('#flagon-canvas');
 

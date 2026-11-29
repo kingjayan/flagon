@@ -18,7 +18,7 @@ class SerialSamplesTest {
 
     /** run with -Dflagon.serial.update=true to write the fixture again */
     @Test
-    void theFixtureIsWhatTheJvmWrites() throws IOException {
+    void matchesJvmFixture() throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
             out.writeObject(SerialSamples.graph());

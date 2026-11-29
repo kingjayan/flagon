@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`the lwjgl 3 memory model on ${backend}`, () => {
-        test('reads a buffer back through the address it was given', async ({ page }) => {
+    test.describe(`lwjgl3 memory on ${backend}`, () => {
+        test('resolves addr', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=lwjgl3');
 
@@ -16,7 +16,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('refuses an address it never handed out', async ({ page }) => {
+        test('rejects unknown addr', async ({ page }) => {
             await open(page, backend, 'program=lwjgl3');
 
             const log = page.getByTestId('log');
@@ -25,7 +25,7 @@ for (const backend of BACKENDS) {
             await expect(log).not.toContainText('an invented address was followed');
         });
 
-        test('gives a stack frame its bytes back when it closes', async ({ page }) => {
+        test('frees stack frame', async ({ page }) => {
             await open(page, backend, 'program=lwjgl3');
 
             const log = page.getByTestId('log');

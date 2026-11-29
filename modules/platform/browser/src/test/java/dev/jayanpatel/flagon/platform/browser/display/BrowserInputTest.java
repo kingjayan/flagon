@@ -57,20 +57,20 @@ class BrowserInputTest {
     // keys
 
     @Test
-    void reportsAKeyItKnowsAsHandled() {
+    void handlesKnownKey() {
         assertTrue(input.onKey("KeyW", "w", true, false));
         assertTrue(input.isKeyDown(Scancode.W));
     }
 
     /** an unhandled key has to reach the page, or the browser loses its own shortcuts */
     @Test
-    void leavesAKeyItDoesNotKnowToThePage() {
+    void passesUnknownKey() {
         assertFalse(input.onKey("BrowserSearch", "", true, false));
         assertNull(input.nextKeyEvent());
     }
 
     @Test
-    void queuesAKeyPressAndItsRelease() {
+    void queuesPressRelease() {
         input.onKey("KeyW", "w", true, false);
         input.onKey("KeyW", "w", false, false);
 
@@ -86,7 +86,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void swallowsARepeatUntilAnApplicationAsksForOne() {
+    void dropsRepeats() {
         input.onKey("KeyW", "w", true, false);
         input.nextKeyEvent();
 
@@ -101,7 +101,7 @@ class BrowserInputTest {
 
     /** the release of a key held when focus went elsewhere never arrives */
     @Test
-    void lettingGoOfTheKeyboardLetsGoOfEveryKey() {
+    void releasesAllOnBlur() {
         input.onKey("KeyW", "w", true, false);
         input.onKey("ShiftLeft", "Shift", true, false);
 
@@ -112,7 +112,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void answersForAScancodeThatIsNotOne() {
+    void handlesBadScancode() {
         assertFalse(input.isKeyDown(Scancode.NONE));
         assertFalse(input.isKeyDown(-1));
         assertFalse(input.isKeyDown(Scancode.COUNT + 10));
@@ -121,7 +121,7 @@ class BrowserInputTest {
     // buttons and the pointer
 
     @Test
-    void putsTheMiddleAndRightButtonsWhereGlEraCodeExpectsThem() {
+    void ordersMouseBtns() {
         input.onButton(1, true, 0, 0);
         input.onButton(2, true, 0, 0);
 
@@ -131,7 +131,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void countsFromTheBottomOfTheCanvasTheWayGlDoes() {
+    void flipsY() {
         input.onButton(0, true, 100, 0);
 
         assertEquals(100, input.mouseX());
@@ -139,7 +139,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void leavesThePointerWhereItWasWhileItIsLocked() {
+    void holdsLockedPos() {
         input.onMove(10, 10, 0, 0, false);
         int x = input.mouseX();
         int y = input.mouseY();
@@ -152,7 +152,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void movesByWhatTheMouseMovedWhileItIsLocked() {
+    void tracksLockedDelta() {
         input.locked = true;
 
         input.onMove(0, 0, 4, 3, true);
@@ -162,7 +162,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void handsOutADeltaOnceAndThenStartsAgain() {
+    void resetsDelta() {
         input.onMove(10, 10, 0, 0, false);
 
         assertEquals(10, input.takeDeltaX());
@@ -172,7 +172,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void saysNothingAboutAMoveThatMovedNothing() {
+    void skipsZeroMove() {
         input.onMove(10, 10, 0, 0, false);
         while (input.nextMouseEvent() != null) {
             continue;
@@ -184,7 +184,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void countsTheGrabbedPointerAsInsideWhereverItIs() {
+    void treatsGrabAsInside() {
         input.onPresence(false);
         assertFalse(input.isPointerInside());
 
@@ -196,7 +196,7 @@ class BrowserInputTest {
     // the wheel
 
     @Test
-    void turnsAWheelNotchIntoTheHundredAndTwentyGlExpects() {
+    void scalesWheelNotch() {
         input.onWheel(-100.0, 0);
 
         assertEquals(120, input.takeWheel());
@@ -205,7 +205,7 @@ class BrowserInputTest {
 
     /** a trackpad sends pixels a few at a time, and a notch is only worth reporting whole */
     @Test
-    void keepsThePixelsOfAPartialNotchUntilThereAreEnough() {
+    void accumsPartialNotch() {
         for (int nudge = 0; nudge < 4; nudge++) {
             input.onWheel(-25.0, 0);
         }
@@ -217,7 +217,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void readsALineAndAPageOfScrollingAsWell() {
+    void readsLineAndPageScroll() {
         input.onWheel(-2.5, 1);
         assertEquals(120, input.takeWheel());
 
@@ -226,7 +226,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void turnsTheWheelBothWays() {
+    void scrollsBothWays() {
         input.onWheel(-100.0, 0);
         assertEquals(120, input.takeWheel());
 
@@ -237,7 +237,7 @@ class BrowserInputTest {
     // the queues
 
     @Test
-    void dropsTheOldestEventRatherThanGrowingForever() {
+    void capsQueue() {
         for (int event = 0; event < 1000; event++) {
             input.onKey("KeyW", "w", event % 2 == 0, false);
         }
@@ -251,7 +251,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void forgetsEverythingItWasHoldingOnReset() {
+    void clearsOnReset() {
         input.onKey("KeyW", "w", true, false);
         input.onButton(0, true, 5, 5);
         input.onWheel(-100.0, 0);
@@ -267,7 +267,7 @@ class BrowserInputTest {
     }
 
     @Test
-    void stampsEventsWithTheHostsClock() {
+    void stampsEvents() {
         input.onKey("KeyW", "w", true, false);
         input.onButton(0, true, 1, 1);
 

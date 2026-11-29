@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class WaveDataTest {
 
     @Test
-    void readsMono16PcmAsOpenalTakesIt() {
+    void readsMono16() {
         byte[] wave = wave(1, 16, 22_050, new byte[]{1, 2, 3, 4});
 
         WaveData read = WaveData.create(wave);
@@ -26,7 +26,7 @@ class WaveDataTest {
     }
 
     @Test
-    void readsStereo8FromAStream() {
+    void readsStereo8() {
         byte[] wave = wave(2, 8, 8_000, new byte[]{10, 20});
 
         WaveData read = WaveData.create(new ByteArrayInputStream(wave));
@@ -38,7 +38,7 @@ class WaveDataTest {
 
     /** a chunk it does not know sits between the header and the pcm, and is stepped over */
     @Test
-    void walksPastAChunkItDoesNotKnow() {
+    void skipsUnknownChunk() {
         byte[] wave = wave(1, 16, 44_100, new byte[]{7, 8}, true);
 
         WaveData read = WaveData.create(wave);
@@ -48,7 +48,7 @@ class WaveDataTest {
     }
 
     @Test
-    void refusesWhatIsNotUncompressedWave() {
+    void rejectsCompressed() {
         assertNull(WaveData.create(new byte[]{'O', 'g', 'g', 'S'}));
         assertNull(WaveData.create(compressed()));
         assertNull(WaveData.create((byte[]) null));

@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 class GenericSupertypesTest {
 
     @Test
-    void aCollectionHandsItsElementUp() {
+    void liftsElemType() {
         TypeVariable<?>[] element = Classes.getTypeParameters(ArrayList.class);
         ParameterizedType list = (ParameterizedType) Arrays.stream(
                         Classes.getGenericInterfaces(ArrayList.class))
@@ -36,7 +36,7 @@ class GenericSupertypesTest {
     }
 
     @Test
-    void aMapHandsItsKeyAndValueUp() {
+    void liftsKeyValue() {
         ParameterizedType map = (ParameterizedType) Arrays.stream(
                         Classes.getGenericInterfaces(HashMap.class))
                 .filter(type -> type instanceof ParameterizedType parameterized
@@ -47,7 +47,7 @@ class GenericSupertypesTest {
     }
 
     @Test
-    void anythingElseKeepsItsRawSupertypes() {
+    void keepsRawSupers() {
         Type[] interfaces = Classes.getGenericInterfaces(String.class);
 
         assertArrayEquals(String.class.getInterfaces(), interfaces);

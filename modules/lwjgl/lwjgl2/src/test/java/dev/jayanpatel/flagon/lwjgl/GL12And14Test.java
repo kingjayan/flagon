@@ -52,7 +52,7 @@ class GL12And14Test {
     }
 
     @Test
-    void drawRangeElementsDrawsWhatDrawElementsWould() {
+    void drawsRangeElems() {
         bindPositions(4);
         GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, GL15.glGenBuffers());
         GL15.glBufferData(GL15.GL_ELEMENT_ARRAY_BUFFER, ints(0, 1, 2), GL15.GL_STATIC_DRAW);
@@ -64,7 +64,7 @@ class GL12And14Test {
     }
 
     @Test
-    void aBackwardsRangeIsRefusedRatherThanDrawn() {
+    void rejectsBackwardsRange() {
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> GL12.glDrawRangeElements(GL11.GL_TRIANGLES, 8, 2, 3, GL11.GL_UNSIGNED_INT,
                         0L));
@@ -72,7 +72,7 @@ class GL12And14Test {
     }
 
     @Test
-    void blendFuncSeparateReachesTheDeviceWithAllFourFactors() {
+    void setsBlendSeparate() {
         GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
                 GL11.GL_ONE, GL11.GL_ZERO);
 
@@ -83,7 +83,7 @@ class GL12And14Test {
     }
 
     @Test
-    void theConstantBlendFactorsAreAvailableWithTheircolor() {
+    void setsBlendColor() {
         GL11.glBlendFunc(GL14.GL_CONSTANT_COLOR, GL14.GL_ONE_MINUS_CONSTANT_ALPHA);
         GL14.glBlendColor(0.25f, 0.5f, 0.75f, 1.0f);
 
@@ -94,7 +94,7 @@ class GL12And14Test {
     }
 
     @Test
-    void blendEquationsReachTheDeviceAndAnswerAQuery() {
+    void setsBlendEq() {
         GL14.glBlendEquation(GL14.GL_FUNC_REVERSE_SUBTRACT);
 
         assertEquals(List.of("blendEquation REVERSE_SUBTRACT"), device.calls("blendEquation"));
@@ -104,7 +104,7 @@ class GL12And14Test {
     }
 
     @Test
-    void aSeparateEquationLeavesTheTwoChannelsDifferent() {
+    void setsBlendEqSeparate() {
         GL14.glBlendEquationSeparate(GL14.GL_MIN, GL14.GL_MAX);
 
         assertEquals(List.of("blendEquationSeparate MIN MAX"),
@@ -114,14 +114,14 @@ class GL12And14Test {
     }
 
     @Test
-    void anUnknownEquationNamesItself() {
+    void namesUnknownEq() {
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> GL14.glBlendEquation(0x1234));
         assertTrue(failure.getMessage().contains("blend equation"), failure.getMessage());
     }
 
     @Test
-    void multiDrawArraysIssuesOneDrawPerRange() {
+    void multiDrawsPerRange() {
         bindPositions(9);
 
         GL14.glMultiDrawArrays(GL11.GL_TRIANGLES, ints(0, 3), ints(3, 6));
@@ -131,14 +131,14 @@ class GL12And14Test {
     }
 
     @Test
-    void multiDrawArraysWantsAsManyCountsAsStarts() {
+    void rejectsCountMismatch() {
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> GL14.glMultiDrawArrays(GL11.GL_TRIANGLES, ints(0, 3), ints(3)));
         assertTrue(failure.getMessage().contains("glMultiDrawArrays"), failure.getMessage());
     }
 
     @Test
-    void thePointSizeRangeClampsWhatTheShaderIsTold() {
+    void clampsPointSize() {
         GL14.glPointParameterf(GL14.GL_POINT_SIZE_MAX, 4.0f);
         GL11.glPointSize(16.0f);
         bindPositions(1);
@@ -149,7 +149,7 @@ class GL12And14Test {
     }
 
     @Test
-    void pointAttenuationSaysWhyItIsNotHere() {
+    void rejectsPointAttenuation() {
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
                 () -> GL14.glPointParameter(GL14.GL_POINT_DISTANCE_ATTENUATION,
                         floats(1.0f, 0.0f, 0.0f)));
@@ -157,7 +157,7 @@ class GL12And14Test {
     }
 
     @Test
-    void aDisplayListReplaysTheBlendingCallsInsideIt() {
+    void replaysBlendInList() {
         int list = GL11.glGenLists(1);
         GL11.glNewList(list, GL11.GL_COMPILE);
         GL14.glBlendEquation(GL14.GL_FUNC_SUBTRACT);

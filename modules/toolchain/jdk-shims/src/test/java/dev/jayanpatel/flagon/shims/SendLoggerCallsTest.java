@@ -28,7 +28,7 @@ class SendLoggerCallsTest {
     private static final ValueType STRING = ValueType.object("java.lang.String");
 
     @Test
-    void namesTheLoggerAfterTheCaller() {
+    void namesByCaller() {
         InvokeInstruction invoke = transform(LOGGER);
 
         assertEquals(new MethodReference(LOG_MANAGER, "getLogger", STRING, LOGGER),
@@ -37,7 +37,7 @@ class SendLoggerCallsTest {
     }
 
     @Test
-    void namesTheLoggerAfterTheCallerWhenAFactoryIsGiven() {
+    void namesByCallerWithFactory() {
         InvokeInstruction invoke = transform(FACTORY, LOGGER);
 
         assertEquals(new MethodReference(LOG_MANAGER, "getLogger", STRING, FACTORY, LOGGER),
@@ -46,7 +46,7 @@ class SendLoggerCallsTest {
     }
 
     @Test
-    void keepsALoggerThatAlreadyHasAName() {
+    void keepsNamed() {
         InvokeInstruction invoke = transform(STRING, LOGGER);
 
         assertEquals(new MethodReference(LOG_MANAGER, "getLogger", STRING, LOGGER),

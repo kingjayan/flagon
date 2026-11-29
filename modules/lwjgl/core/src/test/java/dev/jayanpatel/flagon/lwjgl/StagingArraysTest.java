@@ -51,7 +51,7 @@ class StagingArraysTest {
     }
 
     @Test
-    void uploadsTheClientRangeOnce() {
+    void uploadsOnce() {
         ClientArray array = pointedAt(floats(1.0f, 2.0f, 3.0f));
 
         draw(array);
@@ -62,7 +62,7 @@ class StagingArraysTest {
     }
 
     @Test
-    void uploadsAgainWhenTheClientBytesChange() {
+    void reuploadsOnChange() {
         FloatBuffer client = floats(1.0f, 2.0f, 3.0f);
         ClientArray array = pointedAt(client);
         draw(array);
@@ -75,7 +75,7 @@ class StagingArraysTest {
     }
 
     @Test
-    void uploadsAgainWhenTheBufferIsResized() {
+    void reuploadsOnResize() {
         draw(pointedAt(floats(1.0f, 2.0f, 3.0f)));
 
         draw(pointedAt(floats(1.0f, 2.0f, 3.0f, 4.0f)));
@@ -84,7 +84,7 @@ class StagingArraysTest {
     }
 
     @Test
-    void leavesTheClientPositionAlone() {
+    void keepsClientPos() {
         FloatBuffer client = floats(1.0f, 2.0f, 3.0f);
         ClientArray array = pointedAt(client);
 
@@ -95,7 +95,7 @@ class StagingArraysTest {
 
     /** position and color interleaved in one buffer, the way minecraft lays out a vertex */
     @Test
-    void uploadsAnInterleavedBufferOnceForEveryArrayInIt() {
+    void sharesInterleavedUpload() {
         ByteBuffer vertices = ByteBuffer.allocateDirect(2 * 16).order(ByteOrder.nativeOrder());
         for (int vertex = 0; vertex < 2; vertex++) {
             vertices.putFloat(vertex).putFloat(0.0f).putFloat(0.0f).putInt(0xFF0000FF);

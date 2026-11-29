@@ -12,7 +12,7 @@ const EXPECTED = readFileSync(
     .map((line) => `crypto: ${line}`);
 
 for (const backend of BACKENDS) {
-    test(`checks the digests, ciphers and signatures on ${backend}`, async ({ page }) => {
+    test(`checks crypto on ${backend}`, async ({ page }) => {
         // key generation is slow on firefox
         test.slow();
         const { failures } = watchForFailures(page);

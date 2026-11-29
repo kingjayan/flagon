@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`images and the clipboard on ${backend}`, () => {
-        test('writes a png and reads the same pixels back', async ({ page }) => {
+    test.describe(`images on ${backend}`, () => {
+        test('round-trips png', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=image');
 
@@ -16,9 +16,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('refuses a format it cannot write and copies one image into another', async ({
-            page,
-        }) => {
+        test('rejects bad format, copies img', async ({ page }) => {
             await open(page, backend, 'program=image');
 
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });

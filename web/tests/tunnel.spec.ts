@@ -11,15 +11,15 @@ const TUNNEL_JAVA = path.join(
     '../../modules/platform/browser/src/main/java/dev/jayanpatel/flagon/platform/browser/net/Tunnel.java',
 );
 
-test.describe('the words both sides of the tunnel say', () => {
-    test('are the ones the java side was compiled against', async () => {
+test.describe('wire words', () => {
+    test('match java', async () => {
         const source = await fs.readFile(TUNNEL_JAVA, 'utf8');
         const declared = /String PATH = "([^"]+)"/.exec(source);
 
         expect(declared?.[1]).toBe(TCP_PROXY_PATH);
     });
 
-    test('are the ones the proxy answers with', async () => {
+    test('match proxy', async () => {
         const source = await fs.readFile(path.join(here, '../tcp-proxy.ts'), 'utf8');
 
         expect(source).toContain('OPENED');
@@ -93,8 +93,8 @@ function connect(): { state: Connection; socket: FakeSocket; net: ReturnType<typ
     return { state: state as unknown as Connection, socket, net };
 }
 
-test.describe('the tunnel pacing the proxy', () => {
-    test('holds the proxy off once the reader falls far enough behind', () => {
+test.describe('backpressure', () => {
+    test('pauses at high water', () => {
         const { socket } = connect();
 
         socket.arrive(200 * 1024);
@@ -104,7 +104,7 @@ test.describe('the tunnel pacing the proxy', () => {
         expect(socket.sent).toEqual([PAUSE]);
     });
 
-    test('holds it off only once, however much more arrives', () => {
+    test('pauses once', () => {
         const { socket } = connect();
 
         socket.arrive(300 * 1024);
@@ -113,7 +113,7 @@ test.describe('the tunnel pacing the proxy', () => {
         expect(socket.sent).toEqual([PAUSE]);
     });
 
-    test('lets it go again once the reader has caught up', () => {
+    test('resumes at low water', () => {
         const { state, socket, net } = connect();
 
         socket.arrive(300 * 1024);
@@ -127,7 +127,7 @@ test.describe('the tunnel pacing the proxy', () => {
         expect(socket.sent).toEqual([PAUSE, RESUME]);
     });
 
-    test('answers a reader that asked before anything arrived', () => {
+    test('serves early reader', () => {
         const { state, socket, net } = connect();
         let got: unknown = 'nothing yet';
         net.receive(state, (_error, result) => {
@@ -139,7 +139,7 @@ test.describe('the tunnel pacing the proxy', () => {
         expect(got).toBeInstanceOf(Int8Array);
     });
 
-    test('tells a waiting reader the far end hung up', () => {
+    test('signals hangup', () => {
         const { state, socket, net } = connect();
         let error: string | null = 'not yet';
         let got: unknown = 'not yet';
@@ -155,7 +155,7 @@ test.describe('the tunnel pacing the proxy', () => {
         expect(net.isOpen(state)).toBe(false);
     });
 
-    test('routes a failure to the reader once the socket is already open', () => {
+    test('fails reader after open', () => {
         const { state, socket, net } = connect();
         let error: string | null = null;
         net.receive(state, (why) => {
@@ -168,7 +168,7 @@ test.describe('the tunnel pacing the proxy', () => {
         expect(net.isOpen(state)).toBe(false);
     });
 
-    test('routes a failure to the opener when nothing opened', () => {
+    test('fails opener before open', () => {
         const net = tunnel();
         let error: string | null = null;
         net.open('ws://proxy.invalid/tcp', (why) => {
@@ -180,7 +180,7 @@ test.describe('the tunnel pacing the proxy', () => {
         expect(error).toContain('no flagon tcp proxy answered');
     });
 
-    test('hands the queued bytes back in the order they arrived', () => {
+    test('keeps byte order', () => {
         const { state, socket, net } = connect();
         socket.arrive(4);
         socket.arrive(9);

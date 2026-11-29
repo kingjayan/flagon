@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`glfw windowing on ${backend}`, () => {
-        test('opens a window and runs a frame loop through it', async ({ page }) => {
+    test.describe(`glfw on ${backend}`, () => {
+        test('runs window loop', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=glfw');
 
@@ -18,14 +18,14 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('draws to the canvas the window opened', async ({ page }) => {
+        test('draws to window', async ({ page }) => {
             await open(page, backend, 'program=glfw');
 
             await expect(page.locator('canvas')).toBeVisible();
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
         });
 
-        test('reports keys in glfw numbering', async ({ page }) => {
+        test('reports glfw keys', async ({ page }) => {
             await open(page, backend, 'program=glfw');
 
             const log = page.getByTestId('log');

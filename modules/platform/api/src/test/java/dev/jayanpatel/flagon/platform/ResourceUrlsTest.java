@@ -29,7 +29,7 @@ class ResourceUrlsTest {
     }
 
     @Test
-    void opensAPackedFileThroughItsUrl() throws IOException {
+    void opensByUrl() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
 
         URL found = ResourceUrls.of("a/one.txt");
@@ -42,7 +42,7 @@ class ResourceUrlsTest {
     }
 
     @Test
-    void reportsHowLongThePackedFileIs() throws IOException {
+    void reportsLen() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
 
         URLConnection connection = ResourceUrls.of("/a/one.txt").openConnection();
@@ -52,7 +52,7 @@ class ResourceUrlsTest {
     }
 
     @Test
-    void keepsNoUrlForAFileNobodyPacked() throws IOException {
+    void skipsUnpacked() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
 
         assertNull(ResourceUrls.of("a/missing.txt"));
@@ -61,7 +61,7 @@ class ResourceUrlsTest {
     }
 
     @Test
-    void answersTheLoaderAndTheClassWithTheSameFile() throws IOException {
+    void sharesLoaderAndClass() throws IOException {
         Resources.install(pack(Map.of("dev/jayanpatel/flagon/platform/one.txt", "one")));
 
         URL loaded = ClassLoaders.getResource(loader, "dev/jayanpatel/flagon/platform/one.txt");
@@ -75,7 +75,7 @@ class ResourceUrlsTest {
     }
 
     @Test
-    void refusesAUrlWhoseFileLeftThePack() throws IOException {
+    void rejectsStaleUrl() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
         URL stale = ResourceUrls.of("a/one.txt");
         Resources.clear();
@@ -84,7 +84,7 @@ class ResourceUrlsTest {
     }
 
     @Test
-    void carriesTheWholePathInItsText() throws IOException {
+    void keepsFullPath() throws IOException {
         Resources.install(pack(Map.of("a/one.txt", "one")));
 
         assertTrue(ResourceUrls.of("a/one.txt").toString().endsWith("/a/one.txt"));

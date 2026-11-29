@@ -34,12 +34,12 @@ class LoadableTest {
     }
 
     @Test
-    void acceptsAClassTheClasspathCanRun() {
+    void acceptsLoadable() {
         assertTrue(new Loadable(new Hiding(Set.of())).test(Loadable.class.getName()));
     }
 
     @Test
-    void refusesAClassThatNamesAMissingClass() {
+    void rejectsMissingRef() {
         Loadable loadable = new Loadable(new Hiding(Set.of(Bytes.class.getName())));
         assertFalse(loadable.test(Loadable.class.getName()));
     }
@@ -56,26 +56,26 @@ class LoadableTest {
     }
 
     @Test
-    void refusesAClassWhoseHelperNamesAMissingClass() {
+    void rejectsTransitiveMissing() {
         Loadable loadable = new Loadable(new Hiding(Set.of(Absent.class.getName())));
         assertTrue(loadable.test(User.class.getName()));
         assertFalse(loadable.test(User.class.getName(), 1));
     }
 
     @Test
-    void readsWhetherAClassIsPublic() {
+    void readsPublic() {
         Loadable loadable = new Loadable(new Hiding(Set.of()));
         assertTrue(loadable.isPublic(Loadable.class.getName()));
         assertFalse(loadable.isPublic(User.class.getName()));
     }
 
     @Test
-    void refusesAClassNothingCarries() {
+    void rejectsAbsent() {
         assertFalse(new Loadable(new Hiding(Set.of())).test("nothing.At.All"));
     }
 
     @Test
-    void refusesAClassThatCallsAMissingMethod() {
+    void rejectsMissingMethod() {
         Hiding classpath = new Hiding(Set.of());
         Loadable loadable = new Loadable(new Classes() {
             @Override

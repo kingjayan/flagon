@@ -16,7 +16,7 @@ class ConcurrencyChecksTest {
 
     /** run with -Dflagon.concurrency.update=true to write the fixture again */
     @Test
-    void theFixtureIsWhatTheJdkSays() throws IOException {
+    void matchesJdkFixture() throws IOException {
         List<String> lines = ConcurrencyChecks.run();
         if (Boolean.getBoolean("flagon.concurrency.update")) {
             Files.write(FIXTURE, lines);

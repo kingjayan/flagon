@@ -53,7 +53,7 @@ class OpenAL3Test {
     }
 
     @Test
-    void theHandlesNameWhatWasOpened() {
+    void namesHandles() {
         assertNotEquals(0L, device);
         assertEquals(device, ALC10.alcGetContextsDevice(context));
         assertEquals("silent", ALC10.alcGetString(device, ALC10.ALC_DEVICE_SPECIFIER));
@@ -62,7 +62,7 @@ class OpenAL3Test {
     }
 
     @Test
-    void aDestroyedContextIsNoLongerItsHandle() {
+    void dropsDestroyedHandle() {
         long other = ALC10.alcCreateContext(device, new int[]{0});
         ALC10.alcDestroyContext(other);
 
@@ -71,7 +71,7 @@ class OpenAL3Test {
     }
 
     @Test
-    void capabilitiesNeedACurrentContext() {
+    void requiresCurrentCtx() {
         ALC10.alcMakeContextCurrent(0L);
 
         assertThrows(IllegalStateException.class,
@@ -79,7 +79,7 @@ class OpenAL3Test {
     }
 
     @Test
-    void shortSamplesAreBufferedAsTheirBytes() {
+    void buffersShorts() {
         int buffer = AL10.alGenBuffers();
         AL10.alBufferData(buffer, AL10.AL_FORMAT_STEREO16, ShortBuffer.wrap(new short[8]), 44_100);
 
@@ -89,7 +89,7 @@ class OpenAL3Test {
     }
 
     @Test
-    void theArrayAndBufferFormsReachTheSameSource() {
+    void sharesArrayAndBufForms() {
         int[] sources = new int[2];
         AL10.alGenSources(sources);
         AL10.alSourcefv(sources[0], AL10.AL_POSITION, new float[]{1, 2, 3});
@@ -109,7 +109,7 @@ class OpenAL3Test {
     }
 
     @Test
-    void aSourcePlaysFromAnArrayOfNames() {
+    void playsSrcArray() {
         int source = AL10.alGenSources();
         int buffer = AL10.alGenBuffers();
         AL10.alBufferData(buffer, AL10.AL_FORMAT_MONO8, ByteBuffer.allocateDirect(8), 8_000);
@@ -121,7 +121,7 @@ class OpenAL3Test {
     }
 
     @Test
-    void globalStateReadsInEveryNumberType() {
+    void readsGlobalState() {
         AL10.alDopplerFactor(2.0f);
 
         assertEquals(2.0, AL10.alGetDouble(AL10.AL_DOPPLER_FACTOR));
@@ -131,7 +131,7 @@ class OpenAL3Test {
     }
 
     @Test
-    void enumNamesLookUpTheirValues() {
+    void looksUpEnums() {
         assertEquals(AL10.AL_FORMAT_STEREO16, AL10.alGetEnumValue("AL_FORMAT_STEREO16"));
         assertEquals(ALC10.ALC_FREQUENCY, ALC10.alcGetEnumValue(device, "ALC_FREQUENCY"));
         ByteBuffer name = ByteBuffer.allocateDirect(16).put("AL_GAIN\0".getBytes()).flip();
@@ -140,7 +140,7 @@ class OpenAL3Test {
     }
 
     @Test
-    void thereIsNoCaptureDevice() {
+    void lacksCapture() {
         assertEquals(0L, ALC11.alcCaptureOpenDevice((CharSequence) null, 44_100,
                 AL10.AL_FORMAT_MONO16, 1024));
         assertEquals(ALC10.ALC_INVALID_VALUE, ALC10.alcGetError(0L));

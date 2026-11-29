@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ProgramCatalogTest {
 
     @Test
-    void writesEveryProgramInTheOrderItWasRegistered() {
+    void writesInOrder() {
         String json = ProgramCatalog.json(new ProgramRegistry()
                 .register(program("hello", "prints a greeting"))
                 .register(program("net", "fetches a file")));
@@ -23,7 +23,7 @@ class ProgramCatalogTest {
 
     /** a description is prose, and prose has quotes in it */
     @Test
-    void escapesWhatWouldOtherwiseBreakTheJson() {
+    void escapesJson() {
         String json = ProgramCatalog.json(new ProgramRegistry()
                 .register(program("odd", "a \"quoted\" \\ path\nand a newline")));
 
@@ -32,7 +32,7 @@ class ProgramCatalogTest {
     }
 
     @Test
-    void anEmptyBundleIsAnEmptyList() {
+    void writesEmpty() {
         assertEquals("[]", ProgramCatalog.json(new ProgramRegistry()));
     }
 

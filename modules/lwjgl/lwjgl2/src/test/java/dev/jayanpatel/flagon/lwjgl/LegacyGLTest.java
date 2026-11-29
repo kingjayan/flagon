@@ -43,7 +43,7 @@ class LegacyGLTest {
     }
 
     @Test
-    void theArbAndExtNamesReachTheSameFramebufferCalls() {
+    void aliasesFbExts() {
         int framebuffer = ARBFramebufferObject.glGenFramebuffers();
         ARBFramebufferObject.glBindFramebuffer(ARBFramebufferObject.GL_FRAMEBUFFER, framebuffer);
         assertEquals(framebuffer, device.boundFramebuffer());
@@ -59,7 +59,7 @@ class LegacyGLTest {
     }
 
     @Test
-    void theArbBufferNamesReachTheSameBufferCalls() {
+    void aliasesBufExts() {
         int buffer = ARBVertexBufferObject.glGenBuffersARB();
         ARBVertexBufferObject.glBindBufferARB(
                 ARBVertexBufferObject.GL_ARRAY_BUFFER_ARB, buffer);
@@ -70,7 +70,7 @@ class LegacyGLTest {
     }
 
     @Test
-    void theArbMultitextureNamesSelectTheSameUnits() {
+    void aliasesMultitex() {
         ARBMultitexture.glActiveTextureARB(ARBMultitexture.GL_TEXTURE1_ARB);
         assertEquals(1, GLState.get().activeTexture());
         ARBMultitexture.glClientActiveTextureARB(ARBMultitexture.GL_TEXTURE2_ARB);
@@ -78,14 +78,14 @@ class LegacyGLTest {
     }
 
     @Test
-    void theExtBlendNameSeparatesTheSameFactors() {
+    void aliasesBlendExt() {
         EXTBlendFuncSeparate.glBlendFuncSeparateEXT(GL11.GL_SRC_ALPHA,
                 GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         assertTrue(device.calls.stream().anyMatch(call -> call.startsWith("blendFuncSeparate")));
     }
 
     @Test
-    void aDoubleMatrixCallGoesTheSameWayAsTheFloatOne() {
+    void mapsDoubleMatrix() {
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glLoadIdentity();
         GL11.glTranslated(1.0, 2.0, 3.0);
@@ -97,7 +97,7 @@ class LegacyGLTest {
     }
 
     @Test
-    void aTextureLevelRemembersTheSizeItWasGiven() {
+    void keepsLevelSize() {
         int texture = GL11.glGenTextures();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, 4, 2, 0, GL11.GL_RGBA,
@@ -108,7 +108,7 @@ class LegacyGLTest {
     }
 
     @Test
-    void aReadBackAttachesTheLevelAndPutsTheBindingBack() {
+    void readsTexLevel() {
         int texture = GL11.glGenTextures();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, 2, 1, 0, GL11.GL_RGBA,
@@ -125,7 +125,7 @@ class LegacyGLTest {
     }
 
     @Test
-    void aReadBackOfALevelWithNoUploadSaysSo() {
+    void rejectsEmptyLevelRead() {
         int texture = GL11.glGenTextures();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
         IntBuffer read = BufferUtils.createIntBuffer(4);
@@ -135,7 +135,7 @@ class LegacyGLTest {
     }
 
     @Test
-    void anUploadReadsTheRowsPixelStoreiPointsAt() {
+    void honorsPixelStore() {
         int texture = GL11.glGenTextures();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, 2, 2, 0, GL11.GL_RGBA,
@@ -153,7 +153,7 @@ class LegacyGLTest {
     }
 
     @Test
-    void aPixelStoreiTheDeviceCannotKeepIsRefusedByName() {
+    void rejectsUnknownPixelStore() {
         assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glPixelStorei(GL11.GL_UNPACK_SWAP_BYTES, GL11.GL_TRUE));
         assertThrows(IllegalArgumentException.class,
@@ -161,7 +161,7 @@ class LegacyGLTest {
     }
 
     @Test
-    void whatWebglHasNoStageForIsRefusedByName() {
+    void rejectsNoWebglStage() {
         assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glTexGeni(GL11.GL_S, GL11.GL_TEXTURE_GEN_MODE, 0x8511));
     }

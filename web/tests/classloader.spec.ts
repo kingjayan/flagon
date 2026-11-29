@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`what a ClassLoader can answer on ${backend}`, () => {
-        test('finds a class the build kept and refuses one nobody compiled', async ({ page }) => {
+    test.describe(`classloader on ${backend}`, () => {
+        test('finds kept class', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=classloader');
 
@@ -18,7 +18,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('says so rather than quietly finding no copies of a resource', async ({ page }) => {
+        test('rejects getResources', async ({ page }) => {
             await open(page, backend, 'program=classloader');
 
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });

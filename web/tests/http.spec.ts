@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test(`sends java.net.http requests through fetch on ${backend}`, async ({ page }, info) => {
+    test(`http via fetch on ${backend}`, async ({ page }, info) => {
         const { failures } = watchForFailures(page);
         const origin = new URL(info.project.use.baseURL ?? '').origin;
         await open(page, backend, `program=http&arg=${encodeURIComponent(origin)}`);

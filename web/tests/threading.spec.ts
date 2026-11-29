@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`a render loop with workers behind it on ${backend}`, () => {
-        test('keeps drawing while a worker thread sleeps', async ({ page }) => {
+    test.describe(`threading on ${backend}`, () => {
+        test('draws while worker sleeps', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=threading');
 
@@ -17,7 +17,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('runs an executor and takes its futures back', async ({ page }) => {
+        test('runs executor', async ({ page }) => {
             await open(page, backend, 'program=threading');
 
             const log = page.getByTestId('log');
@@ -25,7 +25,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('threading: pool summed 55, terminated true');
         });
 
-        test('runs the completable future chains chunk loading is built on', async ({ page }) => {
+        test('chains futures', async ({ page }) => {
             await open(page, backend, 'program=threading');
 
             const log = page.getByTestId('log');
@@ -36,7 +36,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('threading: a failed stage recovered');
         });
 
-        test('opens a latch and guards a counter with a lock', async ({ page }) => {
+        test('uses latch and lock', async ({ page }) => {
             await open(page, backend, 'program=threading');
 
             const log = page.getByTestId('log');
@@ -44,9 +44,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('threading: latch opened true with 3 under a lock');
         });
 
-        test('hands a lock back and forth on a condition, and runs the pool classes', async ({
-            page,
-        }) => {
+        test('uses conditions and pools', async ({ page }) => {
             await open(page, backend, 'program=threading');
 
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
@@ -59,7 +57,7 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('lets many threads read and one write, and refuses an upgrade', async ({ page }) => {
+        test('uses rw lock', async ({ page }) => {
             await open(page, backend, 'program=threading');
 
             const log = page.getByTestId('log');
@@ -71,7 +69,7 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('drains chunks the workers produced without stalling the loop', async ({ page }) => {
+        test('drains chunks', async ({ page }) => {
             await open(page, backend, 'program=threading');
 
             const log = page.getByTestId('log');
@@ -82,14 +80,14 @@ for (const backend of BACKENDS) {
     });
 }
 
-test.describe('a browser without jspi', () => {
+test.describe('no jspi', () => {
     test.beforeEach(async ({ page }) => {
         await page.addInitScript(() => {
             Object.defineProperty(WebAssembly, 'Suspending', { value: undefined });
         });
     });
 
-    test('keeps drawing while a worker thread sleeps on the coroutine build', async ({ page }) => {
+    test('draws while worker sleeps', async ({ page }) => {
         const { failures } = watchForFailures(page);
         await open(page, 'wasm', 'program=threading');
 

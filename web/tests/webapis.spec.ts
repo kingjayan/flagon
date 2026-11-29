@@ -17,7 +17,7 @@ const COMMON = [
 ];
 
 for (const backend of BACKENDS) {
-    test(`drives the web api bindings on ${backend}`, async ({ page, browserName }) => {
+    test(`web apis on ${backend}`, async ({ page, browserName }) => {
         const { failures } = watchForFailures(page);
         await open(page, backend, 'program=webapis');
 

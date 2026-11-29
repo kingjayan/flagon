@@ -16,7 +16,7 @@ import org.lwjgl.system.MemoryUtil;
 class MemoryTest {
 
     @Test
-    void handsOutAnAddressForAnAllocation() {
+    void allocsAddr() {
         ByteBuffer buffer = MemoryUtil.memAlloc(8);
 
         assertEquals(buffer.get(0), MemoryUtil.memByteBuffer(MemoryUtil.memAddress(buffer),
@@ -25,7 +25,7 @@ class MemoryTest {
     }
 
     @Test
-    void readsAnAllocationBackThroughItsAddress() {
+    void resolvesAlloc() {
         ByteBuffer buffer = MemoryUtil.memAlloc(4);
         buffer.put(2, (byte) 42);
 
@@ -33,14 +33,14 @@ class MemoryTest {
     }
 
     @Test
-    void hasNoAddressForNothingAndReadsNoneBack() {
+    void mapsNullAddr() {
         assertEquals(MemoryUtil.NULL, MemoryUtil.memAddressSafe((ByteBuffer) null));
         assertNull(MemoryUtil.memByteBufferSafe(MemoryUtil.NULL, 4));
         assertNull(MemoryUtil.memUTF8Safe(MemoryUtil.NULL));
     }
 
     @Test
-    void roundTripsTextThroughAnAddress() {
+    void roundTripsText() {
         ByteBuffer encoded = MemoryUtil.memUTF8("flagon");
 
         assertEquals("flagon", MemoryUtil.memUTF8(MemoryUtil.memAddress(encoded)));
@@ -49,7 +49,7 @@ class MemoryTest {
     }
 
     @Test
-    void allocatesTypedBuffersFromAStackFrame() {
+    void allocsOnStack() {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer width = stack.mallocInt(1);
             FloatBuffer values = stack.floats(1.5f, 2.5f);
@@ -61,7 +61,7 @@ class MemoryTest {
     }
 
     @Test
-    void givesTheFrameItsSpaceBackWhenItCloses() {
+    void freesStackFrame() {
         MemoryStack stack = MemoryStack.stackGet();
         int before = stack.getPointer();
 
@@ -74,7 +74,7 @@ class MemoryTest {
     }
 
     @Test
-    void alignsATypedAllocation() {
+    void alignsAlloc() {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             stack.malloc(1);
 
@@ -83,14 +83,14 @@ class MemoryTest {
     }
 
     @Test
-    void refusesAnAllocationLargerThanTheStack() {
+    void rejectsStackOverflow() {
         try (MemoryStack stack = MemoryStack.create(64).push()) {
             assertThrows(OutOfMemoryError.class, () -> stack.malloc(128));
         }
     }
 
     @Test
-    void carriesAddressesInAPointerBuffer() {
+    void storesPtrs() {
         ByteBuffer target = MemoryUtil.memAlloc(4);
         target.put(0, (byte) 5);
 

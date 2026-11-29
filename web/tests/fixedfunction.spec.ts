@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, readPixel, readPixels, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`a shader reading gl's fixed-function state on ${backend}`, () => {
-        test('links, and the pipeline feeds it the matrices and attributes', async ({ page }) => {
+    test.describe(`fixed-fn state on ${backend}`, () => {
+        test('feeds builtins', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=fixedfunction');
 
@@ -14,7 +14,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('draws the triangle glBegin built, shaded by gl_Vertex', async ({ page }) => {
+        test('draws glBegin tri', async ({ page }) => {
             await open(page, backend, 'program=fixedfunction');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 
@@ -28,7 +28,7 @@ for (const backend of BACKENDS) {
             expect(middle[0] + middle[1] + middle[2]).toBeGreaterThan(60);
         });
 
-        test('shades by gl_Vertex.y, so the triangle is darker at the bottom', async ({ page }) => {
+        test('shades by gl_Vertex.y', async ({ page }) => {
             await open(page, backend, 'program=fixedfunction');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 
@@ -40,9 +40,7 @@ for (const backend of BACKENDS) {
             expect(brightness(high)).toBeGreaterThan(brightness(low));
         });
 
-        test('takes the fixed-function pipeline back when the program is unbound', async ({
-            page,
-        }) => {
+        test('restores fixed fn', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=fixedfunction');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });

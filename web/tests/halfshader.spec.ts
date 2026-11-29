@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, readPixel, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`a program supplying one shader stage on ${backend}`, () => {
-        test('links with the stage gl would have run itself', async ({ page }) => {
+    test.describe(`one-stage program on ${backend}`, () => {
+        test('links missing stage', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=halfshader');
 
@@ -15,9 +15,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('the written fragment stage shades with the colour the vertex stage wrote', async ({
-            page,
-        }) => {
+        test('gen frag uses vert color', async ({ page }) => {
             await open(page, backend, 'program=halfshader');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 
@@ -27,7 +25,7 @@ for (const backend of BACKENDS) {
             expect(left[2]).toBeLessThan(80);
         });
 
-        test('the written vertex stage feeds the fragment shader gl_Color', async ({ page }) => {
+        test('gen vert feeds gl_Color', async ({ page }) => {
             await open(page, backend, 'program=halfshader');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 
@@ -38,7 +36,7 @@ for (const backend of BACKENDS) {
             expect(right[1]).toBeLessThan(80);
         });
 
-        test('runs to the end with nothing failing', async ({ page }) => {
+        test('runs cleanly', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=halfshader');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });

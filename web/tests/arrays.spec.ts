@@ -21,11 +21,11 @@ async function runDemo(page: Page, backend: Backend): Promise<void> {
 }
 
 for (const backend of BACKENDS) {
-    test.describe(`vertex arrays and buffer objects on ${backend}`, () => {
+    test.describe(`vertex arrays on ${backend}`, () => {
         /**
      all four corners are covered only if both indexed triangles were issued
      */
-        test('draws an indexed quad out of a buffer object', async ({ page }) => {
+        test('draws indexed quad from vbo', async ({ page }) => {
             await runDemo(page, backend);
 
             expectColor(await readPixel(page, 176, 180), GREEN, 'vbo quad center');
@@ -38,24 +38,24 @@ for (const backend of BACKENDS) {
         /**
      the vertex colors are unsigned bytes
      */
-        test('reads byte colors as normalised components', async ({ page }) => {
+        test('normalizes byte colors', async ({ page }) => {
             await runDemo(page, backend);
             expect((await readPixel(page, 176, 180))[1]).toBeGreaterThan(200);
         });
 
-        test('feeds the current color where no color array is enabled', async ({ page }) => {
+        test('falls back to current color', async ({ page }) => {
             await runDemo(page, backend);
             expectColor(await readPixel(page, 460, 220), RED, 'client array quad');
         });
 
-        test('leaves the space between the two quads alone', async ({ page }) => {
+        test('keeps gap between quads', async ({ page }) => {
             await runDemo(page, backend);
             expectColor(await readPixel(page, 320, 180), CLEAR, 'between the quads');
             expectColor(await readPixel(page, 5, 5), CLEAR, 'clear color');
         });
 
         /** the pointer is set over one buffer whose contents change every frame. */
-        test('re-reads a client array as its contents change', async ({ page }) => {
+        test('rereads client array', async ({ page }) => {
             await runDemo(page, backend);
 
             await expectChanging(
@@ -80,7 +80,7 @@ for (const backend of BACKENDS) {
         });
 
         /** the handle table has to hand a deleted name back, or a long session grows it forever */
-        test('reuses the name of a deleted buffer', async ({ page }) => {
+        test('reuses deleted buf name', async ({ page }) => {
             await runDemo(page, backend);
 
             await expect(page.getByTestId('log')).toContainText(
@@ -88,7 +88,7 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('runs the whole demo without a browser error', async ({ page }) => {
+        test('runs demo cleanly', async ({ page }) => {
             const { failures } = watchForFailures(page);
 
             await runDemo(page, backend);

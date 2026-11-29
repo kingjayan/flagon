@@ -32,7 +32,7 @@ class GLContextTest {
     }
 
     @Test
-    void theVersionsWithEntryPointsAreTheOnesReported() {
+    void reportsVersions() {
         ContextCapabilities capabilities = GLContext.getCapabilities();
 
         assertTrue(capabilities.OpenGL11);
@@ -46,7 +46,7 @@ class GLContextTest {
     }
 
     @Test
-    void whatWebglCarriesInCoreIsAlwaysAvailable() {
+    void reportsCoreExts() {
         ContextCapabilities capabilities = GLContext.getCapabilities();
 
         assertTrue(capabilities.GL_ARB_multitexture);
@@ -57,13 +57,13 @@ class GLContextTest {
     }
 
     @Test
-    void anExtensionTheHostDoesNotListIsNotClaimed() {
+    void skipsUnlistedExt() {
         assertFalse(GLContext.getCapabilities().GL_EXT_texture_filter_anisotropic);
         assertFalse(GLContext.getCapabilities().GL_EXT_texture_compression_s3tc);
     }
 
     @Test
-    void anExtensionTheHostListsIsClaimed() {
+    void claimsListedExt() {
         device.extensions = "EXT_texture_filter_anisotropic WEBGL_compressed_texture_s3tc";
         GLContext.useContext(device);
 
@@ -73,7 +73,7 @@ class GLContextTest {
     }
 
     @Test
-    void anExtensionIsFoundWithOrWithoutItsPrefix() {
+    void findsExtByAnyPrefix() {
         device.extensions = "EXT_color_buffer_float";
         GLContext.useContext(device);
 
@@ -84,7 +84,7 @@ class GLContextTest {
     }
 
     @Test
-    void theExtensionStringIsTheOneGlGetStringGives() {
+    void matchesExtString() {
         device.extensions = "EXT_color_buffer_float OES_texture_float_linear";
         GLContext.useContext(device);
 
@@ -93,7 +93,7 @@ class GLContextTest {
     }
 
     @Test
-    void theCapabilitiesAreBuiltOncePerContext() {
+    void cachesCaps() {
         ContextCapabilities first = GLContext.getCapabilities();
 
         assertSame(first, GLContext.getCapabilities());
@@ -104,7 +104,7 @@ class GLContextTest {
     }
 
     @Test
-    void askingBeforeTheDisplayIsOpenSaysSo() {
+    void rejectsPreCreate() {
         GLState.detach();
 
         IllegalStateException failure =

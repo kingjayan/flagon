@@ -20,13 +20,13 @@ class Matrix4Test {
     }
 
     @Test
-    void identityLeavesPointsAlone() {
+    void keepsPointsOnIdentity() {
         assertArrayEquals(new float[] {2.0f, 3.0f, 4.0f},
                 transform(Matrix4.identity(), 2.0f, 3.0f, 4.0f), EPSILON);
     }
 
     @Test
-    void translateMovesPoints() {
+    void translates() {
         float[] m = Matrix4.identity();
         Matrix4.translate(m, 1.0f, 2.0f, 3.0f);
         assertArrayEquals(new float[] {1.0f, 2.0f, 3.0f}, transform(m, 0.0f, 0.0f, 0.0f), EPSILON);
@@ -35,7 +35,7 @@ class Matrix4Test {
     }
 
     @Test
-    void scaleThenTranslateAppliesInGlOrder() {
+    void composesInGlOrder() {
         // glScalef then glTranslatef: the translation happens in the scaled space
         float[] m = Matrix4.identity();
         Matrix4.scale(m, 2.0f, 2.0f, 2.0f);
@@ -44,21 +44,21 @@ class Matrix4Test {
     }
 
     @Test
-    void rotateTurnsAboutZ() {
+    void rotatesAboutZ() {
         float[] m = Matrix4.identity();
         Matrix4.rotate(m, 90.0f, 0.0f, 0.0f, 1.0f);
         assertArrayEquals(new float[] {0.0f, 1.0f, 0.0f}, transform(m, 1.0f, 0.0f, 0.0f), EPSILON);
     }
 
     @Test
-    void rotateAboutADegenerateAxisIsIgnored() {
+    void ignoresZeroAxis() {
         float[] m = Matrix4.identity();
         Matrix4.rotate(m, 90.0f, 0.0f, 0.0f, 0.0f);
         assertArrayEquals(Matrix4.identity(), m, EPSILON);
     }
 
     @Test
-    void orthoMapsTheViewportToClipSpace() {
+    void mapsOrtho() {
         float[] m = Matrix4.identity();
         Matrix4.ortho(m, 0.0f, 800.0f, 600.0f, 0.0f, -1.0f, 1.0f);
 
@@ -73,7 +73,7 @@ class Matrix4Test {
     }
 
     @Test
-    void frustumPutsTheNearPlaneAtMinusOne() {
+    void mapsFrustumNear() {
         float[] m = Matrix4.identity();
         Matrix4.frustum(m, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, 100.0f);
         // w is -z for a perspective matrix, so a point on the near plane normalises to z = -1
@@ -82,7 +82,7 @@ class Matrix4Test {
     }
 
     @Test
-    void copyIsIndependentOfTheOriginal() {
+    void copiesDeep() {
         float[] original = Matrix4.identity();
         float[] copy = Matrix4.copy(original);
         Matrix4.translate(original, 5.0f, 0.0f, 0.0f);

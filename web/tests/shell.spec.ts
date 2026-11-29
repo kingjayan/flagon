@@ -3,10 +3,8 @@ import { test, expect, type Locator } from '@playwright/test';
 import { BACKENDS, open, programCount, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`the shell's program picker on ${backend}`, () => {
-        test('lists the programs the bundle actually registered, with their descriptions', async ({
-            page,
-        }) => {
+    test.describe(`program picker on ${backend}`, () => {
+        test('lists programs', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, '');
 
@@ -19,9 +17,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('switching bundle forgets a program the new bundle does not have', async ({
-            page,
-        }) => {
+        test('drops stale program', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=hello');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
@@ -40,7 +36,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('stops a running program without reloading the page', async ({ page }) => {
+        test('stops without reload', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=lwjgl');
 
@@ -55,7 +51,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('offers a reload when the program never takes the close request', async ({ page }) => {
+        test('offers reload', async ({ page }) => {
             await open(page, backend, 'program=lwjgl');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 
@@ -78,7 +74,7 @@ for (const backend of BACKENDS) {
             await expect(stop).toHaveText('Stop');
         });
 
-        test('keeps the previous run in the console when a new one starts', async ({ page }) => {
+        test('keeps previous log', async ({ page }) => {
             await open(page, backend, 'program=hello');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
 
@@ -89,7 +85,7 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
         });
 
-        test('shows the display only once a program opens one', async ({ page }) => {
+        test('shows display on open', async ({ page }) => {
             await open(page, backend, 'program=hello');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
             await expect(page.locator('#display')).toBeHidden();
@@ -99,7 +95,7 @@ for (const backend of BACKENDS) {
             await expect(page.locator('#flagon-canvas')).toBeVisible();
         });
 
-        test('reports the rate a running program is drawing at', async ({ page }) => {
+        test('shows fps', async ({ page }) => {
             await open(page, backend, 'program=lwjgl');
             const rate = page.getByTestId('rate');
 
@@ -112,7 +108,7 @@ for (const backend of BACKENDS) {
             await expect(rate).toBeHidden();
         });
 
-        test('hands the argument field to the program it runs', async ({ page }) => {
+        test('passes args', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=hello');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
@@ -127,7 +123,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('says so when arguments were given with no program to take them', async ({ page }) => {
+        test('warns on orphan args', async ({ page }) => {
             await open(page, backend, 'arg=lonely');
 
             await expect(page.getByTestId('log')).toContainText('dropped because empty', {
@@ -135,7 +131,7 @@ for (const backend of BACKENDS) {
             });
         });
 
-        test('offers a bundle its programs without having run it', async ({ page }) => {
+        test('lists catalog', async ({ page }) => {
             await open(page, backend, 'bundle=example');
             await expect(page.locator('#program option')).toHaveCount(
                 await programCount('example'),
@@ -154,9 +150,7 @@ for (const backend of BACKENDS) {
             );
         });
 
-        test('keeps the picker on the bundle the user chose while a program boots', async ({
-            page,
-        }) => {
+        test('keeps picked bundle', async ({ page }) => {
             await open(page, backend, 'bundle=example&program=spinner');
             await page.locator('#bundle').selectOption('sandbox');
             await expect(page.locator('#program option')).toHaveCount(
@@ -175,7 +169,7 @@ for (const backend of BACKENDS) {
             await expect(page.locator('#program option').nth(1)).toContainText('hello — ');
         });
 
-        test('keeps the log bounded while a program floods it', async ({ page }) => {
+        test('caps log', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=chatty');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });
@@ -189,7 +183,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('follows the log to the end while a program writes', async ({ page }) => {
+        test('follows log', async ({ page }) => {
             await open(page, backend, 'program=chatty');
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 60_000 });
 
@@ -197,7 +191,7 @@ for (const backend of BACKENDS) {
             expect(place.top + place.shown).toBeGreaterThanOrEqual(place.height - 8);
         });
 
-        test('leaves the log where a reader scrolled it', async ({ page }) => {
+        test('keeps scroll', async ({ page }) => {
             await open(page, backend, 'program=chatty');
             const log = page.getByTestId('log');
             await expect(log).toContainText('line 1');
@@ -222,10 +216,8 @@ async function placeOf(log: Locator): Promise<{ top: number; height: number; sho
     }));
 }
 
-test.describe("the shell's own jar bundle", () => {
-    test('is offered in the bundle picker, so a new jar has the console and arguments', async ({
-        page,
-    }) => {
+test.describe('app bundle', () => {
+    test('lists app bundle', async ({ page }) => {
         await page.goto('/');
         const options = page.locator('#bundle option');
 
@@ -233,7 +225,7 @@ test.describe("the shell's own jar bundle", () => {
         await expect(options.nth(2)).toHaveAttribute('value', 'app');
     });
 
-    test('says what to do when no jar has been built yet', async ({ page }) => {
+    test('explains missing app', async ({ page }) => {
         const built = await page.request.head('/flagon/wasm/app.wasm');
         const isBundle =
             built.ok() && !(built.headers()['content-type'] ?? '').includes('text/html');

@@ -44,7 +44,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void namesAreHandedOutOnceEach() {
+    void genUniqueNames() {
         int first = device.createBuffer();
         int second = device.createSource();
 
@@ -55,7 +55,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void aBufferReportsWhatItWasGiven() {
+    void reportsBuf() {
         int buffer = oneSecondBuffer();
 
         assertEquals(AudioFormat.MONO_16, device.bufferFormat(buffer));
@@ -64,14 +64,14 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void aSourceStartsBeforeItHasPlayed() {
+    void startsInitial() {
         int source = device.createSource();
 
         assertEquals(SourceState.INITIAL, device.sourceState(source));
     }
 
     @Test
-    void playingWithNoBufferStopsTheSource() {
+    void stopsEmptySrc() {
         int source = device.createSource();
 
         device.play(source);
@@ -81,7 +81,7 @@ class SilentAudioDeviceTest {
 
     /** the point of timing a silent device: code that waits for a sound to end has to be let go. */
     @Test
-    void aSourceStopsWhenItsBufferRunsOut() {
+    void stopsAtEnd() {
         int source = device.createSource();
         device.attachBuffer(source, oneSecondBuffer());
         device.play(source);
@@ -94,7 +94,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void aLoopingSourceNeverRunsOut() {
+    void loops() {
         int source = device.createSource();
         device.attachBuffer(source, oneSecondBuffer());
         device.setLooping(source, true);
@@ -106,7 +106,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void pausingKeepsThePositionAndPlayingResumesFromIt() {
+    void resumesFromPause() {
         int source = device.createSource();
         device.attachBuffer(source, oneSecondBuffer());
         device.play(source);
@@ -124,7 +124,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void stoppingReturnsToTheStart() {
+    void rewindsOnStop() {
         int source = device.createSource();
         device.attachBuffer(source, oneSecondBuffer());
         device.play(source);
@@ -138,7 +138,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void rewindingLeavesASourceAsItStarted() {
+    void rewinds() {
         int source = device.createSource();
         device.attachBuffer(source, oneSecondBuffer());
         device.play(source);
@@ -149,7 +149,7 @@ class SilentAudioDeviceTest {
 
     /** a doubled rate plays a one-second buffer out in half a second. */
     @Test
-    void pitchScalesHowFastTheBufferIsConsumed() {
+    void scalesByPitch() {
         int source = device.createSource();
         device.attachBuffer(source, oneSecondBuffer());
         device.setPitch(source, 2.0f);
@@ -163,7 +163,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void aPitchChangeMidPlaybackDoesNotRewriteWhatAlreadyPlayed() {
+    void keepsPlayedOnPitchChange() {
         int source = device.createSource();
         device.attachBuffer(source, oneSecondBuffer());
         device.play(source);
@@ -177,21 +177,21 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void aPitchOfZeroIsRefused() {
+    void rejectsZeroPitch() {
         int source = device.createSource();
 
         assertThrows(AudioException.class, () -> device.setPitch(source, 0.0f));
     }
 
     @Test
-    void attachingABufferThatDoesNotExistIsRefused() {
+    void rejectsUnknownBuf() {
         int source = device.createSource();
 
         assertThrows(AudioException.class, () -> device.attachBuffer(source, 404));
     }
 
     @Test
-    void detachingLeavesNothingToPlay() {
+    void detachesBuf() {
         int source = device.createSource();
         device.attachBuffer(source, oneSecondBuffer());
         device.attachBuffer(source, AudioDevice.NO_BUFFER);
@@ -202,7 +202,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void vectorsComeBackAsTheyWereSet() {
+    void roundTripsVecs() {
         int source = device.createSource();
         device.setSourcePosition(source, 1.0f, 2.0f, 3.0f);
         device.setSourceVelocity(source, -1.0f, 0.0f, 0.5f);
@@ -218,7 +218,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void theListenerFacesDownNegativeZUntilToldOtherwise() {
+    void defaultsOrientation() {
         float[] read = new float[6];
         device.listenerOrientation(read);
 
@@ -226,12 +226,12 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void anOrientationOfFewerThanSixFloatsIsRefused() {
+    void rejectsShortOrientation() {
         assertThrows(AudioException.class, () -> device.setListenerOrientation(new float[3]));
     }
 
     @Test
-    void namingSomethingDeletedIsRefused() {
+    void rejectsDeleted() {
         int source = device.createSource();
         device.deleteSource(source);
 
@@ -240,7 +240,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void shutdownLetsEverythingGo() {
+    void releasesOnShutdown() {
         int source = device.createSource();
         int buffer = oneSecondBuffer();
 
@@ -257,7 +257,7 @@ class SilentAudioDeviceTest {
 
     /** a queue is played through in order, and its clock keeps running as buffers are taken back */
     @Test
-    void playsAQueueThroughAndCountsWhatItFinished() {
+    void countsProcessed() {
         int source = device.createSource();
         int first = oneSecondBuffer();
         int second = oneSecondBuffer();
@@ -280,7 +280,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void refusesToHandBackABufferThatIsStillPlaying() {
+    void rejectsPlayingUnqueue() {
         int source = device.createSource();
         device.queueBuffers(source, new int[]{oneSecondBuffer()});
         device.play(source);
@@ -289,7 +289,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void willNotHoldAQueueAndASingleBufferAtOnce() {
+    void rejectsMixedQueue() {
         int streaming = device.createSource();
         int buffer = oneSecondBuffer();
         device.queueBuffers(streaming, new int[]{buffer});
@@ -302,7 +302,7 @@ class SilentAudioDeviceTest {
     }
 
     @Test
-    void stoppingAQueueMarksEverythingOnItPlayed() {
+    void marksQueuePlayedOnStop() {
         int source = device.createSource();
         device.queueBuffers(source, new int[]{oneSecondBuffer(), oneSecondBuffer()});
         device.play(source);

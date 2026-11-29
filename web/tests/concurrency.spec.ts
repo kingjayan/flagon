@@ -12,8 +12,8 @@ const EXPECTED = readFileSync(
     .map((line) => `concurrency: ${line}`);
 
 for (const backend of BACKENDS) {
-    test.describe(`java.util.concurrent on ${backend}`, () => {
-        test('says what the jdk says', async ({ page }) => {
+    test.describe(`concurrency on ${backend}`, () => {
+        test('matches jdk', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=concurrency');
 

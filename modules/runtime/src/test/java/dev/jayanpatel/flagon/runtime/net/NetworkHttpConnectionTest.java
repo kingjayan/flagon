@@ -32,7 +32,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void sendsARequestLineAndAHostHeader() throws Exception {
+    void sendsReqLine() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi");
 
         read(open("http://host:7/some/where?q=1"));
@@ -42,7 +42,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void leavesThePortOutOfTheHostHeaderWhereItIsTheDefault() throws Exception {
+    void omitsDefaultPort() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
         network.serve("host", 80, request -> record(request,
                 "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"));
@@ -53,7 +53,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void asksForTheRootWhereAUrlHasNoPath() throws Exception {
+    void defaultsPathToRoot() throws Exception {
         network.serve("host", 80, request -> record(request,
                 "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"));
 
@@ -63,14 +63,14 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void readsABodyAsLongAsItsContentLength() throws Exception {
+    void readsContentLen() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello and then some");
 
         assertEquals("hello", read(open("http://host:7/")));
     }
 
     @Test
-    void readsABodyThatIsChunked() throws Exception {
+    void readsChunked() throws Exception {
         answer("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
                 + "5\r\nhello\r\n2\r\n, \r\n5\r\nworld\r\n0\r\n\r\n");
 
@@ -78,14 +78,14 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void readsABodyThatEndsWithTheConnection() throws Exception {
+    void readsToClose() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\nas much as was sent");
 
         assertEquals("as much as was sent", read(open("http://host:7/")));
     }
 
     @Test
-    void reportsTheStatusAndItsMessage() throws Exception {
+    void reportsStatus() throws Exception {
         answer("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -95,7 +95,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void handsBackHeadersWithoutCaringHowTheyWereCapitalised() throws Exception {
+    void readsHeadersAnyCase() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -106,7 +106,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void sendsTheHeadersItWasAskedToSend() throws Exception {
+    void sendsHeaders() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -120,7 +120,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void decidesTheHostAndLengthHeadersItself() throws Exception {
+    void setsHostAndLen() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -132,7 +132,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void sendsABodyWithItsLength() throws Exception {
+    void sendsBody() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -148,7 +148,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void refusesToWriteOnceTheRequestHasGone() throws Exception {
+    void rejectsLateWrite() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -159,14 +159,14 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void refusesToWriteWhereOutputWasNeverAskedFor() throws Exception {
+    void rejectsUnaskedOutput() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         assertThrows(IOException.class, () -> open("http://host:7/").getOutputStream());
     }
 
     @Test
-    void sendsNoBodyForAHeadRequest() throws Exception {
+    void skipsHeadBody() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 12\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -177,7 +177,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void treatsAFailureAsOneAndOffersTheReason() throws Exception {
+    void reportsFailure() throws Exception {
         answer("HTTP/1.1 500 Server Error\r\nContent-Length: 5\r\n\r\noops!");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -187,7 +187,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void hasNoErrorStreamWhereNothingFailed() throws Exception {
+    void lacksErrStreamOnOk() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -197,7 +197,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void reportsAnAddressThatRefusedRatherThanHanging() {
+    void reportsRefused() {
         HttpURLConnection connection = open("http://nowhere:7/");
 
         IOException failed = assertThrows(IOException.class, connection::getInputStream);
@@ -205,7 +205,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void reportsAnAnswerThatIsNotHttp() {
+    void rejectsNonHttp() {
         answer("hello?\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -215,7 +215,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void refusesToSendAHeaderValueWithALineBreakInIt() throws Exception {
+    void rejectsCrlfValue() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -227,7 +227,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void refusesToSendAHeaderNameWithALineBreakInIt() throws Exception {
+    void rejectsCrlfName() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -238,7 +238,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void refusesToAskForATargetThatWouldBreakTheRequestLine() throws Exception {
+    void rejectsBadTarget() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/some where");
@@ -248,7 +248,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void givesUpOnALineTooLongToBeOneAServerMeant() {
+    void rejectsLongLine() {
         answer("HTTP/1.1 200 OK\r\nX-Long: " + "a".repeat(HttpLines.MAX_LINE) + "\r\n\r\n");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -258,7 +258,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void givesUpOnMoreHeadersThanAServerWouldSend() {
+    void rejectsHeaderFlood() {
         StringBuilder response = new StringBuilder("HTTP/1.1 200 OK\r\n");
         for (int at = 0; at < 200; at++) {
             response.append("X-Filler-").append(at).append(": one\r\n");
@@ -272,12 +272,12 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void saysItIsGoingThroughAProxy() {
+    void reportsProxy() {
         assertTrue(open("http://host:7/").usingProxy());
     }
 
     @Test
-    void connectsOnlyOnce() throws Exception {
+    void connectsOnce() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi");
 
         HttpURLConnection connection = open("http://host:7/");
@@ -288,7 +288,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void asksForTlsOnAnHttpsUrl() throws Exception {
+    void usesTlsForHttps() throws Exception {
         network.serve("host", 443, request -> record(request, "HTTP/1.1 200 OK\r\n"
                 + "Content-Length: 2\r\n\r\nhi"));
 
@@ -299,7 +299,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void keepsThePortInTheHostHeaderWhereHttpsIsNotOnItsOwnPort() throws Exception {
+    void keepsNonDefaultTlsPort() throws Exception {
         network.serve("host", 8443, request -> record(request, "HTTP/1.1 200 OK\r\n"
                 + "Content-Length: 0\r\n\r\n"));
 
@@ -310,7 +310,7 @@ class NetworkHttpConnectionTest {
     }
 
     @Test
-    void doesNotAskForTlsOnAnHttpUrl() throws Exception {
+    void skipsTlsForHttp() throws Exception {
         answer("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
 
         read(open("http://host:7/"));

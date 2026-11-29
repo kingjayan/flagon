@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`java serialization on ${backend}`, () => {
-        test('reads and writes the bytes the jvm writes', async ({ page }) => {
+    test.describe(`serialization on ${backend}`, () => {
+        test('matches jvm bytes', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=serial');
 

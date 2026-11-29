@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`the jdk calls the browser classlib has none of on ${backend}`, () => {
-        test('answers a memory ceiling and refuses what a page cannot do', async ({ page }) => {
+    test.describe(`jdk gaps on ${backend}`, () => {
+        test('reports mem ceiling', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=jdkgaps');
 
@@ -15,7 +15,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('answers the class, name and time calls a game reads', async ({ page }) => {
+        test('answers game calls', async ({ page }) => {
             await open(page, backend, 'program=jdkgaps');
 
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });

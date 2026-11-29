@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class BuffersTest {
 
     @Test
-    void readsAFlippedBufferUpToItsLimit() {
+    void readsToLimit() {
         FloatBuffer source = ByteBuffer.allocate(16).order(ByteOrder.nativeOrder()).asFloatBuffer();
         source.put(1f).put(2f);
         source.flip();
@@ -26,7 +26,7 @@ class BuffersTest {
     }
 
     @Test
-    void readsAWholeBufferWhenNothingLimitsIt() {
+    void readsWholeBuf() {
         ByteBuffer source = ByteBuffer.allocate(3).put((byte) 7).put((byte) 8).put((byte) 9);
 
         byte[] into = new byte[3];

@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`booting a bundle on ${backend}`, () => {
-        test('boots the runtime and reports every phase', async ({ page }) => {
+    test.describe(`boot on ${backend}`, () => {
+        test('reports boot phases', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, '');
 
@@ -16,7 +16,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('runs a simple java program', async ({ page }) => {
+        test('runs hello world', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=hello');
 
@@ -27,7 +27,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('gives the page the numbers-only exports of a wasm bundle', async ({ page }) => {
+        test('exposes wasm exports', async ({ page }) => {
             test.skip(backend !== 'wasm', 'only webassembly exports functions');
             await open(page, backend, 'program=hello');
 
@@ -35,7 +35,7 @@ for (const backend of BACKENDS) {
             expect(await page.evaluate(() => globalThis.__flagonExports?.add?.(40, 2))).toBe(42);
         });
 
-        test('exports the functions its typescript declarations name', async ({ page }) => {
+        test('matches ts decls', async ({ page }) => {
             test.skip(backend !== 'js', 'only the javascript module ships declarations');
             await open(page, backend, 'program=hello');
 
@@ -59,14 +59,14 @@ for (const backend of BACKENDS) {
             expect(greeting).toBe('Hello, flagon!');
         });
 
-        test('passes arguments through to the program', async ({ page }) => {
+        test('passes args', async ({ page }) => {
             await open(page, backend, 'program=hello&arg=flagon');
 
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
             await expect(page.getByTestId('log')).toContainText('Hello, flagon!');
         });
 
-        test('java semantics survive compilation to the browser', async ({ page }) => {
+        test('keeps java semantics', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=selftest&arg=alpha&arg=beta');
 
@@ -84,7 +84,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('reflects over the members of opted-in classes only', async ({ page }) => {
+        test('limits reflection to opted-in', async ({ page }) => {
             await open(page, backend, 'program=selftest');
 
             const log = page.getByTestId('log');
@@ -94,7 +94,7 @@ for (const backend of BACKENDS) {
             await expect(log).not.toContainText('selftest failure');
         });
 
-        test('reads what a class file says beyond its members', async ({ page }) => {
+        test('reads class metadata', async ({ page }) => {
             await open(page, backend, 'program=selftest');
 
             const log = page.getByTestId('log');
@@ -105,7 +105,7 @@ for (const backend of BACKENDS) {
             await expect(log).not.toContainText('selftest failure');
         });
 
-        test('cannot take a class that arrives after the compile', async ({ page }) => {
+        test('rejects late class', async ({ page }) => {
             await open(page, backend, 'program=selftest');
 
             const log = page.getByTestId('log');
@@ -116,7 +116,7 @@ for (const backend of BACKENDS) {
             await expect(log).not.toContainText('selftest failure');
         });
 
-        test('keeps the constructors of a class the build listed', async ({ page }) => {
+        test('keeps listed ctors', async ({ page }) => {
             await open(page, backend, 'program=selftest');
 
             const log = page.getByTestId('log');
@@ -128,7 +128,7 @@ for (const backend of BACKENDS) {
             await expect(log).not.toContainText('selftest failure');
         });
 
-        test('reports an unknown program as a fatal boot failure', async ({ page }) => {
+        test('rejects unknown program', async ({ page }) => {
             await open(page, backend, 'program=does-not-exist');
 
             await expect(page.getByTestId('state')).toHaveText('failed', { timeout: 30_000 });
@@ -138,7 +138,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('available: hello, chatty, selftest');
         });
 
-        test('still runs when the page installs no host bridge', async ({ page }) => {
+        test('runs without host', async ({ page }) => {
             const lines: string[] = [];
             page.on('console', (message) => lines.push(`${message.type()}:${message.text()}`));
             const crashes: string[] = [];
@@ -159,14 +159,14 @@ for (const backend of BACKENDS) {
     });
 }
 
-test('reports a backend that does not exist', async ({ page }) => {
+test('rejects unknown backend', async ({ page }) => {
     await page.goto('/?backend=asm');
 
     await expect(page.getByTestId('state')).toHaveText('failed');
     await expect(page.getByTestId('log')).toContainText("no backend named 'asm'; try js, wasm");
 });
 
-test('runs on wasm gc when the browser has it', async ({ page }) => {
+test('picks wasm gc', async ({ page }) => {
     const { failures } = watchForFailures(page);
     await page.goto('/?program=hello');
 
@@ -176,7 +176,7 @@ test('runs on wasm gc when the browser has it', async ({ page }) => {
     expect(failures).toEqual([]);
 });
 
-test.describe('a browser without wasm gc', () => {
+test.describe('no wasm gc', () => {
     test.beforeEach(async ({ page }) => {
         // the only thing the shell asks the engine, so refusing it is the whole condition
         await page.addInitScript(() => {
@@ -184,7 +184,7 @@ test.describe('a browser without wasm gc', () => {
         });
     });
 
-    test('falls back to the javascript bundle and says why', async ({ page }) => {
+    test('falls back to js', async ({ page }) => {
         const { failures } = watchForFailures(page);
         await page.goto('/?program=hello');
 
@@ -195,7 +195,7 @@ test.describe('a browser without wasm gc', () => {
         expect(failures).toEqual([]);
     });
 
-    test('refuses a wasm bundle it was asked for outright', async ({ page }) => {
+    test('rejects forced wasm', async ({ page }) => {
         await page.goto('/?backend=wasm&program=hello');
 
         await expect(page.getByTestId('state')).toHaveText('failed', { timeout: 30_000 });
@@ -203,7 +203,7 @@ test.describe('a browser without wasm gc', () => {
     });
 });
 
-test('runs the jspi build when the browser has jspi', async ({ page }) => {
+test('picks jspi build', async ({ page }) => {
     const fetched: string[] = [];
     page.on('request', (request) => fetched.push(new URL(request.url()).pathname));
     await open(page, 'wasm', 'program=selftest');
@@ -214,14 +214,14 @@ test('runs the jspi build when the browser has jspi', async ({ page }) => {
     expect(fetched).not.toContain('/flagon/wasm/sandbox.wasm');
 });
 
-test.describe('a browser without jspi', () => {
+test.describe('no jspi', () => {
     test.beforeEach(async ({ page }) => {
         await page.addInitScript(() => {
             Object.defineProperty(WebAssembly, 'Suspending', { value: undefined });
         });
     });
 
-    test('runs the coroutine build and keeps java semantics', async ({ page }) => {
+    test('runs coroutine build', async ({ page }) => {
         const fetched: string[] = [];
         page.on('request', (request) => fetched.push(new URL(request.url()).pathname));
         await open(page, 'wasm', 'program=selftest');

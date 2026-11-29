@@ -37,14 +37,14 @@ class GL11Test {
     }
 
     @Test
-    void clearTranslatesTheBitMask() {
+    void mapsClearMask() {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         assertEquals(java.util.List.of("clear true true false"), device.calls("clear"));
     }
 
     /** a block that sets nothing of its own uploads a position and reads the rest as constants */
     @Test
-    void immediateModeUploadsOnlyWhatTheBlockSets() {
+    void uploadsSetAttribs() {
         GL11.glColor4f(1.0f, 0.5f, 0.25f, 1.0f);
         GL11.glTexCoord2f(0.5f, 0.75f);
         GL11.glBegin(GL11.GL_TRIANGLES);
@@ -61,7 +61,7 @@ class GL11Test {
 
     /** the block sets a colour of its own, so every vertex carries one */
     @Test
-    void immediateModeInterleavesAnAttributeTheBlockSets() {
+    void interleavesAttribs() {
         GL11.glBegin(GL11.GL_TRIANGLES);
         GL11.glColor4f(1.0f, 0.5f, 0.25f, 1.0f);
         GL11.glVertex3f(1.0f, 2.0f, 3.0f);
@@ -72,7 +72,7 @@ class GL11Test {
     }
 
     @Test
-    void colorAppliesToLaterVerticesOnly() {
+    void appliesColorForward() {
         GL11.glBegin(GL11.GL_LINES);
         GL11.glColor3f(1.0f, 0.0f, 0.0f);
         GL11.glVertex2f(0.0f, 0.0f);
@@ -88,7 +88,7 @@ class GL11Test {
     }
 
     @Test
-    void theVertexBufferGrowsBeyondItsInitialCapacity() {
+    void growsVertBuf() {
         GL11.glBegin(GL11.GL_POINTS);
         for (int i = 0; i < 5000; i++) {
             GL11.glVertex3f(i, 0.0f, 0.0f);
@@ -102,7 +102,7 @@ class GL11Test {
 
     /** the store is reserved once and written into, not built again for every block */
     @Test
-    void immediateBlocksWriteIntoOneStore() {
+    void sharesStore() {
         for (int block = 0; block < 3; block++) {
             GL11.glBegin(GL11.GL_TRIANGLES);
             GL11.glVertex3f(1.0f, 2.0f, 3.0f);
@@ -116,7 +116,7 @@ class GL11Test {
 
     /** the uniforms stand from one draw to the next, so an unchanged state writes none */
     @Test
-    void aDrawWritesNoUniformsWhenNothingChanged() {
+    void skipsCleanUniforms() {
         triangle();
         int written = device.calls("uniformMatrix4").size();
 
@@ -137,14 +137,14 @@ class GL11Test {
     }
 
     @Test
-    void emptyBatchesDoNotIssueADrawCall() {
+    void skipsEmptyDraw() {
         GL11.glBegin(GL11.GL_TRIANGLES);
         GL11.glEnd();
         assertTrue(device.calls("drawArrays").isEmpty());
     }
 
     @Test
-    void matrixStateReachesTheShader() {
+    void uploadsMatrices() {
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glLoadIdentity();
         GL11.glOrtho(0.0, 800.0, 600.0, 0.0, -1.0, 1.0);
@@ -162,7 +162,7 @@ class GL11Test {
     }
 
     @Test
-    void pushAndPopRestoreTheMatrix() {
+    void restoresMatrix() {
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glLoadIdentity();
         GL11.glPushMatrix();
@@ -177,24 +177,24 @@ class GL11Test {
     }
 
     @Test
-    void poppingAnEmptyStackFailsLoudly() {
+    void rejectsEmptyPop() {
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         assertThrows(IllegalStateException.class, GL11::glPopMatrix);
     }
 
     @Test
-    void nestedBeginIsRejected() {
+    void rejectsNestedBegin() {
         GL11.glBegin(GL11.GL_TRIANGLES);
         assertThrows(IllegalStateException.class, () -> GL11.glBegin(GL11.GL_TRIANGLES));
     }
 
     @Test
-    void vertexOutsideBeginIsRejected() {
+    void rejectsStrayVertex() {
         assertThrows(IllegalStateException.class, () -> GL11.glVertex2f(0.0f, 0.0f));
     }
 
     @Test
-    void unsupportedCapabilitiesAreReportedRatherThanIgnored() {
+    void reportsUnsupportedCaps() {
         // gl_line_stipple, which this layer does not declare and will not honor
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glEnable(0x0B24));
@@ -202,7 +202,7 @@ class GL11Test {
     }
 
     @Test
-    void quadsExpandIntoTwoTrianglesPerQuad() {
+    void splitsQuads() {
         drawQuads(1);
 
         assertArrayEquals(new int[] {0, 1, 2, 0, 2, 3}, device.lastElementData);
@@ -214,7 +214,7 @@ class GL11Test {
     }
 
     @Test
-    void quadIndicesAreBasedOnEachQuadsFirstVertex() {
+    void basesQuadIdx() {
         drawQuads(3);
 
         assertArrayEquals(
@@ -225,7 +225,7 @@ class GL11Test {
     }
 
     @Test
-    void quadIndicesGrowByDoublingAsTheStreamMovesOn() {
+    void doublesQuadIdx() {
         for (int draw = 0; draw < 20; draw++) {
             drawQuads(4);
         }
@@ -237,7 +237,7 @@ class GL11Test {
 
     /** gl drops a trailing partial primitive rather than drawing a malformed one. */
     @Test
-    void aTrailingIncompleteQuadIsDropped() {
+    void dropsPartialQuad() {
         GL11.glBegin(GL11.GL_QUADS);
         for (int i = 0; i < 6; i++) {
             GL11.glVertex2f(i, 0.0f);
@@ -249,7 +249,7 @@ class GL11Test {
     }
 
     @Test
-    void aQuadWithTooFewVerticesDrawsNothing() {
+    void skipsShortQuad() {
         GL11.glBegin(GL11.GL_QUADS);
         GL11.glVertex2f(0.0f, 0.0f);
         GL11.glVertex2f(1.0f, 0.0f);
@@ -268,7 +268,7 @@ class GL11Test {
     }
 
     @Test
-    void capabilitiesReachTheDevice() {
+    void setsCaps() {
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -280,14 +280,14 @@ class GL11Test {
     }
 
     @Test
-    void glCallsBeforeDisplayCreateFailWithAClearMessage() {
+    void rejectsPreCreate() {
         GLState.detach();
         IllegalStateException failure =
                 assertThrows(IllegalStateException.class, () -> GL11.glClear(0));
         assertTrue(failure.getMessage().contains("Display.create()"), failure.getMessage());
     }
     @Test
-    void uploadsATextureFromTheBufferRealLwjglTakes() {
+    void uploadsTex() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(8);
         pixels.put((byte) 0x10).put((byte) 0x20).put((byte) 0x30).put((byte) 0x40);
         pixels.put((byte) 0xFF).put((byte) 0x00).put((byte) 0x00).put((byte) 0xFF);
@@ -303,7 +303,7 @@ class GL11Test {
     }
 
     @Test
-    void widensAnRgbUploadToTheRgbaTheDeviceTakes() {
+    void widensRgb() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(6);
         pixels.put((byte) 0x10).put((byte) 0x20).put((byte) 0x30);
         pixels.put((byte) 0x40).put((byte) 0x50).put((byte) 0x60);
@@ -317,7 +317,7 @@ class GL11Test {
     }
 
     @Test
-    void readsABgraUploadInTheOrderItWasGiven() {
+    void readsBgra() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(4);
         pixels.put((byte) 0x10).put((byte) 0x20).put((byte) 0x30).put((byte) 0x40);
         pixels.flip();
@@ -329,7 +329,7 @@ class GL11Test {
     }
 
     @Test
-    void takesThePackedPixelTypeMinecraftUploadsWith() {
+    void readsPacked() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(4);
         pixels.put((byte) 0x10).put((byte) 0x20).put((byte) 0x30).put((byte) 0x40);
         pixels.flip();
@@ -341,7 +341,7 @@ class GL11Test {
     }
 
     @Test
-    void reportsThatALargeProxyTextureDoesNotFit() {
+    void rejectsLargeProxy() {
         GL11.glTexImage2D(GL11.GL_PROXY_TEXTURE_2D, 0, GL11.GL_RGBA, 8192, 8192, 0,
                 GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (java.nio.ByteBuffer) null);
 
@@ -351,7 +351,7 @@ class GL11Test {
     }
 
     @Test
-    void reportsTheSizeOfAProxyTextureThatFits() {
+    void sizesProxy() {
         GL11.glTexImage2D(GL11.GL_PROXY_TEXTURE_2D, 0, GL11.GL_RGBA, 4096, 2048, 0,
                 GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (java.nio.ByteBuffer) null);
 
@@ -362,7 +362,7 @@ class GL11Test {
     }
 
     @Test
-    void reservesALevelForANullIntBuffer() {
+    void reservesNullLevel() {
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, 4, 2, 0,
                 GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, (java.nio.IntBuffer) null);
 
@@ -370,7 +370,7 @@ class GL11Test {
     }
 
     @Test
-    void takesThePackedTypeFromIntsToo() {
+    void readsPackedInts() {
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, 1, 1, 0,
                 GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, new int[] {0x40102030});
 
@@ -378,7 +378,7 @@ class GL11Test {
     }
 
     @Test
-    void refusesThePackedTypeForAFormatItCannotFill() {
+    void rejectsPackedMismatch() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(4);
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGB, 1, 1, 0,
@@ -387,7 +387,7 @@ class GL11Test {
     }
 
     @Test
-    void keepsTheNormalRescalingFlagsItIsAlreadyHonouring() {
+    void keepsNormalFlags() {
         assertFalse(GL11.glIsEnabled(GL11.GL_NORMALIZE));
         GL11.glEnable(GL11.GL_NORMALIZE);
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
@@ -400,13 +400,13 @@ class GL11Test {
     }
 
     @Test
-    void answersTheDrawRangeHintsRatherThanRefusingThem() {
+    void acceptsDrawRangeHints() {
         assertEquals(Integer.MAX_VALUE, GL11.glGetInteger(GL12.GL_MAX_ELEMENTS_VERTICES));
         assertEquals(Integer.MAX_VALUE, GL11.glGetInteger(GL12.GL_MAX_ELEMENTS_INDICES));
     }
 
     @Test
-    void spreadsALuminanceUploadAcrossThecolorChannels() {
+    void spreadsLuminance() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(2);
         pixels.put((byte) 0x7F).put((byte) 0x40);
         pixels.flip();
@@ -418,7 +418,7 @@ class GL11Test {
     }
 
     @Test
-    void anAlphaUploadIsBlackWhereItIsOpaque() {
+    void mapsAlphaOnly() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(1);
         pixels.put((byte) 0x80);
         pixels.flip();
@@ -430,7 +430,7 @@ class GL11Test {
     }
 
     @Test
-    void aSubImageIsWidenedTheSameWay() {
+    void widensSubImg() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(3);
         pixels.put((byte) 0x11).put((byte) 0x22).put((byte) 0x33);
         pixels.flip();
@@ -442,7 +442,7 @@ class GL11Test {
     }
 
     @Test
-    void aFormatWithNoRgbaAnswerNamesItself() {
+    void namesBadFormat() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(4);
 
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
@@ -452,7 +452,7 @@ class GL11Test {
     }
 
     @Test
-    void aPixelTypeThatIsNotBytesNamesItself() {
+    void namesBadType() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(4);
 
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
@@ -462,7 +462,7 @@ class GL11Test {
     }
 
     @Test
-    void uploadsATextureFromAnIntBufferToo() {
+    void uploadsIntTex() {
         java.nio.IntBuffer pixels = org.lwjgl.BufferUtils.createIntBuffer(2);
         pixels.put(0xFF112233).put(0xFF445566);
         pixels.flip();
@@ -476,7 +476,7 @@ class GL11Test {
     }
 
     @Test
-    void uploadsOnlyTheRectangleASubImageNames() {
+    void uploadsSubRect() {
         GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 1, 1, 1, 1,
                 GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, new int[] {0xFF112233});
 
@@ -486,7 +486,7 @@ class GL11Test {
     }
 
     @Test
-    void setsWrappingAndFilteringIndependentlyOnEachAxis() {
+    void setsWrapPerAxis() {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_MIRRORED_REPEAT);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
@@ -502,14 +502,14 @@ class GL11Test {
     }
 
     @Test
-    void desktopClampBecomesTheEdgeClampWebglHas() {
+    void mapsClampToEdge() {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
 
         assertEquals(java.util.List.of("textureWrapS CLAMP_TO_EDGE"), device.calls("textureWrapS"));
     }
 
     @Test
-    void takesAMipmappedFilterForMinificationAndRefusesOneForMagnification() {
+    void checksMipFilters() {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER,
                 GL11.GL_LINEAR_MIPMAP_LINEAR);
         assertEquals(java.util.List.of("textureMinFilter LINEAR_MIPMAP_LINEAR"),
@@ -521,7 +521,7 @@ class GL11Test {
     }
 
     @Test
-    void uploadsIntoTheLevelItWasGiven() {
+    void uploadsLevel() {
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 2, GL11.GL_RGBA, 1, 1, 0,
                 GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, new int[] {0xFFFFFFFF});
         assertEquals(java.util.List.of("textureImage 2 1x1"), device.calls("textureImage"));
@@ -532,13 +532,13 @@ class GL11Test {
     }
 
     @Test
-    void buildsTheLevelsBelowTheBaseOnRequest() {
+    void genMipmaps() {
         GL11.glGenerateMipmap(GL11.GL_TEXTURE_2D);
         assertTrue(device.calls.contains("generateMipmap"));
     }
 
     @Test
-    void generateMipmapRebuildsTheLevelsAfterEveryUpload() {
+    void regenMipmaps() {
         int texture = GL11.glGenTextures();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_GENERATE_MIPMAP, GL11.GL_TRUE);
@@ -555,7 +555,7 @@ class GL11Test {
     }
 
     @Test
-    void boundsTheLevelsThatMayBeSampled() {
+    void boundsLevels() {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_BASE_LEVEL, 1);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAX_LEVEL, 4);
 
@@ -564,7 +564,7 @@ class GL11Test {
     }
 
     @Test
-    void setsTheLevelRangeAndIgnoresTheBias() {
+    void setsLevelRange() {
         GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MIN_LOD, 0.5f);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, 4);
         GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_LOD_BIAS, 0.0f);
@@ -574,7 +574,7 @@ class GL11Test {
     }
 
     @Test
-    void reportsTheDeviceErrorOnceAndThenNoError() {
+    void reportsErrorOnce() {
         device.nextError = dev.jayanpatel.flagon.platform.graphics.GraphicsError.INVALID_VALUE;
 
         assertEquals(GL11.GL_INVALID_VALUE, GL11.glGetError());
@@ -582,14 +582,14 @@ class GL11Test {
     }
 
     @Test
-    void aLostContextIsReportedAsAnInvalidOperation() {
+    void reportsLostCtx() {
         device.nextError = dev.jayanpatel.flagon.platform.graphics.GraphicsError.CONTEXT_LOST;
 
         assertEquals(GL11.GL_INVALID_OPERATION, GL11.glGetError());
     }
 
     @Test
-    void answersTheStringsAndLimitsAnApplicationChecksItselfAgainst() {
+    void reportsStringsAndLimits() {
         assertEquals("recorded RENDERER", GL11.glGetString(GL11.GL_RENDERER));
         device.extensions = "EXT_color_buffer_float";
         assertEquals("EXT_color_buffer_float", GL11.glGetString(GL11.GL_EXTENSIONS));
@@ -600,7 +600,7 @@ class GL11Test {
     }
 
     @Test
-    void turnsTheScissorTestOnAndSetsItsBox() {
+    void setsScissor() {
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(10, 20, 30, 40);
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -611,12 +611,12 @@ class GL11Test {
     }
 
     @Test
-    void refusesAScissorBoxThatIsNotARectangle() {
+    void rejectsBadScissor() {
         assertThrows(IllegalArgumentException.class, () -> GL11.glScissor(0, 0, -1, 10));
     }
 
     @Test
-    void choosesWhichFaceIsCulledAndWhichWindingIsFront() {
+    void setsCulling() {
         GL11.glCullFace(GL11.GL_FRONT);
         GL11.glFrontFace(GL11.GL_CW);
 
@@ -627,7 +627,7 @@ class GL11Test {
     }
 
     @Test
-    void namesTheFormatItCannotUploadWhateverTheBufferIs() {
+    void namesUnuploadableFormat() {
         java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(4);
 
         assertThrows(UnsupportedOperationException.class,
@@ -636,7 +636,7 @@ class GL11Test {
     }
 
     @Test
-    void answersTheShaderLimitsAProgramSizesItselfBy() {
+    void reportsShaderLimits() {
         assertEquals(1024, GL11.glGetInteger(GL20.GL_MAX_VERTEX_UNIFORM_COMPONENTS));
         assertEquals(896, GL11.glGetInteger(GL20.GL_MAX_FRAGMENT_UNIFORM_COMPONENTS));
         assertEquals(60, GL11.glGetInteger(GL20.GL_MAX_VARYING_FLOATS));
@@ -646,7 +646,7 @@ class GL11Test {
     }
 
     @Test
-    void aDisplayListReplaysTheCallsItRecorded() {
+    void replaysList() {
         int list = GL11.glGenLists(1);
         GL11.glNewList(list, GL11.GL_COMPILE);
         GL11.glClearColor(0.25f, 0.5f, 0.75f, 1.0f);
@@ -660,7 +660,7 @@ class GL11Test {
 
     /** list 0 is no list: gl reports it and runs the calls now */
     @Test
-    void listZeroIsAnErrorAndItsCallsRunAtOnce() {
+    void rejectsListZero() {
         GL11.glNewList(0, GL11.GL_COMPILE);
         GL11.glClearColor(0.25f, 0.5f, 0.75f, 1.0f);
         GL11.glEndList();
@@ -672,7 +672,7 @@ class GL11Test {
 
     /** names are unsigned: minecraft compiles an empty chunk layer into list -1, 2^32 - 1 */
     @Test
-    void aNegativeNameIsAListPastTwoToTheThirtyOne() {
+    void acceptsHighListIds() {
         GL11.glNewList(-1, GL11.GL_COMPILE);
         GL11.glClearColor(0.25f, 0.5f, 0.75f, 1.0f);
         GL11.glEndList();
@@ -686,7 +686,7 @@ class GL11Test {
 
     /** the vertices go up once, when the list is built, and every replay draws from there */
     @Test
-    void aDisplayListUploadsItsVerticesOnlyOnce() {
+    void uploadsListOnce() {
         int list = GL11.glGenLists(1);
         GL11.glNewList(list, GL11.GL_COMPILE);
         triangle();
@@ -703,7 +703,7 @@ class GL11Test {
 
     /** a minecraft chunk: block coordinates on unit 0, lightmap shorts on unit 1, in one list */
     @Test
-    void aListLeavesTheClientActiveUnitToTheClient() {
+    void keepsClientUnit() {
         java.nio.ByteBuffer vertices = BufferUtils.createByteBuffer(28 * 4);
         for (int corner = 0; corner < 4; corner++) {
             vertices.putFloat(corner).putFloat(0.0f).putFloat(0.0f);
@@ -732,7 +732,7 @@ class GL11Test {
 
     /** gl reads the arrays when the list is compiled, so a later change to them does not show */
     @Test
-    void aDisplayListKeepsTheVerticesItsArraysHeldWhenCompiled() {
+    void snapshotsListArrays() {
         java.nio.ByteBuffer vertices = org.lwjgl.BufferUtils.createByteBuffer(3 * 16);
         for (int corner = 0; corner < 3; corner++) {
             vertices.putFloat(corner).putFloat(corner % 2).putFloat(0.0f);
@@ -757,7 +757,7 @@ class GL11Test {
     }
 
     @Test
-    void aDeletedListGivesUpItsVertices() {
+    void freesDeletedList() {
         int list = GL11.glGenLists(1);
         GL11.glNewList(list, GL11.GL_COMPILE);
         triangle();
@@ -769,7 +769,7 @@ class GL11Test {
     }
 
     @Test
-    void compileAndExecuteBothRecordsAndRuns() {
+    void compilesAndRuns() {
         int list = GL11.glGenLists(1);
         GL11.glNewList(list, GL11.GL_COMPILE_AND_EXECUTE);
         GL11.glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
@@ -781,7 +781,7 @@ class GL11Test {
     }
 
     @Test
-    void aListHoldsTheVerticesAQuadBlockBuiltRatherThanEachCall() {
+    void storesQuadBlock() {
         int list = GL11.glGenLists(1);
         GL11.glNewList(list, GL11.GL_COMPILE);
         GL11.glBegin(GL11.GL_TRIANGLES);
@@ -798,13 +798,13 @@ class GL11Test {
     }
 
     @Test
-    void aCallToAListThatWasNeverBuiltIsIgnored() {
+    void ignoresUnbuiltList() {
         GL11.glCallList(4242);
         assertEquals(java.util.List.of(), device.calls("drawArrays"));
     }
 
     @Test
-    void deletingAListForgetsIt() {
+    void forgetsDeletedList() {
         int list = GL11.glGenLists(1);
         GL11.glNewList(list, GL11.GL_COMPILE);
         GL11.glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
@@ -818,7 +818,7 @@ class GL11Test {
     }
 
     @Test
-    void refusesToCompileACallWhoseDataWouldHaveMovedOnByTheReplay() {
+    void rejectsStaleListData() {
         int list = GL11.glGenLists(1);
         GL11.glNewList(list, GL11.GL_COMPILE);
         assertThrows(UnsupportedOperationException.class,
@@ -828,7 +828,7 @@ class GL11Test {
     }
 
     @Test
-    void loadsAndMultipliesTheMatrixTheApplicationSupplies() {
+    void loadsAndMultsMatrix() {
         float[] scale = new float[16];
         scale[0] = 2.0f;
         scale[5] = 2.0f;
@@ -847,7 +847,7 @@ class GL11Test {
     }
 
     @Test
-    void aLoadedMatrixIsCopiedSoTheCallerMayReuseTheArray() {
+    void copiesLoadedMatrix() {
         float[] matrix = new float[16];
         matrix[0] = 3.0f;
         GL11.glLoadMatrixf(matrix);
@@ -859,7 +859,7 @@ class GL11Test {
     }
 
     @Test
-    void popAttribPutsBackOnlyTheGroupsTheMaskNamed() {
+    void popsMaskedAttribs() {
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDepthMask(false);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT);
@@ -872,7 +872,7 @@ class GL11Test {
     }
 
     @Test
-    void popAttribRestoresTheColorBufferGroupThroughToTheDevice() {
+    void popsColorBufAttribs() {
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT);
         GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ZERO);
@@ -884,12 +884,12 @@ class GL11Test {
     }
 
     @Test
-    void anEmptyAttributeStackSaysSoRatherThanRestoringNothing() {
+    void rejectsEmptyAttribPop() {
         assertThrows(IllegalStateException.class, GL11::glPopAttrib);
     }
 
     @Test
-    void reportsTheStateItWasSetTo() {
+    void reportsState() {
         GL11.glViewport(10, 20, 30, 40);
         GL11.glScissor(1, 2, 3, 4);
         GL11.glMatrixMode(GL11.GL_PROJECTION);
@@ -905,7 +905,7 @@ class GL11Test {
     }
 
     @Test
-    void reportsWhichCapabilitiesAreOn() {
+    void reportsEnabledCaps() {
         assertFalse(GL11.glIsEnabled(GL11.GL_BLEND));
         GL11.glEnable(GL11.GL_BLEND);
         assertTrue(GL11.glIsEnabled(GL11.GL_BLEND));
@@ -913,7 +913,7 @@ class GL11Test {
     }
 
     @Test
-    void stencilStateReachesTheDeviceAsTheEnumsItNames() {
+    void setsStencil() {
         GL11.glEnable(GL11.GL_STENCIL_TEST);
         GL11.glStencilFunc(GL11.GL_EQUAL, 1, 0xFF);
         GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_REPLACE);
@@ -928,13 +928,13 @@ class GL11Test {
     }
 
     @Test
-    void refusesAStencilOperationItCannotName() {
+    void rejectsUnknownStencilOp() {
         assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, 0x4242));
     }
 
     @Test
-    void offsetsPolygonsAndWidensLines() {
+    void setsOffsetAndLineWidth() {
         GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
         GL11.glPolygonOffset(1.0f, 2.0f);
         GL11.glLineWidth(3.0f);
@@ -947,7 +947,7 @@ class GL11Test {
     }
 
     @Test
-    void aPointSizeReachesTheShaderThatDrawsThePoints() {
+    void setsPointSize() {
         GL11.glPointSize(8.0f);
         GL11.glBegin(GL11.GL_POINTS);
         GL11.glVertex2f(1.0f, 1.0f);
@@ -959,7 +959,7 @@ class GL11Test {
     }
 
     @Test
-    void takesAHintAndIgnoresIt() {
+    void ignoresHint() {
         GL11.glHint(GL11.GL_PERSPECTIVE_CORRECTION_HINT, GL11.GL_NICEST);
         assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glHint(0x4242, GL11.GL_NICEST));
@@ -968,14 +968,14 @@ class GL11Test {
     }
 
     @Test
-    void fillIsTheOnlyPolygonModeThereIs() {
+    void onlyFillsPolys() {
         GL11.glPolygonMode(GL11.GL_FRONT_AND_BACK, GL11.GL_FILL);
         assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glPolygonMode(GL11.GL_FRONT_AND_BACK, GL11.GL_LINE));
     }
 
     @Test
-    void readsThePixelsBackAsBytesAndAsPackedInts() {
+    void readsPixels() {
         java.nio.ByteBuffer bytes = java.nio.ByteBuffer.allocate(8);
         GL11.glReadPixels(2, 3, 2, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
         assertEquals(java.util.List.of("readPixels 2 3 2 1"), device.calls("readPixels"));
@@ -988,14 +988,14 @@ class GL11Test {
     }
 
     @Test
-    void refusesToReadIntoABufferThatIsTooSmall() {
+    void rejectsSmallReadBuf() {
         java.nio.ByteBuffer bytes = java.nio.ByteBuffer.allocate(4);
         assertThrows(IllegalArgumentException.class,
                 () -> GL11.glReadPixels(0, 0, 2, 2, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes));
     }
 
     @Test
-    void copiesTheFramebufferIntoTheBoundTexture() {
+    void copiesFbToTex() {
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 1, 2, 3, 4, 5, 6);
         assertEquals(java.util.List.of("copyTextureSubImage 1 2 3 4 5 6"),
                 device.calls("copyTextureSubImage"));
@@ -1004,7 +1004,7 @@ class GL11Test {
     }
 
     @Test
-    void finishAndFlushReachTheDevice() {
+    void finishesAndFlushes() {
         GL11.glFinish();
         GL11.glFlush();
         assertTrue(device.calls.contains("finish"));
@@ -1012,7 +1012,7 @@ class GL11Test {
     }
 
     @Test
-    void aTextureIsBoundToTheUnitThatIsActive() {
+    void bindsToActiveUnit() {
         org.lwjgl.opengl.GL13.glActiveTexture(org.lwjgl.opengl.GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 7);
 
@@ -1022,7 +1022,7 @@ class GL11Test {
     }
 
     @Test
-    void eachUnitIsEnabledSeparately() {
+    void enablesUnitsApart() {
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         org.lwjgl.opengl.GL13.glActiveTexture(org.lwjgl.opengl.GL13.GL_TEXTURE1);
         assertFalse(GL11.glIsEnabled(GL11.GL_TEXTURE_2D));
@@ -1034,7 +1034,7 @@ class GL11Test {
     }
 
     @Test
-    void everyUnitGetsItsOwnCoordinateInTheVertex() {
+    void packsCoordPerUnit() {
         GL11.glBegin(GL11.GL_TRIANGLES);
         GL11.glTexCoord2f(0.1f, 0.2f);
         org.lwjgl.opengl.GL13.glMultiTexCoord2f(org.lwjgl.opengl.GL13.GL_TEXTURE1, 0.3f, 0.4f);
@@ -1048,7 +1048,7 @@ class GL11Test {
     }
 
     @Test
-    void theCoordinateArrayBelongsToTheClientActiveUnit() {
+    void bindsCoordArrayToClientUnit() {
         org.lwjgl.opengl.GL13.glClientActiveTexture(org.lwjgl.opengl.GL13.GL_TEXTURE1);
         GL11.glEnableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
         GL11.glTexCoordPointer(2, 0, java.nio.FloatBuffer.wrap(new float[] {0.0f, 0.0f}));
@@ -1061,7 +1061,7 @@ class GL11Test {
     }
 
     @Test
-    void refusesAUnitTheFixedFunctionPipelineDoesNotHave() {
+    void rejectsExtraUnit() {
         assertThrows(UnsupportedOperationException.class,
                 () -> org.lwjgl.opengl.GL13.glActiveTexture(org.lwjgl.opengl.GL13.GL_TEXTURE5));
         assertThrows(IllegalArgumentException.class,
@@ -1069,7 +1069,7 @@ class GL11Test {
     }
 
     @Test
-    void theTextureEnvironmentChoosesHowAUnitIsCombined() {
+    void setsTexEnv() {
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_REPLACE);
         GL11.glBegin(GL11.GL_TRIANGLES);
         GL11.glVertex2f(0.0f, 0.0f);
@@ -1083,7 +1083,7 @@ class GL11Test {
 
     /** minecraft scales its lightmap coordinates on unit 1 through gl_texture */
     @Test
-    void eachUnitHasItsOwnTextureMatrix() {
+    void keepsTexMatrixPerUnit() {
         GL13.glActiveTexture(GL13.GL_TEXTURE1);
         GL11.glMatrixMode(GL11.GL_TEXTURE);
         GL11.glLoadIdentity();
@@ -1104,7 +1104,7 @@ class GL11Test {
 
     /** the end portal: eye planes taken through the modelview, and q from an object plane */
     @Test
-    void texGenSendsEachCoordinatesModeAndPlanes() {
+    void setsTexGen() {
         GL11.glTranslatef(0.0f, 0.0f, -2.0f);
         GL11.glTexGeni(GL11.GL_S, GL11.GL_TEXTURE_GEN_MODE, GL11.GL_EYE_LINEAR);
         GL11.glTexGen(GL11.GL_S, GL11.GL_EYE_PLANE, BufferUtils.createFloatBuffer(4)
@@ -1132,7 +1132,7 @@ class GL11Test {
 
     /** the red flash on a hurt mob: unit 1 mixes a constant color over what came before */
     @Test
-    void combineSendsItsFunctionSourcesAndOperands() {
+    void setsCombine() {
         GL13.glActiveTexture(GL13.GL_TEXTURE1);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL13.GL_INTERPOLATE);
@@ -1161,7 +1161,7 @@ class GL11Test {
 
     /** a text caret draws with a logic op webgl lacks, so it draws as copy instead of failing */
     @Test
-    void aLogicOpIsHeldAndDrawsAsCopy() {
+    void holdsLogicOp() {
         GL11.glEnable(GL11.GL_COLOR_LOGIC_OP);
         GL11.glLogicOp(GL11.GL_OR_REVERSE);
         triangle();

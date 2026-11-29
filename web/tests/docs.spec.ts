@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 
 const PAGES = ['start', 'packaging', 'compatibility', 'architecture', 'api'];
 
-test.describe('the docs', () => {
-    test('render every page with working links', async ({ page }) => {
+test.describe('docs', () => {
+    test('renders pages and links', async ({ page }) => {
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
         const broken: string[] = [];
@@ -29,7 +29,7 @@ test.describe('the docs', () => {
         expect(errors).toEqual([]);
     });
 
-    test('links across pages land on a heading', async ({ page }) => {
+    test('links to headings', async ({ page }) => {
         const targets = new Set<string>();
         for (const id of PAGES) {
             await page.goto(`/docs/?page=${id}`);

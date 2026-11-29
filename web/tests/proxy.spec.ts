@@ -49,21 +49,21 @@ function ask(page: Page, to: string): Promise<string> {
     );
 }
 
-test.describe('the proxy and where the page asking for it came from', () => {
-    test('opens a socket for the page it is serving', async ({ page }) => {
+test.describe('origin check', () => {
+    test('allows same origin', async ({ page }) => {
         await page.goto('/');
 
         expect(await ask(page, VITE)).toBe('open');
     });
 
-    test('refuses a page served from another origin', async ({ page }) => {
+    test('rejects cross origin', async ({ page }) => {
         await page.goto(elsewhereUrl);
 
         expect(await ask(page, VITE)).toBe('refused');
     });
 });
 
-test.describe('the proxy a hosted build runs for itself', () => {
+test.describe('standalone server', () => {
     let root: string;
     let server: http.Server;
     let site: string;
@@ -97,25 +97,25 @@ test.describe('the proxy a hosted build runs for itself', () => {
         await fs.rm(root, { recursive: true, force: true });
     });
 
-    test('serves the site it was pointed at', async ({ page }) => {
+    test('serves root', async ({ page }) => {
         await page.goto(site);
 
         await expect(page).toHaveTitle('a built site');
     });
 
-    test('opens a socket with no vite anywhere', async ({ page }) => {
+    test('opens socket without vite', async ({ page }) => {
         await page.goto(site);
 
         expect(await ask(page, target)).toBe('open');
     });
 
-    test('refuses a page served from another origin', async ({ page }) => {
+    test('rejects cross origin', async ({ page }) => {
         await page.goto(elsewhereUrl);
 
         expect(await ask(page, target)).toBe('refused');
     });
 
-    test('compresses what it serves, and only what is worth compressing', async ({ request }) => {
+    test('compresses selectively', async ({ request }) => {
         const page = await request.get(site, { headers: { 'accept-encoding': 'br' } });
         expect(page.headers()['content-encoding']).toBe('br');
         expect(page.headers()['vary']).toBe('accept-encoding');
@@ -130,7 +130,7 @@ test.describe('the proxy a hosted build runs for itself', () => {
         expect(image.headers()['content-encoding']).toBeUndefined();
     });
 
-    test('lets a cache keep what it has', async ({ request }) => {
+    test('sends cache headers', async ({ request }) => {
         const first = await request.get(`${site}assets/main-0a1b2c3d4e.js`);
         expect(first.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
 
@@ -143,21 +143,21 @@ test.describe('the proxy a hosted build runs for itself', () => {
         expect(again.status()).toBe(304);
     });
 
-    test('serves nothing from outside its root', async ({ request }) => {
+    test('blocks path escape', async ({ request }) => {
         const answer = await request.get(`${site}../../../etc/hosts`);
 
         expect(answer.status()).toBe(404);
     });
 });
 
-test.describe('what the proxy will open a socket to', () => {
-    test('refuses an allow entry that names no port', () => {
+test.describe('allow list', () => {
+    test('rejects portless rule', () => {
         expect(() => ruleOf('localhost')).toThrow(/needs a port/);
         expect(() => settingsFrom(['--allow', 'game.example.com'])).toThrow(/needs a port/);
         expect(ruleOf('[::1]:25565')).toEqual({ host: '::1', port: 25565 });
     });
 
-    test('holds a scoped entry to its own port', async ({ page }) => {
+    test('scopes rule to port', async ({ page }) => {
         const server = await startProxyServer({
             host: LOOPBACK,
             port: 0,
@@ -180,14 +180,14 @@ test.describe('what the proxy will open a socket to', () => {
     });
 });
 
-test.describe('a proxy the network can reach', () => {
-    test('will not bind past loopback without a token', () => {
+test.describe('public bind', () => {
+    test('requires token', () => {
         expect(() => settingsFrom(['--host', '0.0.0.0'])).toThrow(/--token/);
         expect(settingsFrom(['--host', '0.0.0.0', '--token', 'hunter2']).token).toBe('hunter2');
         expect(settingsFrom(['--host', '127.0.0.1']).token).toBe('');
     });
 
-    test('grants the socket only to a page carrying the token', async ({ page }) => {
+    test('checks token', async ({ page }) => {
         const server = await startProxyServer({
             host: LOOPBACK,
             port: 0,
@@ -230,13 +230,13 @@ async function probeOn(probes: boolean, route: string): Promise<number> {
     return status;
 }
 
-test.describe('the net fixtures on the server that ships', () => {
-    test('serves the bulk body only when it was asked to', async () => {
+test.describe('net fixtures', () => {
+    test('serves bulk on request', async () => {
         expect(await probeOn(true, BULK_PROBE)).toBe(BULK_PROBE_SIZE);
         expect(await probeOn(false, BULK_PROBE)).toBe(404);
     });
 
-    test('takes a flood back and says how much of it arrived', async () => {
+    test('counts flood', async () => {
         expect(await probeOn(false, FLOOD)).toBe(404);
         expect(settingsFrom(['--probes']).probes).toBe(true);
         expect(settingsFrom([]).probes).toBe(false);
@@ -271,7 +271,7 @@ function upgradeAs(at: number, host: string): Promise<number> {
     });
 }
 
-test.describe('the proxy and the name it was reached by', () => {
+test.describe('host check', () => {
     let server: http.Server;
 
     test.beforeAll(async () => {
@@ -292,7 +292,7 @@ test.describe('the proxy and the name it was reached by', () => {
         await new Promise<void>((closed) => server.close(() => closed()));
     });
 
-    test('refuses a name it was never told to answer to', async () => {
+    test('rejects unknown host', async () => {
         const at = portOf(server);
 
         expect(await upgradeAs(at, `attacker.example:${at}`)).toBe(403);
@@ -300,14 +300,14 @@ test.describe('the proxy and the name it was reached by', () => {
         expect(await upgradeAs(at, `game.example.com:${at}`)).toBe(101);
     });
 
-    test('answers the loopback addresses whatever the port', async () => {
+    test('allows loopback', async () => {
         const at = portOf(server);
 
         expect(await upgradeAs(at, `127.0.0.1:${at}`)).toBe(101);
         expect(await upgradeAs(at, `[::1]:${at}`)).toBe(101);
     });
 
-    test('says what the pages it serves are allowed to reach', async () => {
+    test('sends csp', async () => {
         const answered = await fetch(`http://${LOOPBACK}:${portOf(server)}/`).catch(() => null);
         const policy = answered?.headers.get('content-security-policy') ?? '';
 

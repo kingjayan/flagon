@@ -238,7 +238,7 @@ class WriteResourcePackTest {
     }
 
     @Test
-    void namesTheFolderOfResourcesApartAfterThePack() {
+    void namesLooseDir() {
         assertEquals(Path.of("out/app.files"), WriteResourcePack.apartOf(Path.of("out/app.pack")));
     }
 
@@ -273,7 +273,7 @@ class WriteResourcePackTest {
     }
 
     @Test
-    void tellsVorbisFromOtherOgg() {
+    void detectsVorbis() {
         assertTrue(Vorbis.is(vorbis(64)));
         assertFalse(Vorbis.is(ogg("\u0013OpusHead", 64)));
         assertFalse(Vorbis.is("not ogg at all, but long enough to read".getBytes(
@@ -282,7 +282,7 @@ class WriteResourcePackTest {
     }
 
     @Test
-    void readsItsOptions() {
+    void readsOptions() {
         var options = WriteResourcePack.Options.parse(new String[] {
             "--vorbis-quality=0", "--apart-from=262144", "--apart=a/*,b/**", "build/audio"});
 
@@ -347,7 +347,7 @@ class WriteResourcePackTest {
     }
 
     @Test
-    void leavesOutNativesAndFilesNoProgramReads() {
+    void skipsNatives() {
         for (String junk : new String[] {"linux/x64/liblwjgl.so", "windows/lwjgl.dll",
                 "macos/liblwjgl.jnilib", "Thing.class", "META-INF/MANIFEST.MF",
                 "META-INF/CODESIGN.SF", "META-INF/LICENSE", "META-INF/NOTICE.txt",

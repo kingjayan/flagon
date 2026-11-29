@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { DEMOS, SOURCE_ROOT } from '../src/site';
 
-test.describe('the public site', () => {
-    test('lists demos only and hides the workbench fields', async ({ page }) => {
+test.describe('public site', () => {
+    test('lists demos only', async ({ page }) => {
         await page.goto('/?view=demos&backend=js');
 
         await expect(page.locator('label[for="program"]')).toHaveText('Demo');
@@ -18,7 +18,7 @@ test.describe('the public site', () => {
         expect(listed).not.toContain('sandbox/jdkgaps');
     });
 
-    test('lists only programs the bundles carry', async ({ page }) => {
+    test('lists real programs', async ({ page }) => {
         await page.goto('/?view=demos&backend=js');
         const missing = await page.locator('#program option').evaluateAll(async (options) => {
             const gone: string[] = [];
@@ -36,7 +36,7 @@ test.describe('the public site', () => {
         expect(missing).toEqual([]);
     });
 
-    test('links each demo to its Java source', async ({ page }) => {
+    test('links sources', async ({ page }) => {
         for (const demo of DEMOS) {
             expect(existsSync(new URL(`../../${demo.source}`, import.meta.url)), demo.source).toBe(
                 true,
@@ -49,7 +49,7 @@ test.describe('the public site', () => {
         await expect(code).toHaveAttribute('href', /AudioDemoProgram\.java$/);
     });
 
-    test('runs the demo it is given', async ({ page }) => {
+    test('runs linked demo', async ({ page }) => {
         await page.goto('/?view=demos&backend=js');
         await page.locator('#program').selectOption('sandbox/files');
         await page.locator('#run').click();
@@ -59,7 +59,7 @@ test.describe('the public site', () => {
     });
 });
 
-test('the workbench lists every program of the bundle', async ({ page }) => {
+test('lists all in workbench', async ({ page }) => {
     await page.goto('/?bundle=sandbox&backend=js&program=hello');
 
     await expect(page.locator('#bundle')).toBeVisible();

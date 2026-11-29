@@ -3,10 +3,8 @@ import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
 for (const backend of BACKENDS) {
-    test.describe(`framebuffer objects on ${backend}`, () => {
-        test('completes a framebuffer with a texture and a depth renderbuffer', async ({
-            page,
-        }) => {
+    test.describe(`fbo on ${backend}`, () => {
+        test('completes fbo', async ({ page }) => {
             const { failures } = watchForFailures(page);
             await open(page, backend, 'program=framebuffer');
 
@@ -18,7 +16,7 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('reads back what it drew into the texture', async ({ page }) => {
+        test('reads fbo tex', async ({ page }) => {
             await open(page, backend, 'program=framebuffer');
 
             const log = page.getByTestId('log');
@@ -26,7 +24,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('fbo: read back 0,255,0');
         });
 
-        test('binds the surface back when the framebuffer goes', async ({ page }) => {
+        test('rebinds surface', async ({ page }) => {
             await open(page, backend, 'program=framebuffer');
 
             const log = page.getByTestId('log');

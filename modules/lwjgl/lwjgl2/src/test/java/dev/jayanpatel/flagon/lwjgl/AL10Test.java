@@ -60,7 +60,7 @@ class AL10Test {
     }
 
     @Test
-    void generatedNamesAreDistinctAndKnown() {
+    void genDistinctNames() {
         int buffer = AL10.alGenBuffers();
         int source = AL10.alGenSources();
 
@@ -71,7 +71,7 @@ class AL10Test {
     }
 
     @Test
-    void namesAreGeneratedIntoABuffer() {
+    void genNamesIntoBuf() {
         IntBuffer names = BufferUtils.createIntBuffer(3);
 
         AL10.alGenSources(names);
@@ -82,7 +82,7 @@ class AL10Test {
     }
 
     @Test
-    void aBufferReportsTheFormatItWasGiven() {
+    void reportsBufFormat() {
         int buffer = buffer(16_000);
 
         assertEquals(8_000, AL10.alGetBufferi(buffer, AL10.AL_FREQUENCY));
@@ -93,7 +93,7 @@ class AL10Test {
 
     /** openal hands an error back one call later rather than throwing, and callers poll for it. */
     @Test
-    void namingSomethingThatDoesNotExistLatchesAnError() {
+    void latchesUnknownName() {
         AL10.alSourcePlay(4_242);
 
         assertEquals(AL10.AL_INVALID_NAME, AL10.alGetError());
@@ -101,7 +101,7 @@ class AL10Test {
     }
 
     @Test
-    void theFirstErrorIsTheOneKept() {
+    void keepsFirstError() {
         AL10.alSourcePlay(4_242);
         AL10.alBufferData(1_111, AL10.AL_FORMAT_MONO8, BufferUtils.createByteBuffer(4), 8_000);
 
@@ -109,7 +109,7 @@ class AL10Test {
     }
 
     @Test
-    void anUnknownFormatIsAnInvalidEnum() {
+    void rejectsUnknownFormat() {
         int buffer = AL10.alGenBuffers();
 
         AL10.alBufferData(buffer, 0x9999, BufferUtils.createByteBuffer(4), 8_000);
@@ -118,7 +118,7 @@ class AL10Test {
     }
 
     @Test
-    void halfAFrameIsAnInvalidValue() {
+    void rejectsHalfFrame() {
         int buffer = AL10.alGenBuffers();
 
         AL10.alBufferData(buffer, AL10.AL_FORMAT_MONO16, BufferUtils.createByteBuffer(3), 8_000);
@@ -127,7 +127,7 @@ class AL10Test {
     }
 
     @Test
-    void aSourceRunsFromInitialToStopped() {
+    void runsSrcToStopped() {
         int source = AL10.alGenSources();
         AL10.alSourcei(source, AL10.AL_BUFFER, buffer(16_000));
 
@@ -142,7 +142,7 @@ class AL10Test {
     }
 
     @Test
-    void playingASourceWithNoBufferStopsIt() {
+    void stopsEmptySrc() {
         int source = AL10.alGenSources();
 
         AL10.alSourcePlay(source);
@@ -152,7 +152,7 @@ class AL10Test {
     }
 
     @Test
-    void pausingAndStoppingReportThemselves() {
+    void reportsPauseStop() {
         int source = AL10.alGenSources();
         AL10.alSourcei(source, AL10.AL_BUFFER, buffer(16_000));
         AL10.alSourcePlay(source);
@@ -168,7 +168,7 @@ class AL10Test {
     }
 
     @Test
-    void aWholeBufferOfSourcesPlaysAtOnce() {
+    void playsSrcBatch() {
         IntBuffer sources = BufferUtils.createIntBuffer(2);
         AL10.alGenSources(sources);
         int buffer = buffer(16_000);
@@ -184,7 +184,7 @@ class AL10Test {
     }
 
     @Test
-    void sourcePropertiesComeBackAsTheyWereSet() {
+    void roundTripsSrcProps() {
         int source = AL10.alGenSources();
 
         AL10.alSourcef(source, AL10.AL_GAIN, 0.25f);
@@ -206,7 +206,7 @@ class AL10Test {
     }
 
     @Test
-    void theBufferFormSetsTheSameVectorTheScalarFormDoes() {
+    void setsVecFromBuf() {
         int source = AL10.alGenSources();
         FloatBuffer position = BufferUtils.createFloatBuffer(3);
         position.put(new float[] {4.0f, 5.0f, 6.0f}).flip();
@@ -221,7 +221,7 @@ class AL10Test {
     }
 
     @Test
-    void theBufferFormRefusesABufferWithNoVectorInIt() {
+    void rejectsShortVecBuf() {
         int source = AL10.alGenSources();
 
         AL10.alSource(source, AL10.AL_POSITION, BufferUtils.createFloatBuffer(2));
@@ -230,7 +230,7 @@ class AL10Test {
     }
 
     @Test
-    void aNegativeGainIsAnInvalidValue() {
+    void rejectsNegGain() {
         int source = AL10.alGenSources();
 
         AL10.alSourcef(source, AL10.AL_GAIN, -1.0f);
@@ -241,7 +241,7 @@ class AL10Test {
 
     /** a cone angle that quietly did nothing would be a sound at the wrong volume forever. */
     @Test
-    void aParameterWithNoCounterpartIsRefusedByName() {
+    void namesUnknownParam() {
         int source = AL10.alGenSources();
 
         UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
@@ -252,7 +252,7 @@ class AL10Test {
 
     /** a stream is buffers handed over, played through, and handed back to be refilled. */
     @Test
-    void aQueueIsPlayedThroughAndHandedBack() {
+    void unqueuesPlayed() {
         int source = AL10.alGenSources();
         int first = buffer(16_000);
         int second = buffer(16_000);
@@ -276,7 +276,7 @@ class AL10Test {
     }
 
     @Test
-    void takingBackMoreThanHasPlayedIsAnInvalidValue() {
+    void rejectsOverUnqueue() {
         int source = AL10.alGenSources();
         AL10.alSourceQueueBuffers(source, buffer(16_000));
 
@@ -287,7 +287,7 @@ class AL10Test {
     }
 
     @Test
-    void aPlayingQueueRefusesASingleBuffer() {
+    void rejectsBufOnPlayingQueue() {
         int source = AL10.alGenSources();
         AL10.alSourceQueueBuffers(source, buffer(16_000));
         AL10.alSourcePlay(source);
@@ -299,7 +299,7 @@ class AL10Test {
 
     /** paulscode sets a stopped stream's buffer to rewind it */
     @Test
-    void aStoppedQueueGivesWayToASingleBuffer() {
+    void acceptsBufOnStoppedQueue() {
         int source = AL10.alGenSources();
         AL10.alSourceQueueBuffers(source, buffer(16_000));
         int single = buffer(16_000);
@@ -312,7 +312,7 @@ class AL10Test {
     }
 
     @Test
-    void listenerPropertiesComeBackAsTheyWereSet() {
+    void roundTripsListenerProps() {
         AL10.alListenerf(AL10.AL_GAIN, 0.5f);
         AL10.alListener3f(AL10.AL_POSITION, 7.0f, 8.0f, 9.0f);
         FloatBuffer orientation = BufferUtils.createFloatBuffer(6);
@@ -330,7 +330,7 @@ class AL10Test {
     }
 
     @Test
-    void anOrientationShorterThanSixFloatsIsAnInvalidValue() {
+    void rejectsShortOrientation() {
         AL10.alListener(AL10.AL_ORIENTATION, BufferUtils.createFloatBuffer(3));
 
         assertEquals(AL10.AL_INVALID_VALUE, AL10.alGetError());
@@ -338,7 +338,7 @@ class AL10Test {
 
     /** the device is told the model; what a source was told about distance never changes. */
     @Test
-    void theDistanceModelReachesTheDeviceAndTheSourceKeepsItsNumbers() {
+    void setsDistModel() {
         int source = AL10.alGenSources();
         AL10.alSourcef(source, AL10.AL_ROLLOFF_FACTOR, 2.0f);
         AL10.alSourcef(source, AL10.AL_REFERENCE_DISTANCE, 4.0f);
@@ -355,7 +355,7 @@ class AL10Test {
     }
 
     @Test
-    void everyDistanceModelOpenalNamesReachesTheDevice() {
+    void setsAllDistModels() {
         AL10.alDistanceModel(AL10.AL_LINEAR_DISTANCE);
         assertEquals(DistanceModel.LINEAR, device.distanceModel());
         assertEquals(AL10.AL_LINEAR_DISTANCE, AL10.alGetInteger(AL10.AL_DISTANCE_MODEL));
@@ -366,7 +366,7 @@ class AL10Test {
     }
 
     @Test
-    void aVelocityAlongTheLineShiftsTheSource() {
+    void shiftsDoppler() {
         int source = AL10.alGenSources();
         AL10.alSource3f(source, AL10.AL_POSITION, 0.0f, 0.0f, 0.0f);
         AL10.alListener3f(AL10.AL_POSITION, 0.0f, 0.0f, 10.0f);
@@ -382,7 +382,7 @@ class AL10Test {
     }
 
     @Test
-    void theDopplerFactorAndSpeedOfSoundReachTheDevice() {
+    void setsDopplerParams() {
         AL10.alDopplerFactor(2.0f);
         assertEquals(2.0f, device.dopplerFactor());
         assertEquals(2.0f, AL10.alGetFloat(AL10.AL_DOPPLER_FACTOR));
@@ -398,7 +398,7 @@ class AL10Test {
     }
 
     @Test
-    void aZeroFactorLeavesTheSourceUnshifted() {
+    void skipsZeroDoppler() {
         int source = AL10.alGenSources();
         AL10.alListener3f(AL10.AL_POSITION, 0.0f, 0.0f, 10.0f);
         AL10.alSource3f(source, AL10.AL_VELOCITY, 0.0f, 0.0f, 30.0f);
@@ -408,7 +408,7 @@ class AL10Test {
     }
 
     @Test
-    void aNegativeFactorOrSpeedIsAnInvalidValue() {
+    void rejectsNegDoppler() {
         AL10.alDopplerFactor(-1.0f);
         assertEquals(AL10.AL_INVALID_VALUE, AL10.alGetError());
         assertEquals(1.0f, device.dopplerFactor());
@@ -418,14 +418,14 @@ class AL10Test {
     }
 
     @Test
-    void aNumberThatNamesNoDistanceModelIsAnInvalidEnum() {
+    void rejectsUnknownDistModel() {
         AL10.alDistanceModel(0xD00F);
 
         assertEquals(AL10.AL_INVALID_ENUM, AL10.alGetError());
     }
 
     @Test
-    void deletingLeavesTheNameUnknown() {
+    void forgetsDeleted() {
         int source = AL10.alGenSources();
         int buffer = AL10.alGenBuffers();
 
@@ -438,13 +438,13 @@ class AL10Test {
     }
 
     @Test
-    void theRendererNamesTheDeviceUnderneath() {
+    void namesRenderer() {
         assertEquals("silent", AL10.alGetString(AL10.AL_RENDERER));
         assertEquals(AL10.AL_NO_ERROR, AL10.alGetError());
     }
 
     @Test
-    void callingBeforeCreateIsAnIllegalState() {
+    void rejectsPreCreate() {
         ALState.detach();
 
         assertThrows(IllegalStateException.class, AL10::alGenSources);

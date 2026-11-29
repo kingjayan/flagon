@@ -26,14 +26,14 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void theRootExistsBeforeAnythingIsWritten() {
+    void hasRoot() {
         assertTrue(store.exists("/"));
         assertTrue(store.isDirectory("/"));
         assertEquals(0, store.list("/").length);
     }
 
     @Test
-    void aFileIsReadBackAsItWasWritten() {
+    void roundTripsFile() {
         store.write("/greeting.txt", bytes("hello"));
 
         assertTrue(store.isFile("/greeting.txt"));
@@ -43,7 +43,7 @@ class MemoryFileStoreTest {
 
     /** a store that handed out its own array would let a reader edit the file by accident. */
     @Test
-    void readingAFileDoesNotShareTheStoredArray() {
+    void copiesOnRead() {
         store.write("/greeting.txt", bytes("hello"));
         byte[] read = store.read("/greeting.txt");
         read[0] = 'j';
@@ -52,7 +52,7 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void writingIntoADirectoryThatDoesNotExistIsRejected() {
+    void rejectsMissingDir() {
         FileStoreException thrown = assertThrows(FileStoreException.class,
                 () -> store.write("/nowhere/file.txt", bytes("x")));
 
@@ -60,12 +60,12 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void readingAMissingFileIsRejected() {
+    void rejectsMissingFile() {
         assertThrows(FileStoreException.class, () -> store.read("/absent"));
     }
 
     @Test
-    void directoriesNestAndList() {
+    void nestsDirs() {
         assertTrue(store.createDirectory("/saves"));
         store.write("/saves/one.dat", bytes("1"));
         store.write("/saves/two.dat", bytes("2"));
@@ -77,7 +77,7 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void aDirectoryCannotBeCreatedTwiceOrOverAFile() {
+    void rejectsDupDir() {
         assertTrue(store.createDirectory("/saves"));
         assertFalse(store.createDirectory("/saves"));
 
@@ -86,12 +86,12 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void aDirectoryWithNoParentIsNotCreated() {
+    void rejectsOrphanDir() {
         assertFalse(store.createDirectory("/a/b"));
     }
 
     @Test
-    void createFileLeavesAnExistingOneAlone() {
+    void keepsExistingOnCreate() {
         store.write("/notes", bytes("keep me"));
 
         assertFalse(store.createFile("/notes"));
@@ -99,7 +99,7 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void deletingRemovesAFile() {
+    void deletesFile() {
         store.write("/notes", bytes("x"));
 
         assertTrue(store.delete("/notes"));
@@ -109,7 +109,7 @@ class MemoryFileStoreTest {
 
     /** java.io refuses to remove a directory with anything in it, and callers rely on that. */
     @Test
-    void deletingANonEmptyDirectoryIsRefused() {
+    void rejectsNonEmptyDelete() {
         store.createDirectory("/saves");
         store.write("/saves/one.dat", bytes("1"));
 
@@ -120,12 +120,12 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void theRootCannotBeDeleted() {
+    void rejectsRootDelete() {
         assertFalse(store.delete("/"));
     }
 
     @Test
-    void movingRenamesAFileAndLeavesNothingBehind() {
+    void movesFile() {
         store.createDirectory("/saves");
         store.write("/scratch.dat", bytes("data"));
 
@@ -135,7 +135,7 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void movingOntoSomethingThatExistsIsRefused() {
+    void rejectsMoveOverExisting() {
         store.write("/one", bytes("1"));
         store.write("/two", bytes("2"));
 
@@ -144,7 +144,7 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void pathsAreResolvedBeforeTheyAreLookedUp() {
+    void normalizesPaths() {
         store.createDirectory("/saves");
         store.write("/saves/one.dat", bytes("1"));
 
@@ -153,7 +153,7 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void aFileIsNotADirectory() {
+    void distinguishesFileDir() {
         store.write("/notes", bytes("x"));
 
         assertFalse(store.isDirectory("/notes"));
@@ -161,14 +161,14 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void aWrittenFileCarriesAModifiedTime() {
+    void setsMtime() {
         store.write("/notes", bytes("x"));
 
         assertTrue(store.lastModified("/notes") > 0L);
     }
 
     @Test
-    void aDeletedFileTakesItsMetadataWithIt() {
+    void dropsMetaOnDelete() {
         store.write("/notes", bytes("x"));
 
         assertTrue(store.delete("/notes"));
@@ -179,7 +179,7 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void aMovedFileLeavesNothingBehind() {
+    void clearsSrcOnMove() {
         store.write("/one", bytes("1"));
 
         assertTrue(store.move("/one", "/two"));
@@ -191,7 +191,7 @@ class MemoryFileStoreTest {
     }
 
     @Test
-    void aDirectoryReportsNoBytesAndIsNotAFile() {
+    void reportsDirMeta() {
         store.createDirectory("/saves");
 
         assertEquals(0, store.size("/saves"));

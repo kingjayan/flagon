@@ -24,7 +24,7 @@ class LegacyClassesTest {
     };
 
     @Test
-    void everyLegacyNameIsOnTheClasspath() {
+    void loadsLegacyNames() {
         for (String name : CLASSES) {
             assertDoesNotThrow(() -> Class.forName(name), name + " is not there");
         }
