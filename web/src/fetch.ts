@@ -1,4 +1,4 @@
-/** the page half of java.net.http: one fetch per request, its timeout covering the headers */
+import { messageOf } from './errors';
 
 interface Answer {
     status: number;
@@ -25,8 +25,8 @@ declare global {
     var __flagonFetch: Fetcher | undefined;
 }
 
-/** what a request reports when its timeout aborted it; BrowserFetch knows it by name */
-export const TIMED_OUT = "timed out";
+// BrowserFetch matches this text
+export const TIMED_OUT = 'timed out';
 
 async function exchange(
     method: string,
@@ -37,10 +37,9 @@ async function exchange(
     follow: boolean,
 ): Promise<Answer> {
     const abort = new AbortController();
-    const timer =
-        timeout > 0 ? setTimeout(() => abort.abort(), timeout) : undefined;
+    const timer = timeout > 0 ? setTimeout(() => abort.abort(), timeout) : undefined;
     const sent = new Headers();
-    const parts = headers.split("\n");
+    const parts = headers.split('\n');
     for (let at = 0; at + 1 < parts.length; at += 2) {
         sent.append(parts[at], parts[at + 1]);
     }
@@ -50,14 +49,12 @@ async function exchange(
             method,
             headers: sent,
             body: body ?? undefined,
-            redirect: follow ? "follow" : "manual",
+            redirect: follow ? 'follow' : 'manual',
             signal: abort.signal,
         });
     } catch (error) {
         throw new Error(
-            abort.signal.aborted
-                ? TIMED_OUT
-                : `fetch of ${url} failed: ${String(error)}`,
+            abort.signal.aborted ? TIMED_OUT : `fetch of ${url} failed: ${String(error)}`,
             {
                 cause: error,
             },
@@ -65,12 +62,12 @@ async function exchange(
     } finally {
         clearTimeout(timer);
     }
-    if (response.type === "opaqueredirect") {
+    if (response.type === 'opaqueredirect') {
         throw new Error(
             `the server at ${url} redirected, and a browser hides where to; follow redirects to reach it`,
         );
     }
-    let lines = "";
+    let lines = '';
     response.headers.forEach((value, name) => {
         lines += `${name}\n${value}\n`;
     });
@@ -88,11 +85,7 @@ export function fetcher(): Fetcher {
         send(method, url, headers, body, timeout, follow, done): void {
             exchange(method, url, headers, body, timeout, follow).then(
                 (answer) => done(null, answer),
-                (error: unknown) =>
-                    done(
-                        error instanceof Error ? error.message : String(error),
-                        null,
-                    ),
+                (error: unknown) => done(messageOf(error), null),
             );
         },
     };

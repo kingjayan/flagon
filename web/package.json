@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "proxy": "bun proxy-server.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint",
+    "lint": "oxlint && prettier --check .",
+    "format": "prettier --write .",
     "test": "playwright test",
     "test:install": "playwright install chromium"
   },
@@ -23,6 +24,7 @@
     "codejar": "5.0.0",
     "marked": "15.0.12",
     "oxlint": "^1.82.0",
+    "prettier": "3.6.2",
     "typescript": "^5.7.2",
     "vite": "^6.0.7",
     "ws": "^8.21.1"

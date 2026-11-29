@@ -1,21 +1,21 @@
 export interface Example {
-  name: string;
-  code: string;
+    name: string;
+    code: string;
 }
 
 export const EXAMPLES: readonly Example[] = [
-  {
-    name: 'Hello',
-    code: `public class Main {
+    {
+        name: 'Hello',
+        code: `public class Main {
     public static void main(String[] args) {
         System.out.println("Hello from Java, compiled in your browser.");
     }
 }
 `,
-  },
-  {
-    name: 'Records and streams',
-    code: `import java.util.Comparator;
+    },
+    {
+        name: 'Records and streams',
+        code: `import java.util.Comparator;
 import java.util.List;
 
 public class Main {
@@ -32,10 +32,10 @@ public class Main {
     }
 }
 `,
-  },
-  {
-    name: 'Sealed types and switch',
-    code: `public class Main {
+    },
+    {
+        name: 'Sealed types and switch',
+        code: `public class Main {
     sealed interface Shape permits Circle, Square {}
 
     record Circle(double radius) implements Shape {}
@@ -56,10 +56,10 @@ public class Main {
     }
 }
 `,
-  },
-  {
-    name: 'Threads',
-    code: `public class Main {
+    },
+    {
+        name: 'Threads',
+        code: `public class Main {
     public static void main(String[] args) throws InterruptedException {
         Thread worker = new Thread(() -> {
             for (int tick = 1; tick <= 3; tick++) {
@@ -78,5 +78,5 @@ public class Main {
     }
 }
 `,
-  },
+    },
 ];

@@ -1,322 +1,302 @@
 import {
-  BUNDLES,
-  bundleUrlOf,
-  readRequest,
-  runBundle,
-  supportsWasmGc,
-  whyNot,
-  type HostBridge,
+    argvOf,
+    BUNDLES,
+    bundleUrlOf,
+    describeUnknown,
+    readRequest,
+    runBundle,
+    supportsWasmGc,
+    type HostBridge,
 } from './bundle';
+import { element } from './dom';
 import { watchFrames, type Frames } from './frames';
 import { kindOf, Log, type Line } from './log';
-import { DEMOS, isWorkbench, keyOf, SOURCE_ROOT } from './site';
+import { DEMOS, isWorkbench, keyOf, SOURCE_ROOT, type Choice } from './site';
 import { installStop } from './stopping';
-
-const app = document.querySelector<HTMLElement>('#app')!;
-const stateBadge = document.querySelector<HTMLElement>('#state')!;
-const phaseList = document.querySelector<HTMLOListElement>('#phases')!;
-const logView = document.querySelector<HTMLPreElement>('#log')!;
-const bundleSelect = document.querySelector<HTMLSelectElement>('#bundle')!;
-const backendSelect = document.querySelector<HTMLSelectElement>('#backend')!;
-const programSelect = document.querySelector<HTMLSelectElement>('#program')!;
-const argsInput = document.querySelector<HTMLInputElement>('#args')!;
-const runButton = document.querySelector<HTMLButtonElement>('#run')!;
-const stopButton = document.querySelector<HTMLButtonElement>('#stop')!;
-const rateBadge = document.querySelector<HTMLElement>('#rate')!;
-const progress = document.querySelector<HTMLElement>('#progress')!;
-
-let frames: Frames | undefined;
+import { loadList, store } from './storage';
 
 type State = 'loading' | 'booting' | 'running' | 'exited' | 'failed';
 
-function setState(state: State): void {
-  app.dataset.state = state;
-  stateBadge.textContent = state;
-  stateBadge.setAttribute('aria-label', `run state: ${state}`);
-  stopButton.disabled = state !== 'running';
-  if (state !== 'running') {
-    relent();
-  }
-  progress.hidden = state !== 'loading' && state !== 'booting';
-  if (state === 'running') {
-    frames ??= watchFrames(rateBadge, 'no frames yet');
-  } else {
-    frames?.stop();
-    frames = undefined;
-  }
+interface Entry {
+    id: string;
+    description: string;
 }
 
+const LOG_KEY = 'flagon:log';
+const KEPT_LOG_LINES = 500;
+const ANY_PROGRAM = "the bundle's first program";
 
-function announceDownload(url: string): void {
-  const name = url.slice(url.lastIndexOf('/') + 1);
-  progress.textContent = `fetching ${name}`;
-  fetch(url, { method: 'HEAD' })
-    .then((response) => {
-      const bytes = Number(response.headers.get('content-length'));
-      if (bytes > 0) {
-        progress.textContent = `fetching ${name} — ${(bytes / 1e6).toFixed(1)} MB`;
-      }
-    })
-    .catch(() => {});
-}
+const ui = {
+    app: element('#app'),
+    state: element('#state'),
+    phases: element<HTMLOListElement>('#phases'),
+    bundle: element<HTMLSelectElement>('#bundle'),
+    backend: element<HTMLSelectElement>('#backend'),
+    program: element<HTMLSelectElement>('#program'),
+    programLabel: element('label[for="program"]'),
+    args: element<HTMLInputElement>('#args'),
+    run: element<HTMLButtonElement>('#run'),
+    stop: element<HTMLButtonElement>('#stop'),
+    rate: element('#rate'),
+    progress: element('#progress'),
+    code: element<HTMLAnchorElement>('#code'),
+    player: element<HTMLAnchorElement>('#player'),
+};
 
+const log = new Log(element<HTMLPreElement>('#log'));
+const workbench = await isWorkbench();
+let frames: Frames | undefined;
 
-const log = new Log(logView);
-
-const append = log.append.bind(log);
-
-function restorePreviousRun(): void {
-  let lines: Line[] = [];
-  try {
-    const stored: unknown = JSON.parse(sessionStorage.getItem('flagon:log') ?? '[]');
-    lines = Array.isArray(stored) ? (stored as Line[]) : [];
-  } catch {
-    return;
-  }
-  if (lines.length === 0) {
-    return;
-  }
-  for (const line of lines) {
-    log.past(line);
-  }
-  log.past({ text: '— previous run above —' });
-}
-
-addEventListener('pagehide', () => {
-  try {
-    sessionStorage.setItem('flagon:log', JSON.stringify(log.recent(500)));
-  } catch {
-
-  }
+const { relent } = installStop({
+    button: ui.stop,
+    running: () => ui.app.dataset.state === 'running',
+    say: (text, kind) => log.append(text, kind),
 });
 
+function setState(state: State): void {
+    ui.app.dataset.state = state;
+    ui.state.textContent = state;
+    ui.state.setAttribute('aria-label', `run state: ${state}`);
+    ui.stop.disabled = state !== 'running';
+    ui.progress.hidden = state !== 'loading' && state !== 'booting';
+    if (state === 'running') {
+        frames ??= watchFrames(ui.rate, 'no frames yet');
+    } else {
+        relent();
+        frames?.stop();
+        frames = undefined;
+    }
+}
+
+function fail(text: string): void {
+    setState('failed');
+    log.append(text, 'error');
+    ui.run.disabled = false;
+}
+
+function announceDownload(url: string): void {
+    const name = url.slice(url.lastIndexOf('/') + 1);
+    ui.progress.textContent = `fetching ${name}`;
+    fetch(url, { method: 'HEAD' })
+        .then((response) => {
+            const bytes = Number(response.headers.get('content-length'));
+            if (bytes > 0) {
+                ui.progress.textContent = `fetching ${name} — ${(bytes / 1e6).toFixed(1)} MB`;
+            }
+        })
+        .catch(() => {});
+}
+
+function restorePreviousLog(): void {
+    const lines = loadList<Line>('session', LOG_KEY);
+    if (lines.length === 0) {
+        return;
+    }
+    for (const line of lines) {
+        log.past(line);
+    }
+    log.past({ text: '— previous run above —' });
+}
+
 function addPhase(phase: string, detail: string): void {
-  const item = document.createElement('li');
-  item.textContent = detail ? `${phase}: ${detail}` : phase;
-  item.dataset.phase = phase;
-  phaseList.append(item);
+    const item = document.createElement('li');
+    item.textContent = detail ? `${phase}: ${detail}` : phase;
+    item.dataset.phase = phase;
+    ui.phases.append(item);
 }
 
-interface Entry {
-  id: string;
-  description: string;
-}
+const programsKey = (bundle: string): string => `flagon:programs:${bundle}`;
 
-function remembered(bundle: string): Entry[] {
-  try {
-    const stored: unknown = JSON.parse(sessionStorage.getItem(`flagon:programs:${bundle}`) ?? '[]');
-    return Array.isArray(stored) ? (stored as Entry[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function remember(bundle: string, entries: Entry[]): void {
-  try {
-    sessionStorage.setItem(`flagon:programs:${bundle}`, JSON.stringify(entries));
-  } catch {
-  }
-}
-
-async function catalogOf(bundle: string): Promise<Entry[]> {
-  if (!BUNDLES.includes(bundle)) {
-    return [];
-  }
-  try {
-    const response = await fetch(`/flagon/${bundle}.catalog.json`);
-    if (!response.ok) {
-      return [];
+async function fetchCatalog(bundle: string): Promise<Entry[]> {
+    if (!BUNDLES.includes(bundle)) {
+        return [];
     }
-    const read: unknown = await response.json();
-    return Array.isArray(read) ? (read as Entry[]).filter((entry) => Boolean(entry?.id)) : [];
-  } catch {
-    return [];
-  }
-}
-
-function offer(bundle: string, selected: string): void {
-  const known = remembered(bundle);
-  showPrograms(known, selected);
-  void catalogOf(bundle).then((entries) => {
-    if (entries.length === 0 || bundleSelect.value !== bundle) {
-      return;
+    try {
+        const response = await fetch(`/flagon/${bundle}.catalog.json`);
+        if (!response.ok) {
+            return [];
+        }
+        const read: unknown = await response.json();
+        return Array.isArray(read) ? (read as Entry[]).filter((entry) => Boolean(entry?.id)) : [];
+    } catch {
+        return [];
     }
-    remember(bundle, entries);
-    showPrograms(entries, programSelect.value || selected);
-  });
 }
 
-const ANY = "the bundle's first program";
+function rememberPrograms(bundle: string, entries: Entry[]): void {
+    store('session', programsKey(bundle), JSON.stringify(entries));
+}
 
-function showPrograms(entries: Entry[], selected: string): void {
-  programSelect.replaceChildren(new Option(ANY, ''));
-  for (const entry of entries) {
-    programSelect.add(new Option(`${entry.id} — ${entry.description}`, entry.id));
-  }
-  if (selected && !entries.some((entry) => entry.id === selected)) {
+function listPrograms(entries: Entry[], selected: string): void {
+    ui.program.replaceChildren(new Option(ANY_PROGRAM, ''));
+    for (const entry of entries) {
+        ui.program.add(new Option(`${entry.id} — ${entry.description}`, entry.id));
+    }
+    if (selected && !entries.some((entry) => entry.id === selected)) {
+        ui.program.add(new Option(`${selected} (not in this bundle)`, selected));
+    }
+    ui.program.value = selected;
+}
 
-    programSelect.add(new Option(`${selected} (not in this bundle)`, selected));
-  }
-  programSelect.value = selected;
+function offerPrograms(bundle: string, selected: string): void {
+    listPrograms(loadList<Entry>('session', programsKey(bundle)), selected);
+    void fetchCatalog(bundle).then((entries) => {
+        if (entries.length > 0 && ui.bundle.value === bundle) {
+            rememberPrograms(bundle, entries);
+            listPrograms(entries, ui.program.value || selected);
+        }
+    });
+}
+
+function listDemos(current: Choice): void {
+    ui.program.replaceChildren();
+    for (const demo of DEMOS) {
+        ui.program.add(new Option(demo.name, keyOf(demo)));
+    }
+    if (!DEMOS.some((demo) => keyOf(demo) === keyOf(current))) {
+        ui.program.add(new Option(keyOf(current), keyOf(current)));
+    }
+    ui.program.value = keyOf(current);
+}
+
+function picked(): Choice {
+    if (workbench) {
+        return { bundle: ui.bundle.value, program: ui.program.value };
+    }
+    const [bundle = '', program = ''] = ui.program.value.split('/');
+    return { bundle, program };
+}
+
+function showSourceLink(): void {
+    const demo = DEMOS.find((entry) => keyOf(entry) === keyOf(picked()));
+    ui.code.hidden = !demo;
+    if (demo) {
+        ui.code.href = SOURCE_ROOT + demo.source;
+    }
 }
 
 function splitArgs(line: string): string[] {
-  const found = line.match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
-  return found.map((word) =>
-    (word.startsWith('"') && word.endsWith('"')) || (word.startsWith("'") && word.endsWith("'"))
-      ? word.slice(1, -1)
-      : word,
-  );
+    const words = line.match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
+    return words.map((word) => (/^(["']).*\1$/.test(word) ? word.slice(1, -1) : word));
 }
 
-function showDemos(current: { bundle: string; program: string }): void {
-  programSelect.replaceChildren();
-  for (const demo of DEMOS) {
-    programSelect.add(new Option(demo.name, keyOf(demo)));
-  }
-  if (!DEMOS.some((demo) => keyOf(demo) === keyOf(current))) {
-    programSelect.add(new Option(keyOf(current), keyOf(current)));
-  }
-  programSelect.value = keyOf(current);
+function runPicked(): void {
+    const choice = picked();
+    const next = new URLSearchParams({ bundle: choice.bundle, backend: ui.backend.value });
+    if (choice.program) {
+        next.set('program', choice.program);
+    }
+    for (const arg of workbench ? splitArgs(ui.args.value) : []) {
+        next.append('arg', arg);
+    }
+    const view = new URLSearchParams(location.search).get('view');
+    if (view) {
+        next.set('view', view);
+    }
+    location.search = next.toString();
 }
 
-const codeLink = document.querySelector<HTMLAnchorElement>('#code')!;
-
-function showSource(): void {
-  const demo = DEMOS.find((entry) => keyOf(entry) === keyOf(chosen()));
-  codeLink.hidden = !demo;
-  if (demo) {
-    codeLink.href = SOURCE_ROOT + demo.source;
-  }
+function playerSearch(bundle: string, program: string): string {
+    const params = new URLSearchParams(location.search);
+    params.set('bundle', bundle);
+    params.delete('preserve');
+    params.delete('view');
+    if (program) {
+        params.set('program', program);
+    } else {
+        params.delete('program');
+    }
+    return params.toString();
 }
-
-function chosen(): { bundle: string; program: string } {
-  if (workbench) {
-    return { bundle: bundleSelect.value, program: programSelect.value };
-  }
-  const [bundle = '', program = ''] = programSelect.value.split('/');
-  return { bundle, program };
-}
-
-const workbench = await isWorkbench();
-app.dataset.view = workbench ? 'workbench' : 'demos';
-document.querySelector('label[for="program"]')!.textContent = workbench ? 'Program' : 'Demo';
 
 const linked = new URLSearchParams(location.search).has('bundle');
 const request = readRequest(workbench || linked ? 'sandbox' : DEMOS[0]!.bundle);
 if (!workbench && !linked) {
-  request.program = DEMOS[0]!.program;
+    request.program = DEMOS[0]!.program;
 }
-
-bundleSelect.value = request.bundle;
-backendSelect.value = request.backend;
-argsInput.value = request.args.join(' ');
-if (workbench) {
-  offer(request.bundle, request.program);
-} else {
-  showDemos(request);
-}
-
-const playing = new URLSearchParams(location.search);
-playing.set('bundle', request.bundle);
-playing.set('program', request.program);
-playing.delete('preserve');
-playing.delete('view');
-if (!request.program) {
-  playing.delete('program');
-}
-document.querySelector<HTMLAnchorElement>('#player')!.search = playing.toString();
-showSource();
-programSelect.addEventListener('change', showSource);
-
-bundleSelect.addEventListener('change', () => {
-  offer(bundleSelect.value, '');
-  showSource();
-});
-
-runButton.addEventListener('click', () => {
-  const pick = chosen();
-  const next = new URLSearchParams();
-  next.set('bundle', pick.bundle);
-  next.set('backend', backendSelect.value);
-  if (pick.program) {
-    next.set('program', pick.program);
-  }
-  for (const argument of workbench ? splitArgs(argsInput.value) : []) {
-    next.append('arg', argument);
-  }
-  const view = new URLSearchParams(location.search).get('view');
-  if (view) {
-    next.set('view', view);
-  }
-  location.search = next.toString();
-});
-
-const { relent } = installStop({
-  button: stopButton,
-  running: () => app.dataset.state === 'running',
-  say: (text, kind) => append(text, kind),
-});
 
 const host: HostBridge = {
-  log(level, text) {
-    append(text, kindOf(level));
-  },
-  catalog(ids, descriptions) {
-    const entries = ids.map((id, index) => ({ id, description: descriptions[index] ?? id }));
-    remember(request.bundle, entries);
-    if (workbench && bundleSelect.value === request.bundle) {
-      showPrograms(entries, request.program);
-    }
-  },
-  status(phase, detail) {
-    addPhase(phase, detail);
-    setState('booting');
-  },
-  ready() {
-    setState('running');
-  },
-  exited(code) {
-    setState(code === 0 ? 'exited' : 'failed');
-    append(`exit code ${code}`);
-  },
-  fatal(phase, message, stack) {
-    setState('failed');
-    append(`fatal in ${phase}: ${message}`, 'error');
-    if (stack) {
-      append(stack, 'error');
-    }
-  },
+    log(level, text) {
+        log.append(text, kindOf(level));
+    },
+    catalog(ids, descriptions) {
+        const entries = ids.map((id, i) => ({ id, description: descriptions[i] ?? id }));
+        rememberPrograms(request.bundle, entries);
+        if (workbench && ui.bundle.value === request.bundle) {
+            listPrograms(entries, request.program);
+        }
+    },
+    status(phase, detail) {
+        addPhase(phase, detail);
+        setState('booting');
+    },
+    ready() {
+        setState('running');
+    },
+    exited(code) {
+        setState(code === 0 ? 'exited' : 'failed');
+        log.append(`exit code ${code}`);
+    },
+    fatal(phase, message, stack) {
+        setState('failed');
+        log.append(`fatal in ${phase}: ${message}`, 'error');
+        if (stack) {
+            log.append(stack, 'error');
+        }
+    },
 };
 
-restorePreviousRun();
-runButton.disabled = true;
-setState('loading');
-
-const bundleUrl = bundleUrlOf(request.bundle, request.backend);
-if (!bundleUrl) {
-  setState('failed');
-  append(whyNot(request.bundle, request.backend), 'error');
-  runButton.disabled = false;
-} else if (request.backend === 'wasm' && !supportsWasmGc()) {
-  setState('failed');
-  append('this browser has no WASM-GC support. Re-run this bundle with backend=js', 'error');
-  runButton.disabled = false;
-} else {
-  if (!request.asked && request.backend !== 'wasm') {
-    append('WASM-GC is unavailable - defaulting to JS', 'warn');
-  }
-  announceDownload(bundleUrl);
-  if (request.args.length > 0 && !request.program) {
-    append('args are handed to a named program; dropped because empty', 'warn');
-  }
-  const argv = request.program ? [request.program, ...request.args] : [];
-  runBundle(bundleUrl, host, argv)
-    .catch((error: unknown) => {
-      setState('failed');
-      append(`could not start the runtime: ${String(error)}`, 'error');
-    })
-    .finally(() => {
-      runButton.disabled = false;
-    });
+function start(): void {
+    const url = bundleUrlOf(request.bundle, request.backend);
+    if (!url) {
+        fail(describeUnknown(request.bundle, request.backend));
+        return;
+    }
+    if (request.backend === 'wasm' && !supportsWasmGc()) {
+        fail('this browser has no WASM-GC support. Re-run this bundle with backend=js');
+        return;
+    }
+    if (!request.backendChosen && request.backend !== 'wasm') {
+        log.append('WASM-GC is unavailable - defaulting to JS', 'warn');
+    }
+    if (request.args.length > 0 && !request.program) {
+        log.append('args are handed to a named program; dropped because empty', 'warn');
+    }
+    announceDownload(url);
+    runBundle(url, host, argvOf(request), request.proxyToken)
+        .catch((error: unknown) => {
+            setState('failed');
+            log.append(`could not start the runtime: ${String(error)}`, 'error');
+        })
+        .finally(() => {
+            ui.run.disabled = false;
+        });
 }
+
+ui.app.dataset.view = workbench ? 'workbench' : 'demos';
+ui.programLabel.textContent = workbench ? 'Program' : 'Demo';
+ui.bundle.value = request.bundle;
+ui.backend.value = request.backend;
+ui.args.value = request.args.join(' ');
+if (workbench) {
+    offerPrograms(request.bundle, request.program);
+} else {
+    listDemos(request);
+}
+ui.player.search = playerSearch(request.bundle, request.program);
+showSourceLink();
+
+ui.program.addEventListener('change', showSourceLink);
+ui.bundle.addEventListener('change', () => {
+    offerPrograms(ui.bundle.value, '');
+    showSourceLink();
+});
+ui.run.addEventListener('click', runPicked);
+addEventListener('pagehide', () => {
+    store('session', LOG_KEY, JSON.stringify(log.recent(KEPT_LOG_LINES)));
+});
+
+restorePreviousLog();
+ui.run.disabled = true;
+setState('loading');
+start();
