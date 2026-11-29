@@ -10,6 +10,7 @@ import {
 } from './bundle';
 import { element } from './dom';
 import { watchFrames, type Frames } from './frames';
+import { watchStalls, type Stalls } from './stalls';
 import { kindOf, Log } from './log';
 import { installStop } from './stopping';
 
@@ -35,6 +36,7 @@ const log = new Log(ui.log);
 const request = readRequest('app');
 let running = false;
 let frames: Frames | undefined;
+let stalls: Stalls | undefined;
 let hideTimer: number | undefined;
 
 const { relent } = installStop({
@@ -83,6 +85,8 @@ function ended(): void {
     ui.stop.disabled = true;
     frames?.stop();
     frames = undefined;
+    stalls?.stop();
+    stalls = undefined;
     relent();
     ui.controls.dataset.shown = 'true';
 }
@@ -109,6 +113,7 @@ const host: HostBridge = {
         ui.stop.disabled = false;
         ui.canvas.focus();
         frames ??= watchFrames(ui.rate, '');
+        stalls ??= watchStalls((text) => log.append(text, 'warn'));
         revealControls();
     },
     exited(code) {
