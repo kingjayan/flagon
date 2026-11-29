@@ -56,23 +56,11 @@ final class Tunnel {
         if (secure) {
             url.append("&tls=1");
         }
-        if (hasProxyToken()) {
-            String token = proxyToken();
-            if (!token.isEmpty()) {
-                url.append("&token=").append(encode(token));
-            }
-        }
         return url.toString();
     }
 
     @JSBody(params = "text", script = "return encodeURIComponent(text);")
     private static native String encode(String text);
-
-    @JSBody(script = "return typeof self.__flagonProxyToken === 'string';")
-    private static native boolean hasProxyToken();
-
-    @JSBody(script = "return self.__flagonProxyToken;")
-    private static native String proxyToken();
 
     @Async
     static native Handle open(String url);

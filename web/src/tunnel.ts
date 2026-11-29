@@ -1,4 +1,4 @@
-import { OPENED, PAUSE, RESUME } from '../wire';
+import { OPENED, PAUSE, PROTOCOL, RESUME, TOKEN_PROTOCOL } from '../wire';
 
 // backpressure: pause the far end past HOLD_AT queued bytes
 const HOLD_AT = 256 * 1024;
@@ -89,10 +89,21 @@ function report(state: Connection, message: string): void {
     }
 }
 
+// header, not query: urls end up in logs
+export function protocolsOf(token: string | undefined): string[] {
+    if (!token) {
+        return [PROTOCOL];
+    }
+    const bytes = new TextEncoder().encode(token);
+    const base64 = btoa(String.fromCharCode(...bytes));
+    const told = base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return [PROTOCOL, TOKEN_PROTOCOL + told];
+}
+
 export function tunnel(): Tunnel {
     return {
         open(url: string, done: Settled): void {
-            const socket = new WebSocket(url);
+            const socket = new WebSocket(url, protocolsOf(globalThis.__flagonProxyToken));
             socket.binaryType = 'arraybuffer';
             const state: Connection = {
                 socket,

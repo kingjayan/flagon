@@ -310,7 +310,7 @@ The output is static. Any static host serves it. A program that opens sockets al
 
 A page cannot open TCP connections. Flagon sends each socket over a WebSocket to `/__flagon/tcp` on the page's origin. The proxy opens the TCP or TLS connection.
 
-`make dev` includes a proxy that reaches only loopback addresses. For production, serve the site and the proxy together:
+`make dev` includes a proxy that reaches only its own loopback ports. For production, serve the site and the proxy together:
 
 ```bash
 make build-site
@@ -319,7 +319,7 @@ cd web && bun run proxy -- --root dist --host 0.0.0.0 --port 8080 \
   --allow game.example.com:25565
 ```
 
-Open the page with `?proxytoken=<token>`.
+Open the page with `?proxytoken=<token>`. The socket sends it as a `flagon.<base64url>` WebSocket subprotocol.
 
 | Option | Default | Use |
 | --- | --- | --- |

@@ -6,6 +6,11 @@ import { answerNetProbe } from './net-probes';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+// 1: closed port for net.spec
+const DEV_ALLOW = ['localhost', '127.0.0.1'].flatMap((host) =>
+    [1, 4273, 5273].map((port) => `${host}:${port}`),
+);
+
 type Serving = { middlewares: ViteDevServer['middlewares'] };
 
 function attachProbes(server: Serving): void {
@@ -25,7 +30,7 @@ function netProbes(): Plugin {
 }
 
 export default defineConfig({
-    plugins: [tcpProxy({ allow: ['localhost:*', '127.0.0.1:*'] }), netProbes()],
+    plugins: [tcpProxy({ allow: DEV_ALLOW }), netProbes()],
     server: {
         host: '127.0.0.1',
         port: 5273,
