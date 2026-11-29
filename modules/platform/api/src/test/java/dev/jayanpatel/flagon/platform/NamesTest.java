@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NamesTest {
-
     private final Names<String> names = new Names<>();
 
     @Test
@@ -141,7 +140,7 @@ class NamesTest {
         assertNotEquals(first, names.add("c"));
     }
 
-    /** the leak this table exists to not have: a session that churns objects at a steady count */
+    // churn at a steady live count
     @Test
     void staysBounded() {
         for (int at = 0; at < 8; at++) {

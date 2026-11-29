@@ -26,13 +26,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * lwjgl 3 splits each version into the core-profile half and the compatibility half, and modern
- * code imports the core half by name. what is on which side is the contract these tests hold.
- */
 class CoreProfileClassesTest {
-
-    /** anything gl 3.2 core removed; none of it may appear on a GLxxC class */
     private static final Set<String> COMPATIBILITY_ONLY = Set.of(
             "glBegin", "glEnd", "glVertex2f", "glVertex3f", "glColor3f", "glColor4f",
             "glNormal3f", "glTexCoord2f", "glMultiTexCoord1f", "glMultiTexCoord2f",
@@ -87,7 +81,6 @@ class CoreProfileClassesTest {
         assertEquals(List.of(), leaked, "these belong on the compatibility class");
     }
 
-    /** the compatibility class still answers for the core half, as it did before the split */
     @Test
     void keepsCoreInCompat() {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);

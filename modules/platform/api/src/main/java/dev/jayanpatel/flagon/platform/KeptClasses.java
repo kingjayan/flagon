@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class KeptClasses {
-
     static final String ROOT = "/flagon/classes";
 
     private static final Set<String> LAID_OUT = new HashSet<>();
@@ -18,12 +17,11 @@ public final class KeptClasses {
     private KeptClasses() {
     }
 
-    // the build writes the kept names here
     static String names() {
         return "";
     }
 
-    // the list runs to tens of thousands of names
+    // tens of thousands of names
     private static String[] sorted() {
         if (sorted == null) {
             String all = names();
@@ -33,7 +31,6 @@ public final class KeptClasses {
         return sorted;
     }
 
-    /** @return where the names under a package start */
     private static int from(String prefix) {
         String[] names = sorted();
         int low = 0;
@@ -56,7 +53,7 @@ public final class KeptClasses {
         return at < names.length && names[at].startsWith(prefix);
     }
 
-    // a scan reads a directory, so write one
+    // scans read a directory
     static File layOut(String path) {
         File directory = new File(ROOT + "/" + path);
         if (!LAID_OUT.add(path)) {
@@ -78,7 +75,7 @@ public final class KeptClasses {
         try (FileOutputStream empty = new FileOutputStream(file)) {
             empty.flush();
         } catch (IOException cannotWrite) {
-            // the scan does not see this class
+            // invisible to the scan
         }
     }
 }

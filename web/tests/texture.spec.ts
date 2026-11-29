@@ -15,7 +15,7 @@ for (const backend of BACKENDS) {
 
             await runDemo(page, backend);
 
-            // the 2x2 texture, magnified: one quadrant of the quad per texel
+            // 2x2 texture: one quadrant per texel
             expectColor(await readPixel(page, 120, 260), [255, 0, 0], 'top left texel');
             expectColor(await readPixel(page, 280, 260), [0, 255, 0], 'top right texel');
             expectColor(await readPixel(page, 120, 120), [0, 0, 255], 'bottom left texel');

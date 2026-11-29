@@ -18,11 +18,7 @@ import java.nio.DoubleBuffer;
 import java.nio.LongBuffer;
 import java.nio.ByteOrder;
 
-/**
- * gl 1.5 buffer objects, all of which is core profile
- */
 public class GL15C extends GL14 {
-
     protected GL15C() {
     }
 
@@ -86,7 +82,6 @@ public class GL15C extends GL14 {
         }
         es().bindBuffer(target, buffer);
     }
-    /** reserves storage without filling it, for a buffer written later by glBufferSubData. */
     public static void glBufferData(int target, long size, int usage) {
         if (size < 0 || size > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("buffer size out of range: " + size);
@@ -122,7 +117,7 @@ public class GL15C extends GL14 {
     public static void glBufferSubData(int target, long offset, FloatBuffer data) {
         replace(target, offset, data);
     }
-    // gl uploads the elements between position and limit, and the layer below wants flat bytes
+    // gl uploads position..limit; the device wants flat bytes
     static void upload(int target, Buffer data, int usage) {
         byte[] bytes = Buffers.readRemaining(data);
         if (!tracked(target)) {
@@ -144,10 +139,6 @@ public class GL15C extends GL14 {
         GLState.get().device().bufferSubData(target(target, "glBufferSubData"), (int) offset,
                 bytes, bytes.length);
     }
-    /**
-     * the targets the emulation keeps track of. the rest, such as uniform and pixel buffers,
-     * go straight to the context, which names objects the same way.
-     */
     static boolean tracked(int target) {
         return target == GL_ARRAY_BUFFER || target == GL_ELEMENT_ARRAY_BUFFER;
     }
@@ -172,11 +163,6 @@ public class GL15C extends GL14 {
                             + Integer.toHexString(target));
         };
     }
-    /**
-     * webgl has no read or copy usage: nothing on the page can map a buffer back, so the read
-     * half of each hint has no meaning. the draw frequency is the part that guides the driver,
-     * and it is the part that survives.
-     */
     static BufferUsage usage(int usage, String call) {
         return switch (usage) {
             case GL_STREAM_DRAW, GL_STREAM_READ, GL_STREAM_COPY -> BufferUsage.STREAM;
@@ -294,7 +280,6 @@ public class GL15C extends GL14 {
         return map(target, access);
     }
 
-    /** webgl cannot map, so a mapping is a copy of the whole buffer, written back at unmap */
     private static ByteBuffer map(int target, int access) {
         int bits = switch (access) {
             case GL_READ_ONLY -> 0x0001;
@@ -382,7 +367,6 @@ public class GL15C extends GL14 {
         glGetQueryiv(target, pname, params);
     }
 
-    /** a result waits for the page to answer, as gl blocks until it is available */
     public static int glGetQueryObjecti(int id, int pname) {
         return (int) EsWaits.queryResult(es(), id, pname);
     }
@@ -451,7 +435,6 @@ public class GL15C extends GL14 {
         glGetQueryObjectuiv(id, pname, GLViews.of(params));
     }
 
-    /** params is an address: webgl has no query buffer for it to be an offset into */
     public static void glGetQueryObjectiv(int id, int pname, long params) {
         Addresses.bytes(params, 4).order(ByteOrder.nativeOrder())
                 .putInt(0, glGetQueryObjecti(id, pname));

@@ -20,9 +20,7 @@ import java.util.Map;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
 
-/** what gl es asks of client memory, done over a context that only takes arrays. */
 final class Es {
-
     static final int PIXEL_PACK_BUFFER_BINDING = 0x88ED;
     static final int PIXEL_UNPACK_BUFFER_BINDING = 0x88EF;
 
@@ -32,7 +30,6 @@ final class Es {
     private static final int ELEMENT_ARRAY_BUFFER_BINDING = 0x8895;
     private static final int STREAM_DRAW = 0x88E0;
 
-    /** an attribute that reads client memory, uploaded again before each draw */
     private record ClientArray(Buffer data, int size, int type, boolean normalized, int stride,
                                boolean integer) {
     }
@@ -49,7 +46,6 @@ final class Es {
         return GLState.get().device().es();
     }
 
-    /** records an error gl es raises where webgl has no call to raise it */
     static void fail(int error) {
         if (pendingError == 0) {
             pendingError = error;
@@ -62,7 +58,6 @@ final class Es {
         return error != 0 ? error : context().getError();
     }
 
-    /** whether a long pixel argument is an offset into a bound buffer, not an address */
     static boolean bound(int binding) {
         return context().getParameter(binding)[0] != 0;
     }
@@ -71,7 +66,6 @@ final class Es {
         return data == null ? null : Buffers.readRemaining(data);
     }
 
-    /** an array overload's argument as the buffer its buffer overload takes */
     static ShortBuffer wrap(short[] values) {
         return values == null ? null : ShortBuffer.wrap(values);
     }
@@ -134,7 +128,6 @@ final class Es {
         }
     }
 
-    /** a nul-terminated name, as lwjgl encodes one */
     static String text(ByteBuffer encoded) {
         int end = encoded.position();
         while (end < encoded.limit() && encoded.get(end) != 0) {
@@ -160,7 +153,6 @@ final class Es {
         return read;
     }
 
-    /** copies text the way gl does: as much as fits with a nul, and the length without it */
     static void write(String text, IntBuffer length, ByteBuffer into) {
         byte[] bytes = (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
         int count = Math.max(0, Math.min(bytes.length, into.remaining() - 1));
@@ -193,8 +185,6 @@ final class Es {
         }
     }
 
-    // client arrays
-
     static void pointAt(int index, Buffer data, int size, int type, boolean normalized,
                         int stride, boolean integer) {
         CLIENT_ARRAYS.put(index, new ClientArray(data, size, type, normalized, stride, integer));
@@ -209,7 +199,6 @@ final class Es {
         return array == null ? null : array.data();
     }
 
-    /** uploads the client arrays a draw is about to read */
     static EsContext drawing() {
         EsContext context = context();
         if (CLIENT_ARRAYS.isEmpty()) {
@@ -233,7 +222,6 @@ final class Es {
         return context;
     }
 
-    /** draws indices from client memory through a scratch element buffer */
     static void drawElements(int mode, int type, Buffer indices, int start, int end,
                              int instances) {
         EsContext context = drawing();
@@ -254,8 +242,6 @@ final class Es {
         }
         context.bindBuffer(ELEMENT_ARRAY_BUFFER, bound);
     }
-
-    // mapped buffers and waits
 
     static ByteBuffer map(int target, long offset, long length, int access) {
         return MappedBuffers.map(context(), target, offset, length, access);

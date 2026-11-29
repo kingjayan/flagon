@@ -1,18 +1,11 @@
 package dev.jayanpatel.flagon.platform.fs;
 
-
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
-/**
- * file contents on their way to the store. a store write suspends its thread, so a close inside
- * a synchronized block would let another thread find the lock held; handing the write over
- * keeps closes and flushes from ever suspending.
- */
 final class WriteBehind {
-
     private final FileStore store;
     private final Executor writer;
     private final Map<String, byte[]> unwritten = new LinkedHashMap<>();
@@ -23,7 +16,7 @@ final class WriteBehind {
         this.writer = writer;
     }
 
-    /** the contents must not change after this; a later put for the same path replaces them */
+    // contents must not change after this
     void put(String path, byte[] contents) {
         unwritten.put(path, contents);
         if (!writing) {
@@ -32,12 +25,10 @@ final class WriteBehind {
         }
     }
 
-    /** what the store will hold once the queue is written, or null when it already does */
     byte[] get(String path) {
         return unwritten.get(path);
     }
 
-    /** waits until everything queued is in the store */
     void settle() {
         while (writing) {
             try {

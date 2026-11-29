@@ -5,7 +5,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.UUID;
 
 public final class Uuids {
-
     private Uuids() {
     }
 
@@ -13,7 +12,6 @@ public final class Uuids {
         return UUID.fromString(text(high, low));
     }
 
-    /** the jdk's reading: five dashed hex fields, each masked to its width */
     public static UUID fromString(String text) {
         String[] fields = text.split("-", -1);
         if (fields.length != 5 || text.length() > 36) {

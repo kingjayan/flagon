@@ -2,11 +2,7 @@ package dev.jayanpatel.flagon.lwjgl.internal;
 
 import dev.jayanpatel.flagon.platform.graphics.Primitive;
 
-/**
- * what {@code glBegin} and {@code glDrawArrays} accept
- */
 public enum DrawMode {
-
     POINTS(Primitive.POINTS),
     LINES(Primitive.LINES),
     LINE_STRIP(Primitive.LINE_STRIP),

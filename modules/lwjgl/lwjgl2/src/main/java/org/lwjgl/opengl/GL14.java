@@ -1,10 +1,6 @@
 package org.lwjgl.opengl;
 
-/**
- * gl 1.4 over webgl2: the core profile of {@link GL14C}, and the fixed-function half here
- */
 public class GL14 extends GL14C {
-
     protected GL14() {
     }
 

@@ -43,12 +43,9 @@ import org.teavm.rhino.javascript.ast.PropertyGet;
 import org.teavm.rhino.javascript.ast.ReturnStatement;
 import org.teavm.rhino.javascript.ast.StringLiteral;
 
-/**
- * Writes a simple JSBody as backend operations. A body this class does not know keeps its text.
- */
+// flagon: lowers simple JSBody scripts to backend ops; others keep their text
 final class WasmGCJSBodyLowering {
 
-    /** what the body left on the stack */
     enum Result {
         VALUE,
         NOTHING
@@ -95,7 +92,6 @@ final class WasmGCJSBodyLowering {
         return write(body, builder);
     }
 
-    /** the statements of a body */
     private static List<AstNode> statementsOf(JSBodyAstEmitter emitter, boolean inlined) {
         var ast = emitter.ast;
         if (inlined) {
@@ -148,7 +144,6 @@ final class WasmGCJSBodyLowering {
         return true;
     }
 
-    /** a write to a property */
     private boolean isPut(AstNode node, List<String> names) {
         if (!(node instanceof InfixExpression) || node.getType() != Token.ASSIGN) {
             return false;
@@ -241,7 +236,6 @@ final class WasmGCJSBodyLowering {
         return result;
     }
 
-    /** a property write that gives back what it wrote */
     private void writePut(InfixExpression assignment, WasmInstructionBuilder builder, boolean gives) {
         var target = (PropertyGet) assignment.getLeft();
         WasmLocal written = null;
@@ -316,7 +310,7 @@ final class WasmGCJSBodyLowering {
             write(get.getTarget(), builder);
             method = get.getProperty().getIdentifier();
         } else {
-            // a bare name is a call on the page
+            // bare names are page calls
             builder.nullConst(WasmType.EXTERN);
             method = ((Name) target).getIdentifier();
         }

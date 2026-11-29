@@ -18,9 +18,7 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 
-/* internal gl context state */
 public final class GLState implements RenderState {
-
     public static final int MODELVIEW = 0x1700;
     public static final int PROJECTION = 0x1701;
     public static final int TEXTURE = 0x1702;
@@ -109,7 +107,6 @@ public final class GLState implements RenderState {
     private final VertexArrays arrays = new VertexArrays();
     private final GenericArrays attributes;
     private final ShaderPipeline shaders;
-    // gl names are dense small ints
     private final List<ShaderStage> shaderStages = new ArrayList<>();
     private final List<String> shaderSources = new ArrayList<>();
     private final List<List<UniformDefaults.Default>> shaderDefaults = new ArrayList<>();
@@ -188,8 +185,6 @@ public final class GLState implements RenderState {
         return device;
     }
 
-    // matrices
-
     public void matrixMode(int mode) {
         if (mode != MODELVIEW && mode != PROJECTION && mode != TEXTURE) {
             throw new IllegalArgumentException(
@@ -199,7 +194,7 @@ public final class GLState implements RenderState {
         matrixMode = mode;
     }
 
-    // gl_texture means the matrix of whichever unit is active, so it is looked up every time
+    // GL_TEXTURE follows the active unit
     private float[] active() {
         return switch (matrixMode) {
             case PROJECTION -> projection;
@@ -281,8 +276,6 @@ public final class GLState implements RenderState {
         return textureMatrices[unit];
     }
 
-    // immediate mode
-
     public void begin(DrawMode mode) {
         if (program != GraphicsDevice.NO_PROGRAM && !readsFixedFunction()
                 && !immediate.isBuilding()) {
@@ -322,7 +315,7 @@ public final class GLState implements RenderState {
         if (immediate.vertexCount() == 0) {
             return;
         }
-        // a list holds the vertices the block built, not the calls that built them
+        // lists keep built vertices, not calls
         if (displayLists.isRecording()) {
             int block = pipeline.capture(immediate.mode(), immediate.vertices(),
                     immediate.floatCount(), immediate.vertexCount(), immediate.layout());
@@ -336,8 +329,6 @@ public final class GLState implements RenderState {
         restoreBindings();
     }
 
-    // buffer objects and vertex arrays
-
     public VertexArrays arrays() {
         return arrays;
     }
@@ -350,7 +341,7 @@ public final class GLState implements RenderState {
         if (buffer == GraphicsDevice.NO_BUFFER) {
             return;
         }
-        // gl unbinds a deleted buffer from every target it was bound to
+        // gl unbinds a deleted buffer everywhere
         if (arrayBuffer == buffer) {
             arrayBuffer = GraphicsDevice.NO_BUFFER;
         }
@@ -459,7 +450,7 @@ public final class GLState implements RenderState {
         restoreBindings();
     }
 
-    // a list keeps what the arrays held when it was compiled, so it builds a block from them
+    // snapshot array contents
     private void compileArrays(DrawMode mode, int first, int count) {
         ClientArray position = arrays.position();
         if (!position.isEnabled() || count <= 0) {
@@ -523,10 +514,6 @@ public final class GLState implements RenderState {
         restoreBindings();
     }
 
-    /**
-     * draws indices from client memory: webgl reads indices from a buffer only, so they go
-     * through one this state keeps. instances below 0 draw once without instancing.
-     */
     public void drawClientElements(DrawMode mode, IndexType indexType, byte[] indices,
                                    int instances) {
         int previous = elementBuffer;
@@ -546,8 +533,6 @@ public final class GLState implements RenderState {
             bindBuffer(BufferTarget.ELEMENT, previous);
         }
     }
-
-    // shader programs
 
     public void useProgram(int newProgram) {
         program = newProgram;
@@ -602,10 +587,6 @@ public final class GLState implements RenderState {
         return name >= 0 && name < held.size() ? held.get(name) : null;
     }
 
-    /**
-     * gl links whichever stages it was given and leaves the rest fixed-function; webgl needs
-     * both, so the missing one is written here from the state the other stage names.
-     */
     public void completeProgram(int target) {
         BitSet attached = at(attachedShaders, target);
         if (attached == null || attached.cardinality() != 1) {
@@ -679,7 +660,6 @@ public final class GLState implements RenderState {
         }
     }
 
-    /** the values the source gave its uniforms, which gl sets when the program links */
     private void setDefaults(int linked, BitSet attached) {
         boolean bound = false;
         for (int shader = attached.nextSetBit(0); shader >= 0;
@@ -734,14 +714,11 @@ public final class GLState implements RenderState {
         }
     }
 
-    // the pipeline binds its own staging and index buffers to draw; the application's bindings
-    // are gl state and have to survive that
+    // our draws rebind buffers; restore the app's
     private void restoreBindings() {
         device.bindBuffer(BufferTarget.ARRAY, arrayBuffer);
         device.bindBuffer(BufferTarget.ELEMENT, elementBuffer);
     }
-
-    // capability state
 
     public void setTextureEnabled(boolean enabled) {
         if (textureEnabled[activeTexture] == enabled) {
@@ -785,7 +762,6 @@ public final class GLState implements RenderState {
         generation.setMode(activeTexture, coordinate, mode);
     }
 
-    /** gl keeps an eye plane in eye space, so it goes through the modelview's inverse now */
     public void setTextureGenPlane(int coordinate, boolean eye, float a, float b, float c,
                                    float d) {
         float[] inverse = eye ? Matrix4.invert(modelView()) : null;
@@ -808,10 +784,6 @@ public final class GLState implements RenderState {
         return generation;
     }
 
-    /**
-     * capabilities webgl has no stage for: the logic op draws as copy, and polygons only ever
-     * fill, so a line or point offset has nothing to move. glIsEnabled still answers for them.
-     */
     public void setUnstaged(int capability, boolean enabled) {
         switch (capability) {
             case 0x0BF2 -> colorLogicOp = enabled;
@@ -1010,8 +982,6 @@ public final class GLState implements RenderState {
         System.arraycopy(blendColor, 0, into, 0, 4);
     }
 
-    // mirrored server state
-
     public void setDepthTest(boolean enabled) {
         depthTest = enabled;
         device.setDepthTest(enabled);
@@ -1182,7 +1152,6 @@ public final class GLState implements RenderState {
     }
 
     private static final class Texture {
-
         private boolean automaticMipmaps;
         private int[] levels = new int[0];
     }
@@ -1199,8 +1168,6 @@ public final class GLState implements RenderState {
         alphaTestFunc = func;
         alphaTestThreshold = reference;
     }
-
-    // the attribute stack
 
     public void pushAttrib(int mask) {
         if (attributeDepth == attributeStack.size()) {
@@ -1227,7 +1194,7 @@ public final class GLState implements RenderState {
         attributeStack.get(--attributeDepth).restore(this);
     }
 
-    // errors gl itself raises, held until read as a gl error is: the first one sticks
+    // first error sticks until read
 
     private GraphicsError error = GraphicsError.NONE;
 
@@ -1237,14 +1204,11 @@ public final class GLState implements RenderState {
         }
     }
 
-    /** this layer's error first, then the device's */
     public GraphicsError takeError() {
         GraphicsError raised = error;
         error = GraphicsError.NONE;
         return raised == GraphicsError.NONE ? device.takeError() : raised;
     }
-
-    // display lists
 
     public DisplayLists lists() {
         return displayLists;
@@ -1405,8 +1369,6 @@ public final class GLState implements RenderState {
         }
     }
 
-    // queries
-
     public void setNormalRescaling(int capability, boolean enabled) {
         if (capability == 0x0BA1) {
             normalize = enabled;
@@ -1499,8 +1461,6 @@ public final class GLState implements RenderState {
     public double clearDepthValue() {
         return clearDepthValue;
     }
-
-    // matrix loading
 
     public void loadMatrix(float[] matrix) {
         System.arraycopy(matrix, 0, mutable(), 0, 16);

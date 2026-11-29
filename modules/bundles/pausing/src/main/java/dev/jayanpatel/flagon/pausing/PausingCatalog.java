@@ -4,9 +4,7 @@ import dev.jayanpatel.flagon.runtime.ProgramCatalog;
 
 import java.io.IOException;
 
-/** writes the pausing bundle's catalog beside the bundle */
 public final class PausingCatalog {
-
     private PausingCatalog() {
     }
 

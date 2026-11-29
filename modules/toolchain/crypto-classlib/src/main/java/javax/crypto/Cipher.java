@@ -11,11 +11,7 @@ import java.util.Locale;
 
 import javax.crypto.spec.IvParameterSpec;
 
-/**
- * encrypts and decrypts
- */
 public class Cipher {
-
     public static final int ENCRYPT_MODE = 1;
     public static final int DECRYPT_MODE = 2;
     public static final int WRAP_MODE = 3;

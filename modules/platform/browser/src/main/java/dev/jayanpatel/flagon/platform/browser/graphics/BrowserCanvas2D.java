@@ -17,23 +17,18 @@ import org.teavm.jso.typedarrays.Uint8ClampedArray;
 
 import java.util.Locale;
 
-/** {@link Canvas2D} over one OffscreenCanvas */
 final class BrowserCanvas2D implements Canvas2D {
-
     interface Offscreen extends CanvasImageSource {
-
         @JSMethod
         Context getContext(String kind, Options options);
     }
 
     interface Options extends JSObject {
-
         @JSProperty
         void setWillReadFrequently(boolean value);
     }
 
     interface Context extends CanvasRenderingContext2D {
-
         @JSMethod("fill")
         void fillWith(String rule);
 
@@ -51,7 +46,6 @@ final class BrowserCanvas2D implements Canvas2D {
     }
 
     interface Metrics extends JSObject {
-
         @JSProperty
         double getWidth();
 

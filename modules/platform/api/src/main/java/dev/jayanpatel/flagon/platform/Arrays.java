@@ -2,25 +2,14 @@ package dev.jayanpatel.flagon.platform;
 
 import java.lang.reflect.Array;
 
-/**
- * the {@link Array} calls the browser classlib leaves out, which the build sends here.
- */
 public final class Arrays {
-
     private Arrays() {
     }
 
-    /** the one-level form, which the classlib does have, so this only hands it over */
     public static Object newInstance(Class<?> type, int length) {
         return Array.newInstance(type, length);
     }
 
-    /**
-     * an array of arrays, built one level at a time, because the classlib makes only one level
-     * at a time.
-     *
-     * @param lengths how long the array is at each level, outermost first
-     */
     public static Object newInstance(Class<?> type, int... lengths) {
         if (lengths.length == 0) {
             throw new IllegalArgumentException("an array needs at least one length");

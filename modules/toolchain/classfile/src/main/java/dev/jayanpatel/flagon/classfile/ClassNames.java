@@ -8,15 +8,9 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * the ways one class file can reach a {@link Class} it has no instance of: class literals in its
- * code, strings that name a class, and the types of its fields and generic signatures, which
- * reflective readers such as gson construct. names use dots.
- */
 public record ClassNames(String name, Set<String> literals, Set<String> strings,
         Set<String> fieldTypes, Set<String> signatureTypes) {
-    // signatureTypes: the type arguments of the class's own generic signature, as a gson
-    // TypeToken subclass names the type it reads
+    // signatureTypes: own generic type args, for gson TypeToken subclasses
 
     private static final int UTF8 = 1;
     private static final int CLASS = 7;
@@ -133,7 +127,6 @@ public record ClassNames(String name, Set<String> literals, Set<String> strings,
         }
     }
 
-    /** the length of the instruction at {@code at}, operands included */
     static int lengthAt(byte[] code, int at) {
         int op = code[at] & 0xff;
         switch (op) {
@@ -172,7 +165,6 @@ public record ClassNames(String name, Set<String> literals, Set<String> strings,
                 | (code[at + 2] & 0xff) << 8 | code[at + 3] & 0xff;
     }
 
-    /** what a signature holds inside angle brackets, so the type arguments and bounds */
     private static String typeArguments(String signature) {
         StringBuilder inside = new StringBuilder();
         int depth = 0;
@@ -191,7 +183,6 @@ public record ClassNames(String name, Set<String> literals, Set<String> strings,
         return inside.toString();
     }
 
-    /** the classes a descriptor or signature names; a type variable may add a stray name */
     private static void typesIn(String raw, Set<String> into) {
         Matcher found = SIGNATURE_TYPE.matcher(raw);
         while (found.find()) {

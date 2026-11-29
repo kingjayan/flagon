@@ -1,10 +1,6 @@
 package java.lang.management;
 
-/**
- * how much of the heap is in use, and how much of it there can be
- */
 public class MemoryUsage {
-
     private final long init;
     private final long used;
     private final long committed;

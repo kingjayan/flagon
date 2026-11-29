@@ -47,7 +47,7 @@ public final class EventQueue {
         return offerQueued(action, time);
     }
 
-    // flagon: the page's event loop runs a webassembly gc event; under wasi this queue runs it
+    // flagon: page runs gc events; under wasi this queue does
     private static int offerOutside(Event action, long time) {
         return offerWasmGC(action, time);
     }

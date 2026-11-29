@@ -18,18 +18,12 @@ import java.util.Set;
 import java.util.zip.ZipFile;
 import org.junit.jupiter.api.Test;
 
-/**
- * checks the desktop gl classes against lwjgl 3's: a call made here under any name has every
- * lwjgl 3 form, reachable from the same class, and every constant has lwjgl's value.
- */
 class GlSurfaceTest {
-
     private static final String[] VERSIONS =
             {"11", "12", "13", "14", "15", "20", "21", "30", "31", "32", "33"};
 
-    /** calls whose names look like a call made here but are other calls */
     private static final Set<String> OTHER = Set.of(
-            // per draw buffer state, which webgl2 has only through an extension
+            // webgl2 has these only via an extension
             "glColorMaski", "glEnablei", "glDisablei", "glIsEnabledi", "glGetBooleani",
             "glGetBooleani_v");
 
@@ -94,7 +88,6 @@ class GlSurfaceTest {
         }
     }
 
-    /** whether the call is made here, under its lwjgl 3 name or lwjgl 2's shorter one */
     private static boolean madeHere(String name, Set<String> names) {
         if (names.contains(name)) {
             return true;

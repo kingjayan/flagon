@@ -5,9 +5,7 @@ import dev.jayanpatel.flagon.platform.net.Connection;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** a {@link Connection} read as a stream, so java.io code can be pointed at it */
 final class ConnectionStream extends InputStream {
-
     private final Connection connection;
     private boolean ended;
 

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FilePathsTest {
-
     @Test
     void keepsAbsolute() {
         assertEquals("/a/b/c", FilePaths.normalize("/a/b/c"));
@@ -23,7 +22,6 @@ class FilePathsTest {
         assertEquals("/a/b", FilePaths.normalize("/a/./b"));
     }
 
-    /** posix stops at the root rather than reporting an error, and so does this. */
     @Test
     void clampsAtRoot() {
         assertEquals("/", FilePaths.normalize("/../.."));

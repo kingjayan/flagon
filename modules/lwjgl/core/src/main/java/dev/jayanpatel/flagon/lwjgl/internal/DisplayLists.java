@@ -7,15 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.IntConsumer;
 
-/**
- * gl display lists as flat arrays
- */
 public final class DisplayLists {
-
     public static final int COMPILE = 0x1300;
     public static final int COMPILE_AND_EXECUTE = 0x1301;
 
-    /** runs one recorded call. its ints start at {@code at}, and its floats at {@code from} */
     public interface Player {
         void play(int op, int[] codes, int at, float[] values, int from);
     }
@@ -23,9 +18,7 @@ public final class DisplayLists {
     private static final int[] NO_CODES = {};
     private static final float[] NO_VALUES = {};
 
-    /** what a list name holds. one record is op, int count, float count, then its ints */
     private static final class Held {
-
         private final int[] codes;
         private final float[] values;
         private int[] blocks;
@@ -37,7 +30,6 @@ public final class DisplayLists {
         }
     }
 
-    // a list name is its index
     private final List<Held> lists = new ArrayList<>();
     private IntConsumer release = block -> { };
     private Runnable ended = () -> { };
@@ -56,12 +48,10 @@ public final class DisplayLists {
     private static final int FAR = 1 << 16;
     private final Map<Integer, Held> far = new HashMap<>();
 
-    /** a list owns the vertices its blocks uploaded, so they go when the list does */
     public void onRelease(IntConsumer release) {
         this.release = release;
     }
 
-    /** a list's blocks are uploaded together once it ends */
     public void onEnd(Runnable ended) {
         this.ended = ended;
     }
@@ -349,8 +339,7 @@ public final class DisplayLists {
         }
     }
 
-    // gl names are unsigned, so a negative int is a name past 2^31; those, and names far past
-    // the ones handed out, are kept apart from the dense run glGenLists fills
+    // names are unsigned; negatives are past 2^31, kept out of the dense run
     private boolean dense(int name) {
         return name > 0 && name < lists.size() + FAR;
     }

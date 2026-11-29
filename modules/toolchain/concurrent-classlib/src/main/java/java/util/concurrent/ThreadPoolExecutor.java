@@ -3,11 +3,7 @@ package java.util.concurrent;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- green threads to take work off queue
- */
 public class ThreadPoolExecutor extends AbstractExecutorService {
-
     private final BlockingQueue<Runnable> queue;
     private final List<Thread> workers = new ArrayList<>();
     private final int coreSize;
@@ -101,7 +97,7 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
             try {
                 task.run();
             } catch (RuntimeException | Error uncaught) {
-                // a task that throws takes down its own future, never the worker running it
+                // a throwing task fails its future, not the worker
             } finally {
                 synchronized (this) {
                     busy--;

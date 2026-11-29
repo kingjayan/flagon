@@ -42,9 +42,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** {@link GraphicsDevice} on WebGL2 context */
 public final class WebGLGraphicsDevice implements GraphicsDevice {
-
     private final WebGL2 gl;
 
     private final Names<JSObject> handles = new Names<>();
@@ -69,7 +67,7 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
     private int boundRenderbuffer = NO_RENDERBUFFER;
     private JSObject copyTarget;
 
-    // the browser shows the canvas whenever a frame pauses, so drawing goes here until present
+    // browsers show the canvas when a frame pauses, so draw offscreen until present
     private final JSObject screen;
     private final JSObject screenColor;
     private final JSObject screenDepth;
@@ -110,7 +108,6 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
     private boolean alphaMask = true;
 
     private static final class Attributes {
-
         private int elementBuffer = NO_BUFFER;
         private final BitSet enabled = new BitSet();
         private final BitSet described = new BitSet();
@@ -135,7 +132,6 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
                 WebGL2.RENDERBUFFER, screenDepth);
     }
 
-    /** sizes the back buffer to the canvas; call after the canvas changes size */
     public void resizeScreen() {
         if (screenWidth == width() && screenHeight == height()) {
             return;
@@ -155,7 +151,6 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
         }
     }
 
-    /** copies the finished frame to the canvas */
     public void presentScreen() {
         if (es != null) {
             es.present(screenWidth, screenHeight);
@@ -602,8 +597,7 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
         gl.bufferData(targetConstant(target), sizeInBytes, usageConstant(usage));
     }
 
-    // only the prefix the caller means is handed over, so growable arrays cost nothing for the
-    // slack they carry; JsArrays decides whether that is a view or a copy
+    // hand over only the used prefix; JsArrays picks view or copy
     @Override
     public void bufferData(BufferTarget target, byte[] data, int length, BufferUsage usage) {
         gl.bufferData(targetConstant(target), JsArrays.bytes(data, length),
@@ -772,7 +766,7 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
         return isKind(handles.get(program), false);
     }
 
-    // every kind of object shares one table of names, and webgl throws on one of the wrong kind
+    // one name table for all kinds; webgl throws on a wrong kind
     private boolean isKind(JSObject handle, boolean shader) {
         if (handle == null) {
             return false;
@@ -1223,7 +1217,6 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
 
     @Override
     public void bindTexture(int unit, int texture) {
-
         selectUnit(unit);
         boolean tracked = unit < boundTexture.length;
         if (tracked && boundTexture[unit] == texture
@@ -1290,7 +1283,7 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
                     width, height);
             return;
         }
-        // the canvas has no alpha, so webgl refuses a copy into an rgba texture; a blit converts
+        // alpha-less canvas can't copy into rgba; blit instead
         if (copyTarget == null) {
             copyTarget = gl.createFramebuffer();
         }

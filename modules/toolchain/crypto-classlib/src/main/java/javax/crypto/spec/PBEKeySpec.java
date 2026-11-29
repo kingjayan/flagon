@@ -3,9 +3,7 @@ package javax.crypto.spec;
 import java.security.spec.KeySpec;
 import java.util.Arrays;
 
-/** a password, and the salt, rounds and length a key is derived with */
 public class PBEKeySpec implements KeySpec {
-
     private char[] password;
     private final byte[] salt;
     private final int iterationCount;

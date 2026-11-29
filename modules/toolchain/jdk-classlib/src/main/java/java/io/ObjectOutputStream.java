@@ -8,13 +8,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * java serialization, writing the stream format the jvm writes, byte for byte where the objects
- * are the same: the same block data, handles and class descriptors.
- */
 public class ObjectOutputStream extends OutputStream
         implements ObjectOutput, ObjectStreamConstants {
-
     private static final int MAX_BLOCK_SIZE = 1024;
 
     private final OutputStream out;
@@ -24,7 +19,6 @@ public class ObjectOutputStream extends OutputStream
     private boolean blkmode;
     private final Map<Object, Integer> handles = new IdentityHashMap<>();
     private final Map<Object, Object> subs = new IdentityHashMap<>();
-    /** one copy per wrapper, so a jdk form names it once and refers back after */
     private final Map<Object, Object> copies = new IdentityHashMap<>();
     private int depth;
     private boolean enableReplace;
@@ -276,7 +270,6 @@ public class ObjectOutputStream extends OutputStream
         writeUtfBody(str);
     }
 
-    /** switches block data on or off, writing out what was held for the mode it leaves */
     boolean setBlockDataMode(boolean mode) throws IOException {
         if (blkmode == mode) {
             return blkmode;
@@ -351,7 +344,6 @@ public class ObjectOutputStream extends OutputStream
         }
     }
 
-    /** writes null, a back reference, a class or a descriptor, and says whether it did */
     private boolean written(Object obj, boolean unshared) throws IOException {
         if (obj == null) {
             writeRaw(TC_NULL);
@@ -528,7 +520,6 @@ public class ObjectOutputStream extends OutputStream
         writeValues(level, values);
     }
 
-    /** a level's field values, in its field order: primitives as bytes, then each object */
     void writeValues(ObjectStreamClass level, Object[] values) throws IOException {
         boolean old = setBlockDataMode(false);
         for (int at = 0; at < values.length; at++) {
@@ -606,7 +597,6 @@ public class ObjectOutputStream extends OutputStream
     }
 
     public abstract static class PutField {
-
         public PutField() {
         }
 
@@ -633,7 +623,6 @@ public class ObjectOutputStream extends OutputStream
     }
 
     private final class PutFieldImpl extends PutField {
-
         private final ObjectStreamClass desc;
         private final Object[] values;
         private final Map<String, Integer> index = new HashMap<>();
@@ -712,7 +701,6 @@ public class ObjectOutputStream extends OutputStream
         return copies.computeIfAbsent(wrapper, ignored -> copy.get());
     }
 
-    /** the objects a list or map holds, for the jdk forms */
     static List<Object> entries(Map<?, ?> map) {
         List<Object> flat = new ArrayList<>();
         for (Map.Entry<?, ?> entry : map.entrySet()) {

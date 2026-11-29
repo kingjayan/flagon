@@ -1,10 +1,6 @@
 package java.awt.datatransfer;
 
-/**
- * what kind of thing a clipboard is holding
- */
 public class DataFlavor {
-
     public static final DataFlavor stringFlavor = new DataFlavor(String.class, "Unicode String");
 
     private final Class<?> type;

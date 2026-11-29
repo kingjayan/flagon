@@ -1,11 +1,6 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
-/**
- * where each attribute sits in a vertex, for every layout mask. the mask has few bits, so every
- * answer is precomputed and the draw path only indexes a table.
- */
 final class ImmediateLayout {
-
     static final int COLOR = 1;
     static final int NORMAL = 2;
     static final int TEX_COORD = 4;

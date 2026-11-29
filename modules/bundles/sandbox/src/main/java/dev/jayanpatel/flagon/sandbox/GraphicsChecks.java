@@ -30,23 +30,14 @@ import java.util.List;
 
 import javax.imageio.ImageIO;
 
-/**
- * the java.awt and javax.imageio behavior a page must match. the jvm test checks these lines
- * are what the jdk says, and the browser test checks a bundle says the same. pixels here are
- * ones both draw exactly: no antialiased edges, no fonts.
- */
+// jvm test pins these to the jdk; browser test matches them
 public final class GraphicsChecks {
-
-    /** 4x2 pixels: red, green, blue, white, black, grey, 0x123456, 0xfedcba; the jdk wrote them */
     private static final String BMP = "Qk1OAAAAAAAAADYAAAAoAAAABAAAAAIAAAABABgAAAAAABgAAAAAAAAAA"
             + "AAAAAAAAAAAAAAAAAAAgICAVjQSutz+AAD/AP8A/wAA////";
-    /** the same pixels with the last one transparent */
     private static final String GIF = "R0lGODlhBAACAIIAAP8AAAD/AAAA/////wAAAICAgBI0Vv7cuiH5BAE"
             + "AAAcALAAAAAAEAAIAAAgMAAEEEDCAQAEDBwICADs=";
-    /** the same pixels, interlaced */
     private static final String PNG = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAAGHzdqiAAAAHElEQVR4"
             + "XmP4zwAC/0Ho/38wp6GhQcgk7N+dXQCC4QqrKBNqAwAAAABJRU5ErkJggg==";
-    /** 8x8 of 0x3366cc */
     private static final String JPEG = "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQ"
             + "NDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgND"
             + "RgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAA"
@@ -440,7 +431,6 @@ public final class GraphicsChecks {
         out.add("data is a copy " + (image.getRGB(0, 0) != 7));
     }
 
-    /** shapes on whole pixels, which a canvas covers exactly too */
     private static void canvas(List<String> out) {
         BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
@@ -498,7 +488,6 @@ public final class GraphicsChecks {
         }
     }
 
-    /** each pixel as hex, rows split by a bar; a clear pixel is 0 whatever its colour */
     private static String rows(BufferedImage image) {
         StringBuilder written = new StringBuilder();
         for (int y = 0; y < image.getHeight(); y++) {

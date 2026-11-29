@@ -26,31 +26,19 @@ import java.util.zip.GZIPOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/**
- * packs a bundle's resources: {@code <resources> <pack> [<cache>] [--vorbis-quality=N]
- * [--apart-from=BYTES] [--apart=GLOB,...]}, where the cache keeps transcoded audio between builds.
- * resources at least {@code --apart-from} bytes, or named by an {@code --apart} glob, go beside
- * the pack in {@code <name>.files/}, named by their sha-256, and the page fetches them after the
- * program starts. a glob also matches a launcher asset object by its names in the asset index.
- */
 public final class WriteResourcePack {
-
     static final byte[] MAGIC = "FLGNPK04".getBytes(StandardCharsets.US_ASCII);
 
     static final int INSIDE = 0;
     static final int APART = 1;
-    /** added to the place: the file sits beside the jars, so java.io.File finds it as well */
     static final int SHIPPED = 2;
 
     private static final int BUFFER = 1 << 16;
 
-    /** where one resource comes from; a shipped one sat in a folder beside the jars */
     record Item(Path source, String entry, boolean shipped) {
     }
 
-    /** how to pack; a null quality leaves audio as it is, and an apartFrom of 0 keeps all in */
     record Options(Integer vorbisQuality, int apartFrom, List<Pattern> apart, Path cache) {
-
         static Options parse(String[] args) {
             Integer quality = null;
             int apartFrom = 0;
@@ -81,7 +69,6 @@ public final class WriteResourcePack {
         }
     }
 
-    /** {@code **} matches across folders, {@code *} and {@code ?} within one */
     static Pattern glob(String glob) {
         StringBuilder regex = new StringBuilder();
         for (int at = 0; at < glob.length(); at++) {
@@ -115,8 +102,7 @@ public final class WriteResourcePack {
                         options.cache()), "vorbis-q" + options.vorbisQuality());
         Path apart = apartOf(pack);
         clear(apart);
-        // the whole pack is gzipped, and the browser unzips it natively as it arrives; each
-        // resource then sits in it as is, ready to read
+        // gzipped whole; the browser inflates as it streams
         try (OutputStream out = new GZIPOutputStream(
                 new BufferedOutputStream(Files.newOutputStream(pack), BUFFER), BUFFER)) {
             write(files, shrunk, options, apart, out);
@@ -126,7 +112,6 @@ public final class WriteResourcePack {
                 : "packed " + files.size() + " resources from " + given + " into " + pack);
     }
 
-    /** where the resources kept out of the pack go */
     static Path apartOf(Path pack) {
         String name = pack.getFileName().toString();
         int dot = name.lastIndexOf('.');
@@ -144,7 +129,6 @@ public final class WriteResourcePack {
         }
     }
 
-    /** each vorbis file that re-encodes smaller, by name */
     static Map<String, byte[]> shrink(Map<String, Item> files, Vorbis vorbis, String key)
             throws IOException, InterruptedException {
         ExecutorService pool = Executors.newFixedThreadPool(
@@ -152,7 +136,7 @@ public final class WriteResourcePack {
         try {
             Map<String, Future<byte[]>> pending = new LinkedHashMap<>();
             for (Map.Entry<String, Item> file : files.entrySet()) {
-                // a loose file's content decides, as a launcher names its assets by hash alone
+                // hashed by content, like launcher assets
                 Item item = file.getValue();
                 if (item.entry() != null
                         && !file.getKey().toLowerCase(Locale.ROOT).endsWith(".ogg")) {
@@ -221,7 +205,7 @@ public final class WriteResourcePack {
         if (jars.isEmpty()) {
             return List.of(given);
         }
-        // loose files beside the jars, such as game assets, after them so a jar keeps its names
+        // loose folders after jars so jar names win
         jars.addAll(folders);
         return jars;
     }
@@ -250,7 +234,6 @@ public final class WriteResourcePack {
         }
     }
 
-    /** native libraries, signatures, editor files and license texts no program reads */
     private static final Set<String> UNWANTED = Set.of(
             "class", "so", "dll", "dylib", "jnilib", "a", "lib", "pdb", "sha1", "md5",
             "sf", "dsa", "rsa", "ec", "swp", "swo", "bak", "orig", "html", "htm");
@@ -265,7 +248,7 @@ public final class WriteResourcePack {
                 && !file.endsWith("~")
                 && !file.equals(".ds_store")
                 && !lower.equals("meta-inf/manifest.mf")
-                // log4j 2.0 loads every class this lists, used or not; without it, log4j scans
+                // log4j 2.0 loads every class this lists; without it, it scans
                 && !lower.equals("org/apache/logging/log4j/core/config/plugins/log4j2plugins.dat")
                 && !lower.startsWith("meta-inf/flagon/")
                 && !lower.startsWith("meta-inf/maven/")
@@ -277,11 +260,9 @@ public final class WriteResourcePack {
         write(files, Map.of(), new Options(null, 0, List.of(), null), null, out);
     }
 
-    /** one resource as it goes into the pack */
     private record Packed(String name, Item item, byte[] raw, boolean apart) {
     }
 
-    /** resources the options keep apart go to {@code apart} */
     static void write(Map<String, Item> files, Map<String, byte[]> replaced, Options options,
                       Path apart, OutputStream out) throws IOException {
         Map<String, byte[]> read = new LinkedHashMap<>();
@@ -298,8 +279,7 @@ public final class WriteResourcePack {
             packed.add(new Packed(file.getKey(), file.getValue(), raw,
                     isApart(file.getKey(), raw, indexed, options)));
         }
-        // gzip finds repeats only 32 KiB back, so files of one kind go together. the page
-        // fetches the ones kept apart in pack order, so the smallest come in first
+        // gzip's window is 32 KiB, so group by kind; loose files load smallest first
         packed.sort(Comparator.comparing(Packed::apart)
                 .thenComparingInt(file -> file.apart() ? file.raw().length : kindOf(file.raw()))
                 .thenComparing(Packed::name));
@@ -342,7 +322,6 @@ public final class WriteResourcePack {
     private static final Pattern OBJECT =
             Pattern.compile("\"([^\"]+)\"\\s*:\\s*\\{\\s*\"hash\"\\s*:\\s*\"([0-9a-f]{40})\"");
 
-    /** the names a launcher asset index gives each object under assets/objects/, by entry */
     private static Map<String, List<String>> assetNames(Map<String, byte[]> read) {
         Map<String, List<String>> names = new LinkedHashMap<>();
         for (Map.Entry<String, byte[]> file : read.entrySet()) {
@@ -361,7 +340,6 @@ public final class WriteResourcePack {
         return names;
     }
 
-    /** vorbis, then png, then the rest */
     private static int kindOf(byte[] raw) {
         if (startsWith(raw, "OggS")) {
             return 0;
@@ -381,9 +359,7 @@ public final class WriteResourcePack {
         return true;
     }
 
-    /** holds one jar open across its resources */
     private static final class Jars implements AutoCloseable {
-
         private Path at;
         private ZipFile open;
 

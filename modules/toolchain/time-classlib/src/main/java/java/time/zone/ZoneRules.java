@@ -6,10 +6,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import org.teavm.classlib.impl.unicode.Intl;
 
-/** the offsets of a zone: fixed, or what Intl says a region keeps at each instant */
 public final class ZoneRules {
-
-    /** the instants javascript dates reach */
     private static final double LIMIT = 8.64e15;
 
     private final ZoneOffset fixed;
@@ -24,7 +21,6 @@ public final class ZoneRules {
         return new ZoneRules(offset, null);
     }
 
-    /** flagon: rules that ask Intl, or null for a region Intl does not know */
     public static ZoneRules ofRegion(String region) {
         if (Intl.offsetSeconds(region, System.currentTimeMillis()) == Integer.MIN_VALUE) {
             return null;
@@ -47,10 +43,8 @@ public final class ZoneRules {
         return seconds == Integer.MIN_VALUE ? 0 : seconds;
     }
 
-    // arrays and plain calls, no List: a List call can pause in a dev build, which makes every
-    // getLong, and then every toString, async
+    // arrays, not List: List calls can pause in dev builds and make toString async
 
-    /** @return the transition near the local time, when it falls in a gap or an overlap */
     public ZoneOffsetTransition getTransition(LocalDateTime localDateTime) {
         if (fixed != null) {
             return null;

@@ -4,7 +4,6 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
-/** https://developer.mozilla.org/docs/Web/API/WebTransport/close */
 public interface WebTransportCloseInfo extends JSObject {
     static WebTransportCloseInfo create(int closeCode, String reason) {
         WebTransportCloseInfo info = JSObjects.create();

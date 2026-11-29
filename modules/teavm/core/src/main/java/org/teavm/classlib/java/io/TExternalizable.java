@@ -19,7 +19,7 @@ import java.io.IOException;
 import java.io.ObjectInput;
 import java.io.ObjectOutput;
 
-/** stock teavm leaves this empty; java serialization, in toolchain/jdk-classlib, calls both */
+// stock teavm leaves this empty; jdk-classlib serialization calls both
 public interface TExternalizable extends TSerializable {
     void writeExternal(ObjectOutput out) throws IOException;
 

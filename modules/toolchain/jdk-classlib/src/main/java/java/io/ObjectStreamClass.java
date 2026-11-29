@@ -15,13 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * a class as java serialization describes it: its name, serialVersionUID, flags and fields, and,
- * for a class here, how to reach its fields and its serialization methods. jdk classes, whose
- * browser classlib differs from the jdk's inside, are described by {@link JdkForms}.
- */
 public class ObjectStreamClass implements Serializable {
-
     public static final ObjectStreamField[] NO_FIELDS = new ObjectStreamField[0];
 
     private static final Map<Class<?>, ObjectStreamClass> LOCAL = new HashMap<>();
@@ -33,7 +27,6 @@ public class ObjectStreamClass implements Serializable {
     ObjectStreamClass superDesc;
 
     Class<?> cl;
-    /** the jdk form behind this level, or null for a class of the application */
     JdkForms.Level form;
     Field[] slots;
     Method writeObjectMethod;
@@ -50,7 +43,6 @@ public class ObjectStreamClass implements Serializable {
     ObjectStreamClass() {
     }
 
-    /** the descriptor of a serializable class, or null for any other */
     public static ObjectStreamClass lookup(Class<?> cl) {
         ObjectStreamClass desc = lookupAny(cl);
         return desc.serializable || desc.externalizable ? desc : null;
@@ -103,7 +95,6 @@ public class ObjectStreamClass implements Serializable {
         return (flags & ObjectStreamConstants.SC_BLOCK_DATA) != 0;
     }
 
-    /** this class and its serializable superclasses, the topmost first */
     List<ObjectStreamClass> hierarchy() {
         List<ObjectStreamClass> levels = new ArrayList<>();
         for (ObjectStreamClass at = this; at != null; at = at.superDesc) {
@@ -221,7 +212,6 @@ public class ObjectStreamClass implements Serializable {
         }
     }
 
-    /** the declared serialVersionUID, or the default the build computed from the class file */
     private static long serialId(Class<?> cl, boolean record) {
         Field declared = find(() -> cl.getDeclaredField("serialVersionUID"));
         if (declared != null && Modifier.isStatic(declared.getModifiers())) {
@@ -229,7 +219,6 @@ public class ObjectStreamClass implements Serializable {
                 declared.setAccessible(true);
                 return ((Number) declared.get(null)).longValue();
             } catch (IllegalAccessException | ClassCastException unread) {
-                // falls back to the default
             }
         }
         if (record) {
@@ -241,7 +230,6 @@ public class ObjectStreamClass implements Serializable {
         return 0L;
     }
 
-    /** an array's default serialVersionUID: its name and modifiers, which is all the jdk hashes */
     private static long arrayId(Class<?> cl) {
         Class<?> item = cl;
         while (item.isArray()) {
@@ -299,7 +287,6 @@ public class ObjectStreamClass implements Serializable {
         return found;
     }
 
-    /** writeReplace or readResolve, which a subclass inherits unless the method is private */
     private static Method inherited(Class<?> cl, String method) {
         for (Class<?> at = cl; at != null; at = at.getSuperclass()) {
             Class<?> owner = at;

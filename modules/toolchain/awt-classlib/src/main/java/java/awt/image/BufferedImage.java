@@ -8,13 +8,7 @@ import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.Transparency;
 
-/**
- * one 0xAARRGGBB int per pixel whatever the type; an opaque type keeps no alpha bits, as the
- * jdk's do. shapes and text are drawn on a canvas copy, which is sent the pixels again whenever
- * java may have changed them.
- */
 public class BufferedImage extends Image implements RenderedImage, Transparency {
-
     public static final int TYPE_INT_RGB = 1;
     public static final int TYPE_INT_ARGB = 2;
     public static final int TYPE_INT_ARGB_PRE = 3;
@@ -159,12 +153,10 @@ public class BufferedImage extends Image implements RenderedImage, Transparency 
         return opaque() ? argb & 0x00FFFFFF : argb;
     }
 
-    /** java wrote the pixels, so the canvas copy is out of date */
     void changed() {
         surfaceCurrent = false;
     }
 
-    /** @return the canvas copy, holding the pixels as they are now */
     Canvas2D surface() {
         if (surface == null) {
             surface = Platforms.get().drawing().canvas(width, height);
@@ -183,7 +175,6 @@ public class BufferedImage extends Image implements RenderedImage, Transparency 
         return surface;
     }
 
-    /** copies what the canvas drew in this area back into the pixels */
     void drawn(int x, int y, int areaWidth, int areaHeight) {
         int[] pixels = pixels();
         surface.get(pixels, y * width + x, width, x, y, areaWidth, areaHeight);

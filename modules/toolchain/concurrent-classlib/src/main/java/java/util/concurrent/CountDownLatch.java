@@ -1,8 +1,6 @@
 package java.util.concurrent;
 
-/** a gate the frame loop can wait at while workers finish. */
 public class CountDownLatch {
-
     private int count;
 
     public CountDownLatch(int count) {

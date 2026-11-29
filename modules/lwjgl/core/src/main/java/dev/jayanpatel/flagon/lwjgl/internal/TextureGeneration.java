@@ -2,13 +2,7 @@ package dev.jayanpatel.flagon.lwjgl.internal;
 
 import java.util.Arrays;
 
-/**
- * glTexGen: which of each unit's s, t, r and q coordinates the vertex shader makes from the
- * position, and the planes it makes them with. the defaults are gl's.
- */
 public final class TextureGeneration {
-
-    // a coordinate's mode, as the shader numbers them; OFF is also what a disabled one reads
     public static final int OFF = 0;
     public static final int OBJECT_LINEAR = 1;
     public static final int EYE_LINEAR = 2;
@@ -28,14 +22,13 @@ public final class TextureGeneration {
         this.revision = revision;
         Arrays.fill(modes, EYE_LINEAR);
         for (int unit = 0; unit < VertexArrays.UNITS; unit++) {
-            // s takes x and t takes y; r and q planes start at zero
+            // r and q planes start at zero
             int s = unit * COORDINATES * 4;
             objectPlanes[s] = eyePlanes[s] = 1.0f;
             objectPlanes[s + 5] = eyePlanes[s + 5] = 1.0f;
         }
     }
 
-    /** whether any coordinate of any unit is generated */
     public boolean generates() {
         return generating > 0;
     }
@@ -76,12 +69,10 @@ public final class TextureGeneration {
         revision.bump(Revision.GENERATION);
     }
 
-    /** each coordinate's mode, or OFF where it is not enabled; four to a unit */
     public int[] codes() {
         return codes;
     }
 
-    /** four floats to a plane, four planes to a unit */
     public float[] objectPlanes() {
         return objectPlanes;
     }

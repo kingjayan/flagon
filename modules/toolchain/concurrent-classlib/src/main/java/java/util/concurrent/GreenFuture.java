@@ -1,8 +1,6 @@
 package java.util.concurrent;
 
-/** a result that arrives later, waited on by suspending the green thread that asked for it. */
 class GreenFuture<V> implements Future<V> {
-
     private final Callable<V> work;
 
     private boolean done;
@@ -15,7 +13,6 @@ class GreenFuture<V> implements Future<V> {
         this.work = work;
     }
 
-    /** @return false when the task was cancelled before anything ran it */
     synchronized boolean claim() {
         if (cancelled) {
             return false;

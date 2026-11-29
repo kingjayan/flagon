@@ -9,11 +9,8 @@ import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-/** holds each jar open for the whole run */
 final class OpenJars implements AutoCloseable {
-
     record Opened(Path path, JarFile jar, List<JarEntry> entries) {
-
         String name() {
             return path.getFileName().toString();
         }
@@ -43,7 +40,6 @@ final class OpenJars implements AutoCloseable {
             try {
                 opened.jar().close();
             } catch (IOException done) {
-                // the run is over
             }
         }
     }

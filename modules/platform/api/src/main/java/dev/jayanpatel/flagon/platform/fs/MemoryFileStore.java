@@ -5,14 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * a {@link FileStore} in the heap, for hosts with no storage of their own
- */
 public final class MemoryFileStore implements FileStore {
-
     private static final byte[] NO_DATA = new byte[0];
 
-    /** a directory keeps no bytes */
     private record Entry(byte[] bytes, long modified, boolean directory) {
     }
 

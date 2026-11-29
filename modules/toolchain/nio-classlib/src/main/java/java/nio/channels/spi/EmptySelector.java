@@ -6,9 +6,7 @@ import java.nio.channels.Selector;
 import java.util.Collections;
 import java.util.Set;
 
-/** a page has no channel to select, so a select is a wait that only a wakeup or the time ends */
 final class EmptySelector extends AbstractSelector {
-
     private final Object lock = new Object();
     private boolean woken;
     private boolean open = true;
@@ -59,7 +57,7 @@ final class EmptySelector extends AbstractSelector {
                 try {
                     lock.wait(left);
                 } catch (InterruptedException interrupted) {
-                    // a select returns early when its thread is interrupted, leaving the flag set
+                    // select returns early on interrupt, flag kept
                     Thread.currentThread().interrupt();
                     break;
                 }

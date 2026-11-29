@@ -3,11 +3,7 @@ package dev.jayanpatel.flagon.platform;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- addShutdownHook, removeShutdownHook and exit
- */
 public final class ShutdownHooks {
-
     private static final List<Thread> HOOKS = new ArrayList<>();
 
     private static boolean shuttingDown;

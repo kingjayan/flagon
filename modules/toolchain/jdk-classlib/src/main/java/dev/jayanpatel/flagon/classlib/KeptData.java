@@ -7,13 +7,7 @@ import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * the lines dev.jayanpatel.flagon.shims.WriteReflectionData wrote into a class, for the reflection
- * types and the serialization this classlib adds.
- * dev.jayanpatel.flagon.platform.ClassData reads the same lines.
- */
 public final class KeptData {
-
     private static final String METHOD = "$flagon$reflection";
 
     public final String text;
@@ -38,7 +32,6 @@ public final class KeptData {
         }
     }
 
-    /** the fields of each line with the given tag */
     public java.util.List<String[]> lines(char tag) {
         java.util.List<String[]> found = new java.util.ArrayList<>();
         for (String line : text.split("\n")) {

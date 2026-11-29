@@ -15,7 +15,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class StagingArraysTest {
-
     private RecordingGraphicsDevice device;
     private StagingArrays staging;
     private VertexArrays arrays;
@@ -93,7 +92,6 @@ class StagingArraysTest {
         assertEquals(0, client.position());
     }
 
-    /** position and color interleaved in one buffer, the way minecraft lays out a vertex */
     @Test
     void sharesInterleavedUpload() {
         ByteBuffer vertices = ByteBuffer.allocateDirect(2 * 16).order(ByteOrder.nativeOrder());

@@ -10,13 +10,7 @@ import java.nio.FloatBuffer;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-/**
- * points attribute slots at their data, uploading anything that lives in client memory. a draw
- * first says what each array needs, so arrays interleaved in one client buffer share one upload.
- */
 public final class StagingArrays {
-
-    /** upload every element */
     public static final int WHOLE = -1;
 
     private static final long HASH_BASE = 0xcbf29ce484222325L;
@@ -28,7 +22,6 @@ public final class StagingArrays {
     private final Object[] scratch;
     private final long[] uploaded;
 
-    /** one client buffer's part in the coming draw, uploaded into the staging buffer at index */
     private static final class Needed {
         final int index;
         int fromElement;
@@ -52,12 +45,10 @@ public final class StagingArrays {
         this.uploaded = new long[slots];
     }
 
-    /** forgets what the last draw needed */
     public void begin() {
         needed.clear();
     }
 
-    /** the vertices a draw reads from an array in client memory; call before binding it */
     public void need(ClientArray array, int first, int count) {
         Buffer client = array.client();
         if (array.buffer() != GraphicsDevice.NO_BUFFER || client == null) {
@@ -70,7 +61,6 @@ public final class StagingArrays {
             int fromByte = array.offset() + first * array.stride();
             int toByte = array.offset() + (first + count - 1) * array.stride()
                     + array.components() * array.type().sizeInBytes();
-            // whole elements only
             fromElement = Math.max(0, fromByte / elementSize);
             toElement = Math.min(toElement, (toByte + elementSize - 1) / elementSize);
         }
@@ -83,10 +73,6 @@ public final class StagingArrays {
         }
     }
 
-    /**
-     * @param base the vertex index 0 reads, folded into the offset so a quad draw needs no
-     *             index rewrite
-     */
     public void bind(int slot, ClientArray array, int base) {
         if (array.buffer() != GraphicsDevice.NO_BUFFER) {
             device.bindBuffer(BufferTarget.ARRAY, array.buffer());
@@ -124,7 +110,7 @@ public final class StagingArrays {
     private void upload(int slot, Buffer client, int fromElement, int toElement) {
         int elementSize = Buffers.elementSize(client);
         int size = client.limit() * elementSize;
-        // a resize empties the buffer, so the next upload has to run
+        // resize empties the buffer
         boolean emptied = sizes[slot] != size;
         if (emptied) {
             device.bufferData(BufferTarget.ARRAY, size, BufferUsage.STREAM);
@@ -133,7 +119,6 @@ public final class StagingArrays {
         if (toElement <= fromElement) {
             return;
         }
-        // floats and bytes go straight to the device
         int elements = toElement - fromElement;
         int offset = fromElement * elementSize;
         if (client instanceof FloatBuffer floats) {
@@ -156,7 +141,6 @@ public final class StagingArrays {
         }
     }
 
-    /** the client buffer is written where this class cannot see, so only the bytes can tell */
     private boolean skip(int slot, long fingerprint, boolean emptied) {
         if (!emptied && uploaded[slot] == fingerprint) {
             return true;
@@ -181,7 +165,6 @@ public final class StagingArrays {
         return mixed;
     }
 
-    /** the same bytes at another offset are another upload */
     private static long seed(int elements, int offset) {
         return ((HASH_BASE ^ elements) * HASH_PRIME ^ offset) * HASH_PRIME;
     }

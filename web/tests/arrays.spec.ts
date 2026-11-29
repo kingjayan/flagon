@@ -22,9 +22,6 @@ async function runDemo(page: Page, backend: Backend): Promise<void> {
 
 for (const backend of BACKENDS) {
     test.describe(`vertex arrays on ${backend}`, () => {
-        /**
-     all four corners are covered only if both indexed triangles were issued
-     */
         test('draws indexed quad from vbo', async ({ page }) => {
             await runDemo(page, backend);
 
@@ -35,9 +32,6 @@ for (const backend of BACKENDS) {
             expectColor(await readPixel(page, 282, 265), GREEN, 'top-right corner');
         });
 
-        /**
-     the vertex colors are unsigned bytes
-     */
         test('normalizes byte colors', async ({ page }) => {
             await runDemo(page, backend);
             expect((await readPixel(page, 176, 180))[1]).toBeGreaterThan(200);
@@ -54,7 +48,6 @@ for (const backend of BACKENDS) {
             expectColor(await readPixel(page, 5, 5), CLEAR, 'clear color');
         });
 
-        /** the pointer is set over one buffer whose contents change every frame. */
         test('rereads client array', async ({ page }) => {
             await runDemo(page, backend);
 
@@ -79,7 +72,6 @@ for (const backend of BACKENDS) {
             );
         });
 
-        /** the handle table has to hand a deleted name back, or a long session grows it forever */
         test('reuses deleted buf name', async ({ page }) => {
             await runDemo(page, backend);
 

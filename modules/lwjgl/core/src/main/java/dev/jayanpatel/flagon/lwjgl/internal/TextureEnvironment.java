@@ -2,12 +2,7 @@ package dev.jayanpatel.flagon.lwjgl.internal;
 
 import java.util.Arrays;
 
-/**
- * how each texture unit folds its sample into the color, with the GL_COMBINE settings the
- * shader reads as codes. the defaults are gl's.
- */
 public final class TextureEnvironment {
-
     public static final int MODULATE = 0;
     public static final int REPLACE = 1;
     public static final int ADD = 2;
@@ -15,7 +10,6 @@ public final class TextureEnvironment {
     public static final int DECAL = 4;
     public static final int BLEND = 5;
 
-    // a combine function, as the shader numbers them
     public static final int FUNCTION_REPLACE = 0;
     public static final int FUNCTION_MODULATE = 1;
     public static final int FUNCTION_ADD = 2;
@@ -23,20 +17,20 @@ public final class TextureEnvironment {
     public static final int FUNCTION_INTERPOLATE = 4;
     public static final int FUNCTION_SUBTRACT = 5;
 
-    // a combine source; GL_TEXTUREn is SOURCE_UNIT + n
+    // GL_TEXTUREn is SOURCE_UNIT + n
     public static final int SOURCE_TEXTURE = 0;
     public static final int SOURCE_CONSTANT = 1;
     public static final int SOURCE_PRIMARY_COLOR = 2;
     public static final int SOURCE_PREVIOUS = 3;
     public static final int SOURCE_UNIT = 4;
 
-    // a combine operand; an alpha operand is one of the last two
+    // alpha operands are the last two
     public static final int OPERAND_COLOR = 0;
     public static final int OPERAND_ONE_MINUS_COLOR = 1;
     public static final int OPERAND_ALPHA = 2;
     public static final int OPERAND_ONE_MINUS_ALPHA = 3;
 
-    // where each combine setting sits in a unit's codes, which go up as four ivec4s
+    // slots in a unit's four ivec4 codes
     public static final int RGB_FUNCTION = 0;
     public static final int RGB_SOURCE = 1;
     public static final int ALPHA_FUNCTION = 4;
@@ -77,7 +71,6 @@ public final class TextureEnvironment {
         }
     }
 
-    /** every unit's codes back to back, CODES to a unit */
     public int[] codes() {
         return codes;
     }
@@ -89,7 +82,6 @@ public final class TextureEnvironment {
         }
     }
 
-    /** every unit's GL_TEXTURE_ENV_COLOR, four floats to a unit */
     public float[] colors() {
         return colors;
     }
@@ -102,7 +94,6 @@ public final class TextureEnvironment {
         colors[unit * 4 + 3] = alpha;
     }
 
-    /** every unit's GL_RGB_SCALE then GL_ALPHA_SCALE */
     public float[] scales() {
         return scales;
     }

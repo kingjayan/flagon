@@ -4,7 +4,6 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
-/** where the video encoder sends its output and its errors */
 public interface VideoEncoderInit extends JSObject {
     static VideoEncoderInit create(EncodedVideoChunkOutputCallback output,
             WebCodecsErrorCallback error) {

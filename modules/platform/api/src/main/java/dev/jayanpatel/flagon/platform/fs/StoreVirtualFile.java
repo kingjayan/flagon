@@ -9,12 +9,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * a file in the store, or one the program shipped beside its jars. a shipped one reads only and
- * is found without asking the store, since the store suspends and a read may hold a lock
- */
 final class StoreVirtualFile implements VirtualFile {
-
     private final FileStore store;
     private final WriteBehind writes;
     private final String path;
@@ -38,7 +33,6 @@ final class StoreVirtualFile implements VirtualFile {
         return Resources.isShippedFolder(path);
     }
 
-    /** makes a shipped folder, and those above it, real, so something can be put in it */
     private boolean stored(String folder) {
         if (store.isDirectory(folder)) {
             return true;
@@ -85,7 +79,7 @@ final class StoreVirtualFile implements VirtualFile {
         try {
             return new StoreFileAccessor(store, writes, path, writable, append);
         } catch (FileStoreException e) {
-            // another thread moved or deleted it after the check; java.io reports it missing
+            // moved or deleted since the check
             return null;
         }
     }

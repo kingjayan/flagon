@@ -9,7 +9,6 @@ import org.teavm.vm.spi.TeaVMPlugin;
 import java.util.Map;
 
 public final class SendClassCalls implements TeaVMPlugin, ClassHolderTransformer {
-
     private static final String SUBJECT = "java.lang.Class";
     private static final String CLASSES = "dev.jayanpatel.flagon.platform.Classes";
 
@@ -19,10 +18,7 @@ public final class SendClassCalls implements TeaVMPlugin, ClassHolderTransformer
             "getProtectionDomain", "getProtectionDomain",
             "getResource", "getResource");
 
-    /**
-     * sent from application code only. the classlib calls some of these itself: Class inside
-     * getDeclaredMethod, and the generic type factory, which must not reach Method.invoke
-     */
+    // app code only; the classlib's own calls must not reach Method.invoke
     private static final Map<String, String> ADDED = Map.ofEntries(
             Map.entry("getGenericSuperclass", "getGenericSuperclass"),
             Map.entry("getGenericInterfaces", "getGenericInterfaces"),

@@ -1,8 +1,6 @@
 package java.awt.geom;
 
-/** a path with its curves cut into lines no further than {@code flatness} from the curve */
 public class FlatteningPathIterator implements PathIterator {
-
     private final PathIterator source;
     private final double flatness;
     private final int limit;

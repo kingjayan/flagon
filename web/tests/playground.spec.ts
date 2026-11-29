@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 
 test.describe.configure({ timeout: 90_000 });
 
-/** replaces the editor's text the way a paste does */
 async function paste(page: Page, source: string): Promise<void> {
     await page.locator('#code').evaluate((code, text) => {
         code.focus();
@@ -10,7 +9,7 @@ async function paste(page: Page, source: string): Promise<void> {
         const data = new DataTransfer();
         data.setData('text/plain', text);
         const event = new ClipboardEvent('paste', { cancelable: true });
-        // firefox drops clipboardData passed to the constructor
+        // firefox drops ctor clipboardData
         Object.defineProperty(event, 'clipboardData', { value: data });
         code.dispatchEvent(event);
     }, source);

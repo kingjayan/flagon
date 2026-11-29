@@ -6,11 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-/**
- * a tcp socket, over whatever the host opens connections with
- */
 public class Socket implements java.io.Closeable {
-
     private final NetworkSocket socket = new NetworkSocket();
 
     public Socket() {

@@ -2,9 +2,7 @@ package dev.jayanpatel.flagon.wasi;
 
 import dev.jayanpatel.flagon.runtime.Program;
 
-/** System.exit runs the shutdown hooks, then ends the component with the status */
 public final class ExitProgram implements Program {
-
     @Override
     public String id() {
         return "exit";

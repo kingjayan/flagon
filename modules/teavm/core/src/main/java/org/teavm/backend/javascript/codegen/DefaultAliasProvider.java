@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: a class named like a JavaScript keyword, such as in, gets another alias
+// flagon: alias classes named like js keywords
 package org.teavm.backend.javascript.codegen;
 
 import java.util.HashSet;

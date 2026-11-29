@@ -5,12 +5,7 @@ import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 import org.teavm.jso.typedarrays.ArrayBufferView;
 
-/** https://developer.mozilla.org/docs/Web/API/AudioData/AudioData#options */
 public interface AudioDataInit extends JSObject {
-    /**
-     * @param format such as f32 or s16-planar
-     * @param timestamp in microseconds
-     */
     static AudioDataInit create(String format, float sampleRate, int numberOfFrames,
             int numberOfChannels, double timestamp, ArrayBufferView data) {
         AudioDataInit init = JSObjects.create();

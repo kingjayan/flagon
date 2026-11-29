@@ -10,7 +10,6 @@ import org.teavm.jso.dom.events.Registration;
 import org.teavm.jso.typedarrays.ArrayBufferView;
 import org.teavm.jso.typedarrays.DataView;
 
-/** https://developer.mozilla.org/docs/Web/API/BluetoothRemoteGATTCharacteristic */
 public interface BluetoothRemoteGATTCharacteristic extends EventTarget {
     @JSProperty
     String getUuid();
@@ -21,7 +20,6 @@ public interface BluetoothRemoteGATTCharacteristic extends EventTarget {
     @JSProperty
     BluetoothCharacteristicProperties getProperties();
 
-    /** @return the value last read or notified, or null before either */
     @JSProperty
     DataView getValue();
 
@@ -35,7 +33,6 @@ public interface BluetoothRemoteGATTCharacteristic extends EventTarget {
 
     JSPromise<BluetoothRemoteGATTCharacteristic> stopNotifications();
 
-    /** the new value is in getValue */
     default Registration onCharacteristicValueChanged(EventListener<Event> listener) {
         return onEvent("characteristicvaluechanged", listener);
     }

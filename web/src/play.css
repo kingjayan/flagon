@@ -17,7 +17,7 @@ body {
   object-fit: contain;
 }
 
-/* the canvas is the whole window and holds focus while the program runs, so a ring would frame the screen */
+/* full-window canvas; a ring would frame the screen */
 #flagon-canvas:focus {
   outline: none;
 }
@@ -89,11 +89,7 @@ body {
   color: var(--ok);
 }
 
-/*
- * the controls belong to the reader, not to the program, so they sit over the canvas and get
- * out of the way. they come back on a pointer move, a tap, or a tab to one of them, which is
- * the only affordance a phone has.
- */
+/* overlay controls; return on pointer move, tap or tab */
 .controls {
   position: fixed;
   top: 0;
@@ -118,7 +114,7 @@ body {
   opacity: 1;
 }
 
-/* hidden means hidden: a control nobody can see must not take a click either */
+/* hidden controls take no clicks */
 .controls:not([data-shown='true']):not(:hover):not(:focus-within) {
   pointer-events: none;
 }
@@ -163,7 +159,6 @@ body {
   padding: 0 0.2rem;
 }
 
-/* the program wrote it, so it reads like the shell's console: monospace, newest at the bottom */
 .log {
   position: fixed;
   inset: auto 0 0 0;

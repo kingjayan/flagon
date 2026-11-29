@@ -1,8 +1,6 @@
 package org.lwjgl;
 
-/** what a program prints when it wants to say which lwjgl it is talking to. */
 public final class Version {
-
     public static final int VERSION_MAJOR = 3;
     public static final int VERSION_MINOR = 3;
     public static final int VERSION_REVISION = 3;

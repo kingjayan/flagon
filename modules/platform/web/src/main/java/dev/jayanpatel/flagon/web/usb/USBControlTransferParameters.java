@@ -4,12 +4,7 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
-/** the setup packet of a control transfer */
 public interface USBControlTransferParameters extends JSObject {
-    /**
-     * @param requestType standard, class or vendor
-     * @param recipient device, interface, endpoint or other
-     */
     static USBControlTransferParameters create(String requestType, String recipient,
             int request, int value, int index) {
         USBControlTransferParameters setup = JSObjects.create();

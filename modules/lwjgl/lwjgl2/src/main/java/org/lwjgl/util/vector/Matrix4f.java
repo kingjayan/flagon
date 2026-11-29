@@ -4,11 +4,7 @@ import dev.jayanpatel.flagon.lwjgl.internal.Matrix4;
 
 import java.nio.FloatBuffer;
 
-/**
- * a four by four matrix of floats, held column by column the way gl reads one
- */
 public class Matrix4f extends Matrix {
-
     public float m00;
     public float m01;
     public float m02;
@@ -96,7 +92,6 @@ public class Matrix4f extends Matrix {
         return this;
     }
 
-    /** @param result takes the product, or a new matrix holds it if this is null */
     public static Matrix4f mul(Matrix4f left, Matrix4f right, Matrix4f result) {
         float[] product = left.toArray();
         Matrix4.multiply(product, right.toArray());
@@ -105,7 +100,6 @@ public class Matrix4f extends Matrix {
         return into;
     }
 
-    /** @param result takes the transformed vector, or a new vector holds it if this is null */
     public static Vector4f transform(Matrix4f left, Vector4f right, Vector4f result) {
         float[] moved = Matrix4.transform(left.toArray(), right.x, right.y, right.z, right.w);
         Vector4f into = result == null ? new Vector4f() : result;
@@ -113,10 +107,6 @@ public class Matrix4f extends Matrix {
         return into;
     }
 
-    /**
-     * @param angle the turn in radians
-     * @param destination takes the turned matrix, or a new matrix holds it if this is null
-     */
     public static Matrix4f rotate(float angle, Vector3f axis, Matrix4f source,
                                   Matrix4f destination) {
         float[] turned = source.toArray();
@@ -126,7 +116,6 @@ public class Matrix4f extends Matrix {
         return into;
     }
 
-    /** @param destination takes the moved matrix, or a new matrix holds it if this is null */
     public static Matrix4f translate(Vector3f by, Matrix4f source, Matrix4f destination) {
         float[] moved = source.toArray();
         Matrix4.translate(moved, by.x, by.y, by.z);
@@ -135,7 +124,6 @@ public class Matrix4f extends Matrix {
         return into;
     }
 
-    /** @param destination takes the scaled matrix, or a new matrix holds it if this is null */
     public static Matrix4f scale(Vector3f by, Matrix4f source, Matrix4f destination) {
         float[] stretched = source.toArray();
         Matrix4.scale(stretched, by.x, by.y, by.z);
@@ -174,7 +162,6 @@ public class Matrix4f extends Matrix {
                 + m[8] * cofactor(m, 2, 0) - m[12] * cofactor(m, 3, 0);
     }
 
-    /** @return this matrix inverted, or null if it has no inverse */
     @Override
     public Matrix4f invert() {
         float[] inverted = Matrix4.invert(toArray());
@@ -185,7 +172,6 @@ public class Matrix4f extends Matrix {
         return this;
     }
 
-    /** @return the determinant of the matrix left when the column and the row are struck out */
     private static float cofactor(float[] m, int column, int row) {
         float[] smaller = new float[9];
         int at = 0;
@@ -205,7 +191,6 @@ public class Matrix4f extends Matrix {
                 + smaller[6] * (smaller[1] * smaller[5] - smaller[4] * smaller[2]));
     }
 
-    /** @return the values column by column, which is the order gl takes them in */
     public float[] toArray() {
         return new float[] {
                 m00, m01, m02, m03,

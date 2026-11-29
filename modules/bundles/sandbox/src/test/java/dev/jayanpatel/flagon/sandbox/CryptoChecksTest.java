@@ -10,11 +10,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CryptoChecksTest {
-
-    /** the browser test reads this file too */
     private static final Path FIXTURE = Path.of("src/test/resources/crypto.txt");
 
-    /** run with -Dflagon.crypto.update=true to write the fixture again */
     @Test
     void matchesJdkFixture() throws IOException {
         List<String> lines = CryptoChecks.run();

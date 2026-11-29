@@ -24,7 +24,7 @@ tasks.withType<JavaCompile>().configureEach {
     })
 }
 
-// the ide reads no compiler arguments, so its model patches the module the same way
+// the ide ignores --patch-module, so patch its model
 eclipse.classpath.file.whenMerged {
     val module = classlib.module.get()
     (this as Classpath).entries.filterIsInstance<Container>()

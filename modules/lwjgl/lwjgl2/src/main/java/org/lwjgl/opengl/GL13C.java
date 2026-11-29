@@ -3,11 +3,7 @@ package org.lwjgl.opengl;
 import dev.jayanpatel.flagon.lwjgl.internal.GLState;
 import dev.jayanpatel.flagon.lwjgl.internal.Ops;
 
-/**
- * the core-profile half of gl 1.3: multitexture without the client-side units
- */
 public class GL13C extends GL12 {
-
     protected GL13C() {
     }
 
@@ -74,7 +70,6 @@ public class GL13C extends GL12 {
     static GLState state() {
         return GLState.get();
     }
-    /** selects the unit that {@code glBindTexture} and the texture parameters act on. */
     public static void glActiveTexture(int unit) {
         int selected = unitOf(unit, "glActiveTexture");
         if (state().isRecording() && state().record(Ops.ACTIVE_TEXTURE, selected)) {

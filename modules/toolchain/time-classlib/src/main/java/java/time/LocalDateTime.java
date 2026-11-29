@@ -16,7 +16,6 @@ import java.time.temporal.ValueRange;
 
 public final class LocalDateTime
         implements Temporal, TemporalAdjuster, ChronoLocalDateTime<LocalDate> {
-
     public static final LocalDateTime MIN = new LocalDateTime(LocalDate.MIN, LocalTime.MIN);
     public static final LocalDateTime MAX = new LocalDateTime(LocalDate.MAX, LocalTime.MAX);
 
@@ -342,7 +341,6 @@ public final class LocalDateTime
         return plusWithOverflow(nanos % LocalTime.NANOS_PER_DAY, nanos / LocalTime.NANOS_PER_DAY);
     }
 
-    /** adds whole days, then nanos less than a day, carrying into the date */
     private LocalDateTime plusWithOverflow(long nanos, long days) {
         if (nanos == 0 && days == 0) {
             return this;

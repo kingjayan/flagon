@@ -16,14 +16,8 @@ import dev.jayanpatel.flagon.platform.input.Scancode;
 import java.nio.DoubleBuffer;
 import java.nio.IntBuffer;
 
-/**
- * glfw over one display surface. the page owns the window, so hints that ask for another are
- * remembered and reported rather than obeyed.
- */
 public final class GLFW {
-
-    // real lwjgl leaves NULL to MemoryUtil, and a program static-importing both would not
-    // compile if this class named it too
+    // real lwjgl leaves NULL to MemoryUtil; static-importing both must compile
     static final long NULL = Addresses.NULL;
 
     public static final int GLFW_FALSE = 0;
@@ -211,7 +205,6 @@ public final class GLFW {
     private static final long MONITOR = 1L;
 
     private static boolean initialised;
-    /** bytes the window handle names */
     private static final java.nio.ByteBuffer WINDOW = java.nio.ByteBuffer.allocateDirect(1);
 
     private static long window;
@@ -254,8 +247,7 @@ public final class GLFW {
             glfwDestroyWindow(window);
         }
         initialised = false;
-        // glfw keeps the error callback across a terminate, so the usual
-        // glfwSetErrorCallback(null).free() afterwards still has one to free
+        // glfw keeps the error callback across terminate, so .free() still works
     }
 
     public static GLFWErrorCallback glfwSetErrorCallback(GLFWErrorCallbackI callback) {
@@ -264,7 +256,6 @@ public final class GLFW {
         return previous;
     }
 
-    /** @return the last error, whose description this host has no address to hand back */
     public static int glfwGetError(java.nio.ByteBuffer description) {
         int error = lastError;
         lastError = GLFW_NO_ERROR;
@@ -282,7 +273,6 @@ public final class GLFW {
     public static void glfwWindowHintString(int hint, CharSequence value) {
     }
 
-    /** the page is the window, so a hint is remembered rather than obeyed */
     private static int slotOf(int hint) {
         return Math.floorMod(hint, HINTS.length);
     }
@@ -432,7 +422,6 @@ public final class GLFW {
                 : new GLFWVidMode(open.width(), open.height(), DEFAULT_REFRESH_RATE);
     }
 
-    /** the page decides how fullscreen is entered, so this asks the surface and reports back */
     public static void glfwSetWindowMonitor(long handle, long monitor, int x, int y,
                                             int width, int height, int refreshRate) {
         required(handle).setFullscreen(monitor != NULL);
@@ -509,7 +498,6 @@ public final class GLFW {
         }
     }
 
-    /** glfw counts the pointer down from the top; the platform counts up from the bottom */
     private static double topDown(int y) {
         return surface == null ? y : surface.height() - 1 - y;
     }
@@ -572,7 +560,7 @@ public final class GLFW {
             return;
         }
         boolean grabbed = required(handle).input().setGrabbed(value == GLFW_CURSOR_DISABLED);
-        // a host may require a gesture and refuse, and the caller has to see that it did
+        // hosts may refuse without a gesture
         cursorMode = grabbed ? value : GLFW_CURSOR_NORMAL;
     }
 
@@ -703,7 +691,6 @@ public final class GLFW {
         return previous;
     }
 
-    /** the surface changed size on its own, so tell whoever asked to hear about it */
     public static void resized(int width, int height) {
         if (onWindowSize != null) {
             onWindowSize.invoke(window, width, height);

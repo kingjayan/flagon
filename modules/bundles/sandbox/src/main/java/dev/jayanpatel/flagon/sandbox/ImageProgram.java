@@ -16,7 +16,6 @@ import java.io.ByteArrayOutputStream;
 import javax.imageio.ImageIO;
 
 public final class ImageProgram implements Program {
-
     @Override
     public String id() {
         return "image";
@@ -59,7 +58,7 @@ public final class ImageProgram implements Program {
 
         readWritten(console, "greyscale", grey());
         readWritten(console, "palette", palette());
-        // minecraft's unicode font pages are 1-bit palettes
+        // minecraft's unicode font pages
         readWritten(console, "1-bit palette", png(4, 2, 1, 3,
                 new byte[] {0, (byte) 0b1010_0000, 0, 0}, new byte[] {0, 0, 0, (byte) 255,
                     (byte) 255, (byte) 255}));

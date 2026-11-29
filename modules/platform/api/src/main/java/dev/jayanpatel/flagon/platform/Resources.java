@@ -11,15 +11,9 @@ import java.util.Map;
 import java.util.Set;
 
 public final class Resources {
-
     private static final byte[] MAGIC = "FLGNPK04".getBytes(StandardCharsets.US_ASCII);
 
-    /**
-     * the pack's bytes where they already are: a browser keeps them in the buffer they arrived
-     * in, so only a resource that is read is copied
-     */
     public interface Source {
-
         int length();
 
         byte get(int at);
@@ -27,13 +21,8 @@ public final class Resources {
         void copy(int from, byte[] into, int to, int count);
     }
 
-    /**
-     * hands over a resource kept beside the pack, by the hex sha-256 it is named by. it must not
-     * wait: a read can hold a lock another thread enters without suspending
-     */
+    // must not wait: the caller may hold a lock a non-suspending thread wants
     public interface Fetcher {
-
-        /** @return the file, or null while it has not arrived */
         byte[] fetch(String hash);
     }
 
@@ -42,10 +31,6 @@ public final class Resources {
     private static final int SHIPPED = 2;
     private static final int HASH = 32;
 
-    /**
-     * where one resource sits: at an offset in the pack, or apart under a hash. a shipped one sat
-     * beside the program's jars, so it is a file too
-     */
     private record At(int offset, int length, String apart, boolean shipped) {
     }
 
@@ -79,7 +64,6 @@ public final class Resources {
         };
     }
 
-    /** the pack is gone; every lookup finds nothing */
     public static void clear() {
         pack = EMPTY;
         fetcher = NOWHERE;
@@ -107,7 +91,6 @@ public final class Resources {
         shippedFolders = foldersOf(read);
     }
 
-    /** each folder that holds a shipped file, down from the root "", with what it holds */
     private static Map<String, Set<String>> foldersOf(Map<String, At> read) {
         Map<String, Set<String>> folders = new LinkedHashMap<>();
         for (Map.Entry<String, At> entry : read.entrySet()) {
@@ -128,7 +111,6 @@ public final class Resources {
         return folders;
     }
 
-    /** whether the program shipped a file at this path beside its jars */
     public static boolean isShippedFile(String path) {
         At at = index.get(clean(path));
         return at != null && at.shipped();
@@ -138,13 +120,11 @@ public final class Resources {
         return shippedFolders.containsKey(clean(path));
     }
 
-    /** the names in a shipped folder, or an empty array when it is none */
     public static String[] listShipped(String path) {
         Set<String> held = shippedFolders.get(clean(path));
         return held == null ? new String[0] : held.toArray(new String[0]);
     }
 
-    /** the hashes of the resources kept beside the pack */
     public static Set<String> apart() {
         Set<String> hashes = new LinkedHashSet<>();
         for (At at : index.values()) {
@@ -167,7 +147,6 @@ public final class Resources {
         return index.containsKey(clean(name));
     }
 
-    /** @return a copy the reader may change */
     public static byte[] read(String name) {
         At at = index.get(clean(name));
         return at == null ? null : bytesOf(at);
@@ -183,7 +162,6 @@ public final class Resources {
         return bytes;
     }
 
-    /** @return bytes written into {@code into}, or -1 when the pack has no such resource */
     public static int readInto(String name, byte[] into) {
         String clean = clean(name);
         At at = index.get(clean);
@@ -206,7 +184,6 @@ public final class Resources {
         return fetched.length;
     }
 
-    /** a resource kept apart is fetched on the first read, so opening one only checks it */
     public static InputStream open(String name) {
         String clean = clean(name);
         At at = index.get(clean);
@@ -268,7 +245,6 @@ public final class Resources {
     }
 
     private static final class Apart extends InputStream {
-
         private final String name;
         private final At at;
         private ByteArrayInputStream bytes;
@@ -320,7 +296,6 @@ public final class Resources {
     }
 
     private static final class Cursor {
-
         private final Source source;
         private int at;
 

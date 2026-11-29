@@ -105,7 +105,7 @@ public class TInflater implements TAutoCloseable {
         if (impl == null) {
             throw new IllegalStateException();
         }
-        // jzlib refuses a stream that was never given input; the jdk says it needs some
+        // jzlib refuses a stream with no input
         if (impl.next_in == null) {
             return 0;
         }
@@ -127,7 +127,7 @@ public class TInflater implements TAutoCloseable {
                 finished = true;
                 break;
             case JZlib.Z_BUF_ERROR:
-                // no progress was possible, which the jdk reports as nothing read
+                // no progress: the jdk reports 0 read
                 break;
             default:
                 throw new TDataFormatException("Error occurred: " + errCode);

@@ -9,7 +9,6 @@ import dev.jayanpatel.flagon.platform.display.DisplaySurface;
 import org.lwjgl.LWJGLException;
 
 public final class Display {
-
     private static final DisplayMode DEFAULT_MODE = new DisplayMode(854, 480);
 
     private static DisplaySurface surface;
@@ -59,7 +58,6 @@ public final class Display {
         }
     }
 
-    /** presents the frame and returns when the next one is due. */
     public static void update() {
         present(required());
     }
@@ -90,7 +88,7 @@ public final class Display {
         while (Platforms.get().clock().nanoTime() + frameNanos / 2 < frameDue) {
             present(surface);
         }
-        // a loop that has fallen behind takes the rate it can manage rather than chasing frames
+        // a late loop takes the rate it can, no catch-up
         frameDue = Math.max(frameDue + interval, Platforms.get().clock().nanoTime());
     }
 
@@ -110,11 +108,6 @@ public final class Display {
         return surface != null && surface.isVisible();
     }
 
-    /**
-     * a tab takes its icon from the page, not from the program, so no icon is used here.
-     *
-     * @return how many of the icons were used, which is none
-     */
     public static int setIcon(java.nio.ByteBuffer[] icons) {
         return 0;
     }
@@ -176,7 +169,7 @@ public final class Display {
     }
 
     public static void setVSyncEnabled(boolean enabled) {
-        // requestAnimationFrame is always vsynced; there is nothing to switch off
+        // rAF is always vsynced
     }
 
     public static void setResizable(boolean resizable) {
@@ -184,7 +177,7 @@ public final class Display {
     }
 
     public static void processMessages() {
-        // events are delivered by the browser between frames
+        // the browser delivers events between frames
     }
 
     private static DisplaySurface required() {

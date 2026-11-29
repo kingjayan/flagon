@@ -46,7 +46,6 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('log')).toContainText('buffered 11024 bytes at 22050 Hz');
         });
 
-        /** the mixer decides when a source is done */
         test('plays src to end', async ({ page }) => {
             await runDemo(page, backend);
 
@@ -60,7 +59,6 @@ for (const backend of BACKENDS) {
             expect(millis).toBeLessThan(2_000);
         });
 
-        /** music is buffers queued ahead, taken back as they play, and filled again */
         test('streams buf queue', async ({ page }) => {
             await runDemo(page, backend);
 

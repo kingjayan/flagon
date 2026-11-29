@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GLUTest {
-
     private RecordingGraphicsDevice device;
 
     @BeforeEach
@@ -58,7 +57,7 @@ class GLUTest {
         GLU.gluPerspective(90.0f, 2.0f, 1.0f, 101.0f);
 
         float[] projection = matrix(GL11.GL_PROJECTION_MATRIX);
-        // a 90 degree vertical view at z=1 is a unit high, and twice that wide
+        // 90 deg fov at z = 1: one unit high, two wide
         assertEquals(0.5f, projection[0], 1.0e-4f);
         assertEquals(1.0f, projection[5], 1.0e-4f);
         assertEquals(-1.0f, projection[11], 1.0e-4f);
@@ -77,7 +76,6 @@ class GLUTest {
         GLU.gluLookAt(0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
 
         float[] modelView = matrix(GL11.GL_MODELVIEW_MATRIX);
-        // the point looked at lands ten units in front of the eye
         assertEquals(0.0f, modelView[12], 1.0e-4f);
         assertEquals(0.0f, modelView[13], 1.0e-4f);
         assertEquals(-10.0f, modelView[14], 1.0e-4f);

@@ -1,8 +1,6 @@
 package java.awt.geom;
 
 public abstract class RoundRectangle2D extends RectangularShape {
-
-    /** control point offset, as a share of the corner, for a cubic quarter ellipse */
     private static final double CONTROL;
 
     static {
@@ -14,7 +12,6 @@ public abstract class RoundRectangle2D extends RectangularShape {
     }
 
     public static class Float extends RoundRectangle2D {
-
         public float x;
         public float y;
         public float width;
@@ -89,7 +86,6 @@ public abstract class RoundRectangle2D extends RectangularShape {
     }
 
     public static class Double extends RoundRectangle2D {
-
         public double x;
         public double y;
         public double width;
@@ -243,7 +239,6 @@ public abstract class RoundRectangle2D extends RectangularShape {
         return nx * nx + ny * ny <= 1.0;
     }
 
-    /** 0 before, 1 left arc, 2 flat, 3 right arc, 4 after */
     private static int band(double at, double low, double high, double arc) {
         if (at < low) {
             return 0;
@@ -279,7 +274,7 @@ public abstract class RoundRectangle2D extends RectangularShape {
         double aw = Math.min(w, Math.abs(getArcWidth()));
         double ah = Math.min(h, Math.abs(getArcHeight()));
         double k = CONTROL;
-        // each point is x + a * w + b * aw, y + c * h + d * ah
+        // point = x + a*w + b*aw, y + c*h + d*ah
         double[][] points = {
             {0.0, 0.0, 0.0, 0.5},
             {0.0, 0.0, 1.0, -0.5},

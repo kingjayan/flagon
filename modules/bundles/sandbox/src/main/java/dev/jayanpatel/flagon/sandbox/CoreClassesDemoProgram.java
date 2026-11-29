@@ -12,11 +12,7 @@ import org.lwjgl.opengl.GL30C;
 
 import java.nio.FloatBuffer;
 
-/**
- drawn only through the GLxxC classes, which is what lwjgl 3 code imports
- */
 public final class CoreClassesDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int MAX_FRAMES = 900;

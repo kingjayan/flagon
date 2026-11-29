@@ -1,10 +1,6 @@
 package org.lwjgl.opengl;
 
-/**
- * gl 1.5 over webgl2
- */
 public class GL15 extends GL15C {
-
     protected GL15() {
     }
 

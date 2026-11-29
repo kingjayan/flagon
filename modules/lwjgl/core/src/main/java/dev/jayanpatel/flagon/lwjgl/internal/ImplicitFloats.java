@@ -6,13 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * desktop GLSL from 1.20 turns an int into a float where a float is wanted, and es refuses. an int
- * literal becomes a float literal where what it meets is known to be a float; where that is not
- * known, the literal stays as it is.
- */
 final class ImplicitFloats {
-
     private enum Type { FLOAT, INT, UNKNOWN }
 
     private record Token(String text, int start) {
@@ -26,20 +20,17 @@ final class ImplicitFloats {
     private static final Set<String> ASSIGNMENT = Set.of("=", "+=", "-=", "*=", "/=");
     private static final Set<String> KEYWORDS = Set.of("return", "else", "case", "if", "while",
             "for", "do", "switch");
-    /** builtins es declares for floats alone */
     private static final Set<String> FLOAT_ONLY = Set.of("radians", "degrees", "sin", "cos", "tan",
             "asin", "acos", "atan", "sinh", "cosh", "tanh", "pow", "exp", "log", "exp2", "log2",
             "sqrt", "inversesqrt", "floor", "ceil", "trunc", "round", "fract", "mod", "step",
             "smoothstep", "length", "distance", "dot", "cross", "normalize", "reflect", "refract",
             "faceforward");
-    /** builtins es also declares for ints or bools, so they take the type of their arguments */
     private static final Set<String> GENERIC = Set.of("abs", "sign", "min", "max", "clamp", "mix");
     private static final Function OVERLOADED = new Function(Type.UNKNOWN, List.of(), -1, -1);
 
     private ImplicitFloats() {
     }
 
-    /** @param code the source with its comments blanked */
     static String rewrite(String source, String code) {
         List<Token> tokens = tokens(code);
         Map<String, Type> variables = new HashMap<>();
@@ -147,7 +138,6 @@ final class ImplicitFloats {
         return false;
     }
 
-    /** the types every name is declared with; a name declared with two types stays unknown */
     private static void declarations(List<Token> tokens, Map<String, Type> variables,
             Map<String, Function> functions, List<Function> bodies) {
         for (int at = 0; at + 1 < tokens.size(); at++) {
@@ -177,7 +167,7 @@ final class ImplicitFloats {
                             tokens.get(end).start()));
                 }
                 Function made = new Function(type, parameters, -1, -1);
-                // overloads leave the name's types unknown
+                // overloads make the types unknown
                 functions.merge(name, made, (one, other) -> one.equals(other) ? one : OVERLOADED);
                 continue;
             }
@@ -211,11 +201,8 @@ final class ImplicitFloats {
         return null;
     }
 
-    /** types the expressions between two tokens, as far as names and literals tell */
     private record Typing(List<Token> tokens, Map<String, Type> variables,
             Map<String, Function> functions) {
-
-        /** float if any operand at the top level is a float, int if all are ints */
         Type of(int from, int to) {
             if (from < 0 || from >= to) {
                 return Type.UNKNOWN;
@@ -270,7 +257,6 @@ final class ImplicitFloats {
             return function == null ? Type.UNKNOWN : function.returns();
         }
 
-        /** the token after the primary that starts at a token, with its calls and swizzles */
         int primaryAfter(int at) {
             int end = at;
             if (text(tokens, end).equals("(")) {
@@ -290,7 +276,6 @@ final class ImplicitFloats {
             }
         }
 
-        /** the first token of the primary that ends at a token */
         int primaryEndingAt(int at) {
             int start = at;
             while (start >= 0) {
@@ -316,7 +301,6 @@ final class ImplicitFloats {
             return -1;
         }
 
-        /** each argument of the call whose parenthesis opens at a token, as token ranges */
         List<int[]> arguments(int open) {
             List<int[]> found = new ArrayList<>();
             int close = matching(tokens, open);
@@ -390,7 +374,6 @@ final class ImplicitFloats {
         return text.matches("[1-9][0-9]*|0");
     }
 
-    /** the code's words, numbers and punctuation, leaving out preprocessor lines */
     private static List<Token> tokens(String code) {
         List<Token> tokens = new ArrayList<>();
         int at = 0;

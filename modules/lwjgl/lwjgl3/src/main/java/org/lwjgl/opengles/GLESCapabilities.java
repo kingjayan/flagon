@@ -2,9 +2,7 @@ package org.lwjgl.opengles;
 
 import java.util.Set;
 
-/** what the context reports: gl es 3.0 and the extensions webgl2 enables. */
 public final class GLESCapabilities {
-
     public final boolean GLES20;
     public final boolean GLES30;
     public final boolean GLES31;

@@ -4,7 +4,6 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
-/** https://developer.mozilla.org/docs/Web/API/RTCIceCandidate/RTCIceCandidate#candidateinfo */
 public interface RTCIceCandidateInit extends JSObject {
     static RTCIceCandidateInit create(String candidate, String sdpMid) {
         RTCIceCandidateInit init = JSObjects.create();

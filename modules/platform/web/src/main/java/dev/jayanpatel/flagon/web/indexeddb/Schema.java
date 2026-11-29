@@ -4,9 +4,7 @@ import org.teavm.jso.JSBody;
 import org.teavm.jso.indexeddb.IDBDatabase;
 import org.teavm.jso.indexeddb.IDBTransaction;
 
-/** the stores of a database during its upgrade */
 public final class Schema {
-
     private final IDBDatabase database;
     private final IDBTransaction transaction;
 
@@ -19,7 +17,6 @@ public final class Schema {
         return holds(database, store);
     }
 
-    /** @return the store names, in order */
     public String[] stores() {
         return names(database);
     }
@@ -32,7 +29,6 @@ public final class Schema {
         database.deleteObjectStore(store);
     }
 
-    /** removes every entry of the store */
     public void clear(String store) {
         transaction.objectStore(store).clear();
     }

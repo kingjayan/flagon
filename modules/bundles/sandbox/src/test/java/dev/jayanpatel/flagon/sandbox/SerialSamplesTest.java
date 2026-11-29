@@ -12,11 +12,9 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 class SerialSamplesTest {
-
     private static final Path FIXTURE =
             Path.of("src/main/resources/dev/jayanpatel/flagon/sandbox/serial.bin");
 
-    /** run with -Dflagon.serial.update=true to write the fixture again */
     @Test
     void matchesJvmFixture() throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();

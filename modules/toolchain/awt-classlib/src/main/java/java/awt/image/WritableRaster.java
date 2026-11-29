@@ -1,8 +1,6 @@
 package java.awt.image;
 
-/** the pixels of an image, which can be written back */
 public class WritableRaster extends Raster {
-
     WritableRaster(DataBufferInt buffer, int width, int height) {
         super(buffer, width, height);
     }

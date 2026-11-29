@@ -14,10 +14,8 @@ import java.time.temporal.TemporalQuery;
 import java.time.temporal.UnsupportedTemporalTypeException;
 import java.util.HashMap;
 
-/** the fields a formatter read, and the date, time and zone they resolve to */
 final class Parsed implements TemporalAccessor {
-
-    // a HashMap, not a Map: a call through Map can pause in a dev build
+    // HashMap, not Map: calls through Map can pause in dev builds
     final HashMap<TemporalField, Long> fields = new HashMap<>();
     ZoneId zone;
     private LocalDate date;
@@ -36,7 +34,6 @@ final class Parsed implements TemporalAccessor {
         zone = saved.zone;
     }
 
-    /** @return false when the field already holds a different value */
     boolean put(TemporalField field, long value) {
         Long old = fields.put(field, value);
         return old == null || old == value;

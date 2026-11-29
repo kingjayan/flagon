@@ -9,11 +9,7 @@ import java.nio.ShortBuffer;
 import dev.jayanpatel.flagon.lwjgl.internal.GLEnums;
 import dev.jayanpatel.flagon.lwjgl.internal.GLState;
 
-/**
- * gl 3.1 instanced drawing, all of which is core profile
- */
 public class GL31C extends GL30 {
-
     protected GL31C() {
     }
 

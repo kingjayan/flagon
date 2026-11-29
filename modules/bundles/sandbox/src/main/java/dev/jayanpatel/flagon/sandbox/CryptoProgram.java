@@ -20,12 +20,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-/**
- * checks the crypto against the numbers its standards publish, then walks the handshake a
- * game's online mode does.
- */
 public final class CryptoProgram implements Program {
-
     @Override
     public String id() {
         return "crypto";
@@ -103,7 +98,6 @@ public final class CryptoProgram implements Program {
                 + new String(back, StandardCharsets.UTF_8) + "'");
     }
 
-    /** what a client and server do to agree on a key: rsa out, aes back */
     private void handshake(ConsoleSink console) throws Exception {
         KeyPairGenerator maker = KeyPairGenerator.getInstance("RSA");
         maker.initialize(1024);

@@ -1,4 +1,4 @@
-// flagon: what Intl answers under wasi, which has no javascript: en-US, and every zone is utc
+// flagon: Intl under wasi: en-US, every zone utc
 package org.teavm.classlib.impl.unicode;
 
 public final class IntlRoot {

@@ -130,10 +130,7 @@ public class ScalarReplacement implements MethodOptimization {
         return true;
     }
 
-    /*
-     * A merge of replaced objects that has no fields of its own has no replacement, so its copies
-     * and null checks go with it. A null constant escapes, so those checks cannot fail.
-     */
+    // fieldless merges have no replacement, so their copies and null checks go
     private static BitSet dropped(Program program, EscapeAnalysis escapeAnalysis) {
         BitSet dropped = new BitSet();
         boolean changed = true;

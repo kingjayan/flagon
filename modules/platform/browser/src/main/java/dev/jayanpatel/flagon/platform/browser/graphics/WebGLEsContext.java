@@ -22,12 +22,7 @@ import org.teavm.jso.typedarrays.Uint16Array;
 import org.teavm.jso.typedarrays.Uint32Array;
 import org.teavm.jso.typedarrays.Uint8Array;
 
-/**
- * {@link EsContext} on the device's webgl2 context, which is gl es 3.0. framebuffer 0 is the
- * device's back buffer and vertex array 0 its default array, so presenting keeps working.
- */
 final class WebGLEsContext implements EsContext {
-
     private static final int FRAMEBUFFER = 0x8D40;
     private static final int READ_FRAMEBUFFER = 0x8CA8;
     private static final int DRAW_FRAMEBUFFER = 0x8CA9;
@@ -51,14 +46,12 @@ final class WebGLEsContext implements EsContext {
     private final Map<Integer, Map<String, Integer>> locationNames = new HashMap<>();
     private final String[] extensions;
 
-
-    /** shares the device's object names, so desktop gl and gl es name the same objects */
     WebGLEsContext(JSObject gl, JSObject screen, JSObject defaultArray, Names<JSObject> objects) {
         this.gl = (WebGL2Es) gl;
         this.screen = screen;
         this.defaultArray = defaultArray;
         this.objects = objects;
-        // objects the device made before this context existed answer binding queries too
+        // objects made before this context answer too
         for (int name = 1; name < objects.size(); name++) {
             JSObject object = objects.get(name);
             if (object != null) {
@@ -71,12 +64,11 @@ final class WebGLEsContext implements EsContext {
         extensions = new String[supported == null ? 0 : supported.getLength()];
         for (int i = 0; i < extensions.length; i++) {
             extensions[i] = supported.get(i).stringValue();
-            // a gl es context has its extensions on from the start; webgl asks first
+            // webgl needs extensions enabled first
             this.gl.getExtension(extensions[i]);
         }
     }
 
-    /** blits the back buffer to the canvas around whatever state the program left */
     void present(int width, int height) {
         boolean scissor = gl.isEnabled(SCISSOR_TEST);
         boolean discard = gl.isEnabled(RASTERIZER_DISCARD);
@@ -108,12 +100,10 @@ final class WebGLEsContext implements EsContext {
         return gl.getParameter(RENDERBUFFER_BINDING);
     }
 
-    /** binds the program's renderbuffer again after the device resized its own */
     void restoreRenderbuffer(JSObject renderbuffer) {
         gl.bindRenderbuffer(RENDERBUFFER, renderbuffer);
     }
 
-    /** marks an object with its name, so a binding query can answer with it */
     static void name(JSObject object, int name) {
         stamp(object, name);
     }
@@ -194,9 +184,8 @@ final class WebGLEsContext implements EsContext {
     @JSBody(params = "value", script = "return Float64Array.from(value);")
     private static native Float64Array fromList(JSObject value);
 
-    /** a webgl answer as numbers: a scalar, a boolean, an array, or an object's name */
     private static double[] numbers(JSObject value) {
-        // no object bound reads as name 0
+        // nothing bound reads as 0
         if (value == null || isUndefined(value)) {
             return new double[] {0};
         }
@@ -214,7 +203,6 @@ final class WebGLEsContext implements EsContext {
         }
     }
 
-    /** the typed view webgl wants for pixels of a gl type */
     private static ArrayBufferView view(Int8Array bytes, int type) {
         int size = switch (type) {
             case 0x1402, 0x1403, 0x140B, 0x8D61, 0x8363, 0x8033, 0x8034 -> 2;
@@ -247,8 +235,6 @@ final class WebGLEsContext implements EsContext {
     private static JSArray<JSObject> list(int[] values) {
         return list(JsArrays.ints(values, values.length));
     }
-
-    // state
 
     @Override
     public void enable(int capability) {
@@ -445,8 +431,6 @@ final class WebGLEsContext implements EsContext {
         return extensions.clone();
     }
 
-    // buffers
-
     @Override
     public int createBuffer() {
         return add(gl.createBuffer());
@@ -510,8 +494,6 @@ final class WebGLEsContext implements EsContext {
     public long getBufferParameter(int target, int name) {
         return (long) first(gl.getBufferParameter(target, name));
     }
-
-    // vertex arrays and attributes
 
     @Override
     public int createVertexArray() {
@@ -592,8 +574,6 @@ final class WebGLEsContext implements EsContext {
         return (long) gl.getVertexAttribOffset(index, name);
     }
 
-    // drawing
-
     @Override
     public void drawArrays(int mode, int first, int count) {
         gl.drawArrays(mode, first, count);
@@ -621,8 +601,6 @@ final class WebGLEsContext implements EsContext {
         gl.drawRangeElements(mode, start, end, count, type, offset);
     }
 
-    // textures
-
     @Override
     public int createTexture() {
         return add(gl.createTexture());
@@ -641,7 +619,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void bindTexture(int target, int texture) {
-        // gl makes the texture on first bind, as desktop gl names may not exist yet
+        // create on first bind; desktop names may not exist yet
         if (texture != 0 && object(texture) == null) {
             JSObject made = gl.createTexture();
             objects.put(texture, made);
@@ -810,8 +788,6 @@ final class WebGLEsContext implements EsContext {
         return first(gl.getTexParameter(target, name));
     }
 
-    // framebuffers and renderbuffers
-
     @Override
     public int createFramebuffer() {
         return add(gl.createFramebuffer());
@@ -930,7 +906,6 @@ final class WebGLEsContext implements EsContext {
                 : buffers));
     }
 
-    /** the screen is a framebuffer here, so the window's back buffer is its first attachment */
     private int[] screenBuffers(int[] buffers) {
         int[] named = buffers.clone();
         for (int i = 0; i < named.length; i++) {
@@ -1002,8 +977,6 @@ final class WebGLEsContext implements EsContext {
                            long offset) {
         gl.readPixels(x, y, width, height, format, type, (double) offset);
     }
-
-    // shaders and programs
 
     @Override
     public int createShader(int type) {
@@ -1186,8 +1159,6 @@ final class WebGLEsContext implements EsContext {
         return variable(gl.getActiveUniform(object(program), index));
     }
 
-    // uniforms
-
     @Override
     public int getUniformLocation(int program, String name) {
         Map<String, Integer> known = locationNames.computeIfAbsent(program,
@@ -1202,7 +1173,6 @@ final class WebGLEsContext implements EsContext {
         return made;
     }
 
-    /** a relink or delete makes a program's locations stale */
     private void forgetLocations(int program) {
         Map<String, Integer> known = locationNames.remove(program);
         if (known != null) {
@@ -1356,7 +1326,7 @@ final class WebGLEsContext implements EsContext {
     public int[] getUniformIndices(int program, String[] names) {
         int[] indices = ints(gl.getUniformIndices(object(program), strings(names)));
         for (int i = 0; i < indices.length; i++) {
-            // webgl answers null where gl answers GL_INVALID_INDEX
+            // webgl returns null for GL_INVALID_INDEX
             if (indices[i] == 0 && !names[i].isEmpty()
                     && gl.getUniformLocation(object(program), names[i]) == null) {
                 indices[i] = -1;
@@ -1369,8 +1339,6 @@ final class WebGLEsContext implements EsContext {
     public int[] getActiveUniforms(int program, int[] indices, int name) {
         return ints(gl.getActiveUniforms(object(program), list(indices), name));
     }
-
-    // transform feedback
 
     @Override
     public int createTransformFeedback() {
@@ -1423,8 +1391,6 @@ final class WebGLEsContext implements EsContext {
         return variable(gl.getTransformFeedbackVarying(object(program), index));
     }
 
-    // queries
-
     @Override
     public int createQuery() {
         return add(gl.createQuery());
@@ -1460,8 +1426,6 @@ final class WebGLEsContext implements EsContext {
     public long getQueryParameter(int query, int name) {
         return (long) first(gl.getQueryParameter(object(query), name));
     }
-
-    // samplers
 
     @Override
     public int createSampler() {
@@ -1499,8 +1463,6 @@ final class WebGLEsContext implements EsContext {
         return first(gl.getSamplerParameter(object(sampler), name));
     }
 
-    // sync objects
-
     @Override
     public int fenceSync(int condition, int flags) {
         return add(gl.fenceSync(condition, flags));
@@ -1519,7 +1481,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public int clientWaitSync(int sync, int flags, long timeout) {
-        // webgl allows no wait beyond MAX_CLIENT_WAIT_TIMEOUT_WEBGL, which is 0 in browsers
+        // MAX_CLIENT_WAIT_TIMEOUT_WEBGL is 0 in browsers
         return gl.clientWaitSync(object(sync), flags, 0);
     }
 

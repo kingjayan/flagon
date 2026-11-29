@@ -1,10 +1,6 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
-/**
- #'d vertex attributes read by a shader prog, as set by {@code glVertexAttribPointer}
- */
 public final class GenericArrays {
-
     private final ClientArray[] slots;
 
     public GenericArrays(int count) {

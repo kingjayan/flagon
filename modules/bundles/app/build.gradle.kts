@@ -6,7 +6,6 @@ plugins {
 
 val vendorDir = rootProject.layout.projectDirectory.dir("vendor")
 
-// merge vendor jars
 val vendorJar = tasks.register<Zip>("vendorJar") {
     description = "fold the jars in vendor/ into one"
     from(
@@ -77,7 +76,7 @@ val writeAppEntry = tasks.register<JavaExec>("writeAppEntry") {
 sourceSets["main"].java.srcDir(writeAppEntry.map { generatedSources })
 sourceSets["main"].resources.srcDir(writeAppEntry.map { generatedResources })
 
-// one glob per line in a vendor/ file, joined the way the compiler properties take them
+// vendor/ lists: one glob per line
 fun vendorGlobs(name: String): Provider<String> =
     providers.fileContents(vendorDir.file(name)).asText
         .map { text ->

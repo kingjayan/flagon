@@ -55,7 +55,7 @@ for (const backend of BACKENDS) {
             await open(page, backend, 'program=lwjgl');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
 
-            // a program that never polls, forged from outside so no bundle has to ship one
+            // fake a program that never polls
             await page.evaluate(() => {
                 Object.defineProperty(window, '__flagonCloseRequested', {
                     get: () => false,
@@ -157,7 +157,7 @@ for (const backend of BACKENDS) {
                 await programCount('sandbox'),
             );
 
-            // the running program reports its own catalog as it boots
+            // the program reports its catalog at boot
             await expect(page.getByTestId('phases').locator('li')).toHaveText(
                 ['platform: browser', 'select: spinner', 'program: spinner'],
                 { timeout: 30_000 },
@@ -207,7 +207,6 @@ for (const backend of BACKENDS) {
     });
 }
 
-/** where the log is scrolled */
 async function placeOf(log: Locator): Promise<{ top: number; height: number; shown: number }> {
     return log.evaluate((node) => ({
         top: node.scrollTop,

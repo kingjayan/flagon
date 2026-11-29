@@ -20,8 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GL11Test {
-
-
     private RecordingGraphicsDevice device;
 
     @BeforeEach
@@ -42,7 +40,6 @@ class GL11Test {
         assertEquals(java.util.List.of("clear true true false"), device.calls("clear"));
     }
 
-    /** a block that sets nothing of its own uploads a position and reads the rest as constants */
     @Test
     void uploadsSetAttribs() {
         GL11.glColor4f(1.0f, 0.5f, 0.25f, 1.0f);
@@ -59,7 +56,6 @@ class GL11Test {
         assertEquals(java.util.List.of("drawArrays TRIANGLES 0 1"), device.calls("drawArrays"));
     }
 
-    /** the block sets a colour of its own, so every vertex carries one */
     @Test
     void interleavesAttribs() {
         GL11.glBegin(GL11.GL_TRIANGLES);
@@ -100,7 +96,6 @@ class GL11Test {
         assertEquals(4999.0f, device.lastBufferData[4999 * 3], 1.0e-6f);
     }
 
-    /** the store is reserved once and written into, not built again for every block */
     @Test
     void sharesStore() {
         for (int block = 0; block < 3; block++) {
@@ -114,7 +109,6 @@ class GL11Test {
         assertTrue(device.calls("bufferData").isEmpty());
     }
 
-    /** the uniforms stand from one draw to the next, so an unchanged state writes none */
     @Test
     void skipsCleanUniforms() {
         triangle();
@@ -195,7 +189,6 @@ class GL11Test {
 
     @Test
     void reportsUnsupportedCaps() {
-        // gl_line_stipple, which this layer does not declare and will not honor
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
                 () -> GL11.glEnable(0x0B24));
         assertTrue(failure.getMessage().contains("glEnable"), failure.getMessage());
@@ -209,7 +202,7 @@ class GL11Test {
         assertEquals(java.util.List.of("drawElements TRIANGLES 6 UNSIGNED_INT 0"),
                 device.calls("drawElements"));
         assertTrue(device.calls("drawArrays").isEmpty());
-        // the vertices go up untouched; only the index order changes
+        // vertices untouched; only index order changes
         assertEquals(4 * 3, device.lastBufferData.length);
     }
 
@@ -235,7 +228,6 @@ class GL11Test {
                 "elementData 768 STATIC"), device.calls("elementData"));
     }
 
-    /** gl drops a trailing partial primitive rather than drawing a malformed one. */
     @Test
     void dropsPartialQuad() {
         GL11.glBegin(GL11.GL_QUADS);
@@ -658,7 +650,6 @@ class GL11Test {
         assertEquals(java.util.List.of("clearColor 0.25 0.5 0.75 1.0"), device.calls("clearColor"));
     }
 
-    /** list 0 is no list: gl reports it and runs the calls now */
     @Test
     void rejectsListZero() {
         GL11.glNewList(0, GL11.GL_COMPILE);
@@ -670,7 +661,6 @@ class GL11Test {
         assertEquals(GL11.GL_NO_ERROR, GL11.glGetError());
     }
 
-    /** names are unsigned: minecraft compiles an empty chunk layer into list -1, 2^32 - 1 */
     @Test
     void acceptsHighListIds() {
         GL11.glNewList(-1, GL11.GL_COMPILE);
@@ -684,7 +674,6 @@ class GL11Test {
         assertEquals(1, GL11.glGenLists(1));
     }
 
-    /** the vertices go up once, when the list is built, and every replay draws from there */
     @Test
     void uploadsListOnce() {
         int list = GL11.glGenLists(1);
@@ -701,7 +690,6 @@ class GL11Test {
         assertEquals(2, device.calls("drawArrays").size());
     }
 
-    /** a minecraft chunk: block coordinates on unit 0, lightmap shorts on unit 1, in one list */
     @Test
     void keepsClientUnit() {
         java.nio.ByteBuffer vertices = BufferUtils.createByteBuffer(28 * 4);
@@ -730,7 +718,6 @@ class GL11Test {
                 Arrays.copyOfRange(device.lastBufferData, 7, 11));
     }
 
-    /** gl reads the arrays when the list is compiled, so a later change to them does not show */
     @Test
     void snapshotsListArrays() {
         java.nio.ByteBuffer vertices = org.lwjgl.BufferUtils.createByteBuffer(3 * 16);
@@ -1081,7 +1068,6 @@ class GL11Test {
                 () -> GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL13.GL_DOT3_RGB));
     }
 
-    /** minecraft scales its lightmap coordinates on unit 1 through gl_texture */
     @Test
     void keepsTexMatrixPerUnit() {
         GL13.glActiveTexture(GL13.GL_TEXTURE1);
@@ -1102,7 +1088,6 @@ class GL11Test {
         assertEquals(0.0f, matrices[16 + 12]);
     }
 
-    /** the end portal: eye planes taken through the modelview, and q from an object plane */
     @Test
     void setsTexGen() {
         GL11.glTranslatef(0.0f, 0.0f, -2.0f);
@@ -1123,14 +1108,13 @@ class GL11Test {
         assertTrue(GL11.glIsEnabled(GL11.GL_TEXTURE_GEN_Q));
         assertArrayEquals(new int[] {2, 0, 0, 1},
                 Arrays.copyOfRange(device.uniformInts("u_texGen[0]"), 0, 4));
-        // gl keeps an eye plane through the inverse of the modelview it was given under
+        // eye planes go through the inverse modelview at set time
         assertArrayEquals(new float[] {0.0f, 0.0f, 1.0f, 2.0f},
                 Arrays.copyOfRange(device.uniformFloats("u_eyePlane[0]"), 0, 4));
         assertArrayEquals(new float[] {0.0f, 1.0f, 0.0f, 0.0f},
                 Arrays.copyOfRange(device.uniformFloats("u_objectPlane[0]"), 12, 16));
     }
 
-    /** the red flash on a hurt mob: unit 1 mixes a constant color over what came before */
     @Test
     void setsCombine() {
         GL13.glActiveTexture(GL13.GL_TEXTURE1);
@@ -1159,7 +1143,7 @@ class GL11Test {
                 GL13.GL_OPERAND0_ALPHA, GL11.GL_SRC_COLOR));
     }
 
-    /** a text caret draws with a logic op webgl lacks, so it draws as copy instead of failing */
+    // text carets use logic ops webgl lacks
     @Test
     void holdsLogicOp() {
         GL11.glEnable(GL11.GL_COLOR_LOGIC_OP);

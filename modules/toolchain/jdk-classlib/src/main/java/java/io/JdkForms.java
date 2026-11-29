@@ -22,15 +22,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-/**
- * the jdk classes the browser classlib writes as the jvm does. their insides differ from the
- * jdk's, so each is written from its public state, in the form its jdk class would write.
- * {@link #TABLE} gives each form's descriptor; dev.jayanpatel.flagon.shims tests check it against
- * the jdk.
- */
 final class JdkForms {
-
-    /** name, serialVersionUID, flags, superclass, then fields as signature:name; \ joins rows */
     static final String TABLE = """
             java.lang.Number -8742448824652078965 02 -
             java.lang.Integer 1360826667806852920 02 java.lang.Number I:value
@@ -144,7 +136,7 @@ final class JdkForms {
                 "java.util.Collections$UnmodifiableCollection");
         name(Collections.unmodifiableList(new LinkedList<>()).getClass(),
                 "java.util.Collections$UnmodifiableList");
-        // the jdk writes the random access kind as the plain one, and reads it back by kind
+        // the jdk writes random-access as plain and reads back by kind
         name(Collections.unmodifiableList(new ArrayList<>()).getClass(),
                 "java.util.Collections$UnmodifiableList");
         name(Collections.unmodifiableSet(new HashSet<>()).getClass(),
@@ -198,7 +190,6 @@ final class JdkForms {
         THROWABLES.put(jdkName, make);
     }
 
-    /** the descriptor a class here is written with, or null when it has no jdk form */
     static ObjectStreamClass describe(Class<?> cl) {
         String jdkName = NAMES.get(cl);
         if (jdkName == null) {
@@ -211,7 +202,6 @@ final class JdkForms {
         return desc;
     }
 
-    /** the class a jdk name reads as here, or null when the name is no jdk form */
     static Class<?> classOf(String jdkName) {
         if (jdkName.equals("java.lang.Enum")) {
             return Enum.class;
@@ -262,7 +252,6 @@ final class JdkForms {
     }
 
     static final class Level {
-
         final String name;
         final long suid;
         final byte flags;
@@ -284,7 +273,6 @@ final class JdkForms {
             java.util.Arrays.sort(fields);
         }
 
-        /** this level's data for the object, as its jdk class writes it */
         void write(ObjectOutputStream out, ObjectStreamClass level, Object obj) throws IOException {
             switch (name) {
                 case "java.lang.Integer", "java.lang.Long", "java.lang.Short", "java.lang.Byte",
@@ -369,7 +357,6 @@ final class JdkForms {
             }
         }
 
-        /** an object of a jdk class, read whole */
         Object read(ObjectInputStream in, ObjectStreamClass desc)
                 throws IOException, ClassNotFoundException {
             Supplier<Throwable> thrown = THROWABLES.get(name);
@@ -395,7 +382,6 @@ final class JdkForms {
             return value;
         }
 
-        /** this level's data, read into an object made before it */
         @SuppressWarnings({"unchecked", "rawtypes"})
         void fill(ObjectInputStream in, ObjectStreamClass level, Object target)
                 throws IOException, ClassNotFoundException {
@@ -476,7 +462,6 @@ final class JdkForms {
             };
         }
 
-        /** the block data of a class whose value is made from it */
         @SuppressWarnings({"unchecked", "rawtypes"})
         private static void readCustom(ObjectInputStream in, String level,
                                        Map<String, Object> values, int handle)
@@ -563,7 +548,6 @@ final class JdkForms {
             }
         }
 
-        /** the bucket count a jdk HashMap has after this many puts from empty */
         private static int capacity(int size) {
             int capacity = 16;
             while (size > capacity * 0.75f) {
@@ -572,7 +556,6 @@ final class JdkForms {
             return capacity;
         }
 
-        /** values in a level's field order, from name and value pairs; the rest are null */
         private static Object[] values(ObjectStreamClass level, Object... pairs) {
             Object[] values = new Object[level.fields.length];
             for (int at = 0; at < values.length; at++) {
@@ -619,7 +602,7 @@ final class JdkForms {
             try {
                 kept.set(target, value);
             } catch (IllegalAccessException denied) {
-                // the build keeps these fields, so this is not reached
+                // unreachable: the build keeps these fields
             }
         }
 

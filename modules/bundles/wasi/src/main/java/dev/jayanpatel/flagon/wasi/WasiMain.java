@@ -5,9 +5,7 @@ import dev.jayanpatel.flagon.runtime.FlagonRuntime;
 import dev.jayanpatel.flagon.runtime.ProgramRegistry;
 import org.teavm.interop.Export;
 
-/** a command line catalog: the first argument names the program, as in the browser */
 public final class WasiMain {
-
     private WasiMain() {
     }
 
@@ -23,7 +21,6 @@ public final class WasiMain {
                 .register(new ExitProgram());
     }
 
-    /** called from outside, with no program running */
     @Export(name = "add")
     public static int add(int a, int b) {
         return a + b;

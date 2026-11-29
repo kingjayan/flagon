@@ -11,11 +11,7 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
-/**
- unmodified java.io against the browser's own storage, including across a reload
- */
 public final class FileSystemDemoProgram implements Program {
-
     private static final String HOME = "/flagon";
     private static final String COUNTER = HOME + "/runs.txt";
 
@@ -46,7 +42,6 @@ public final class FileSystemDemoProgram implements Program {
         console.info("files: done");
     }
 
-    /** the count only grows if the browser kept the file from the last page load. */
     private int count() throws Exception {
         File counter = new File(COUNTER);
         int previous = 0;
@@ -69,7 +64,6 @@ public final class FileSystemDemoProgram implements Program {
         console.info("read back: " + read(notes));
     }
 
-    /** seek-and-overwrite, the access pattern a whole-file store has to keep honest. */
     private void randomAccess(ConsoleSink console) throws Exception {
         File notes = new File(HOME, "notes.txt");
         try (RandomAccessFile file = new RandomAccessFile(notes, "rw")) {
@@ -78,7 +72,7 @@ public final class FileSystemDemoProgram implements Program {
         }
         console.info("after seek: " + read(notes));
 
-        // opening to write makes a missing file, the way minecraft starts each region file
+        // like minecraft's region files
         File region = new File(HOME, "region.mca");
         if (region.exists() && !region.delete()) {
             throw new IllegalStateException("could not clear " + region.getPath());

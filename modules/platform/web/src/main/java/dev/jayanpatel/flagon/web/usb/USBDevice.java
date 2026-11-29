@@ -6,7 +6,6 @@ import org.teavm.jso.core.JSPromise;
 import org.teavm.jso.core.JSUndefined;
 import org.teavm.jso.typedarrays.ArrayBufferView;
 
-/** https://developer.mozilla.org/docs/Web/API/USBDevice */
 public interface USBDevice extends JSObject {
     @JSProperty
     int getVendorId();
@@ -26,7 +25,6 @@ public interface USBDevice extends JSObject {
     @JSProperty
     boolean isOpened();
 
-    /** @return the selected configuration, or null before one is */
     @JSProperty
     USBConfiguration getConfiguration();
 
@@ -54,6 +52,5 @@ public interface USBDevice extends JSObject {
 
     JSPromise<USBOutTransferResult> transferOut(int endpointNumber, ArrayBufferView data);
 
-    /** @param direction in or out */
     JSPromise<JSUndefined> clearHalt(String direction, int endpointNumber);
 }

@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InputTest {
-
     private FakeInputSource source;
 
     @BeforeEach
@@ -58,7 +57,6 @@ class InputTest {
         assertFalse(Keyboard.isKeyDown(Keyboard.KEY_A));
     }
 
-    /** the getters describe the last dequeued event, so they must be inert before the first. */
     @Test
     void readsBeforeEvents() {
         assertEquals(Keyboard.KEY_NONE, Keyboard.getEventKey());
@@ -105,7 +103,6 @@ class InputTest {
         assertTrue(Mouse.getEventButtonState());
     }
 
-    /** movement is consumed by reading it, which is how mouselook avoids applying it twice. */
     @Test
     void resetsMouseDelta() {
         source.moveTo(10, 10);

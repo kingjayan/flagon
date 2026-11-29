@@ -5,9 +5,7 @@ import dev.jayanpatel.flagon.platform.graphics.CompareFunc;
 import dev.jayanpatel.flagon.platform.graphics.CullFace;
 import dev.jayanpatel.flagon.platform.graphics.Winding;
 
-/** server state snapshot */
 final class Attributes {
-
     private int mask;
     private boolean depthTest;
     private boolean blend;

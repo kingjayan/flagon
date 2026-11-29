@@ -6,11 +6,7 @@ import dev.jayanpatel.flagon.platform.net.NetworkException;
 import dev.jayanpatel.flagon.platform.browser.js.JsArrays;
 import org.teavm.jso.typedarrays.Int8Array;
 
-/**
- * connections carried by wss to proxy
- */
 public final class ProxyNetwork implements Network {
-
     private ProxyNetwork() {
     }
 
@@ -49,9 +45,7 @@ public final class ProxyNetwork implements Network {
                 Tunnel.open(Tunnel.endpoint(host, port, Tunnel.PATH, secure)));
     }
 
-
     private static final class TunnelConnection implements Connection {
-
         private final String host;
         private final int port;
         private final Tunnel.Handle handle;

@@ -8,9 +8,7 @@ import java.util.Iterator;
 import java.util.PriorityQueue;
 import java.util.SortedSet;
 
-/** an unbounded priority queue threads share; take waits while it is empty. */
 public class PriorityBlockingQueue<E> extends AbstractQueue<E> implements BlockingQueue<E> {
-
     private static final int DEFAULT_CAPACITY = 11;
 
     private final PriorityQueue<E> heap;
@@ -155,7 +153,6 @@ public class PriorityBlockingQueue<E> extends AbstractQueue<E> implements Blocki
         return moved;
     }
 
-    /** walks a snapshot, as the jdk's does; remove goes to the queue */
     @Override
     public Iterator<E> iterator() {
         return new ConcurrentSkipListMap.Walk<>(new ArrayList<>(heap), this::removeSame);
@@ -170,7 +167,6 @@ public class PriorityBlockingQueue<E> extends AbstractQueue<E> implements Blocki
         return heap.toString();
     }
 
-    /** blocked takers; offer wakes them without pausing, so Collection.add stays plain */
     private int waiting;
 
     private void await(long millis) throws InterruptedException {

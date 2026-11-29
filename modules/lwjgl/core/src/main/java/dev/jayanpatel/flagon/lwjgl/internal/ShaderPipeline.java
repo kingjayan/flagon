@@ -3,11 +3,7 @@ package dev.jayanpatel.flagon.lwjgl.internal;
 import dev.jayanpatel.flagon.platform.graphics.GraphicsDevice;
 import dev.jayanpatel.flagon.platform.graphics.IndexType;
 
-/**
- * draws through the application's own program
- */
 public final class ShaderPipeline {
-
     private final GraphicsDevice device;
     private final StagingArrays staging;
     private final QuadIndices quadIndices;

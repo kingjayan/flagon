@@ -31,7 +31,7 @@ for (const backend of BACKENDS) {
             expect(log).toMatch(/webapis: bluetooth: (the adapter check answers|not offered)/);
             expect(log).toContain('webapis: usb: the page may use 0 devices');
         }
-        // chromium logs the refused webtransport connection
+        // chromium logs the refused webtransport
         expect(failures.filter((line) => !line.includes('ERR_CONNECTION_REFUSED'))).toEqual([]);
     });
 }

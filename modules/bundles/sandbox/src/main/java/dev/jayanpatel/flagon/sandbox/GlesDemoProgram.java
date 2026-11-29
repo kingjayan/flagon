@@ -13,9 +13,7 @@ import org.lwjgl.opengles.GLES;
 import org.lwjgl.opengles.GLESCapabilities;
 import org.lwjgl.system.MemoryStack;
 
-/** an lwjgl 3 gl es 3.0 program: the calls a mobile renderer makes, each read back. */
 public final class GlesDemoProgram implements Program {
-
     private static final int SIZE = 64;
     private static final int FRAMES = 10;
 
@@ -151,7 +149,6 @@ public final class GlesDemoProgram implements Program {
         console.info("gles: done");
     }
 
-    /** a vertex array with a full-screen quad, an integer shade and an index buffer */
     private static int quad() {
         int array = glGenVertexArrays();
         glBindVertexArray(array);
@@ -174,7 +171,6 @@ public final class GlesDemoProgram implements Program {
         return array;
     }
 
-    /** a uniform block, an unsigned uniform and two colour targets drawn at once */
     private int twoTargets(int quad) {
         int program = link(QUAD_VERTEX, TWO_TARGETS);
         glUseProgram(program);
@@ -220,7 +216,6 @@ public final class GlesDemoProgram implements Program {
         return framebuffer;
     }
 
-    /** a two-layer array texture read through a sampler object */
     private int arrayTexture(int quad) {
         int texture = glGenTextures();
         glActiveTexture(GL_TEXTURE0);
@@ -247,7 +242,6 @@ public final class GlesDemoProgram implements Program {
         return program;
     }
 
-    /** gl es 2.0 style: vertices and indices straight from client memory */
     private void clientArrays() {
         int program = link(SOLID_VERTEX, SOLID);
         glBindAttribLocation(program, 0, "position");
@@ -267,7 +261,6 @@ public final class GlesDemoProgram implements Program {
         glDisableVertexAttribArray(0);
     }
 
-    /** a vertex shader's output captured, then read through a mapped range */
     private void transformFeedback() {
         int program = glCreateProgram();
         glAttachShader(program, compile(GL_VERTEX_SHADER, DOUBLING));
@@ -310,7 +303,6 @@ public final class GlesDemoProgram implements Program {
         glUnmapBuffer(GL_COPY_READ_BUFFER);
     }
 
-    /** an occlusion query, whose answer arrives once the page has had its turn */
     private void query(int quad) {
         int program = link(QUAD_VERTEX, NOTHING);
         glUseProgram(program);
@@ -339,7 +331,6 @@ public final class GlesDemoProgram implements Program {
         console.info("gles: blit reads " + pixel());
     }
 
-    /** the middle pixel of the read framebuffer, as red green blue alpha */
     private static String pixel() {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer rgba = stack.malloc(4);

@@ -9,18 +9,11 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * gl links a program from whichever stages it was given and leaves the rest fixed-function.
- * webgl needs both, so the stage the application left out is written here over the same
- * varyings {@link FixedFunctionGlsl} names.
- */
 public final class FixedFunctionStage {
-
     static final String FRONT_COLOR = "flagon_frontColor";
     static final String TEX_COORD = "flagon_texCoord";
     static final String FOG_FRAG_COORD = "flagon_fogFragCoord";
 
-    /** what a stage written here can hand the application's stage */
     private static final Set<String> FEEDABLE =
             Set.of(FRONT_COLOR, TEX_COORD, FOG_FRAG_COORD);
 
@@ -30,11 +23,6 @@ public final class FixedFunctionStage {
     private FixedFunctionStage() {
     }
 
-    /**
-     * @param source the stage the application supplied, already translated to glsl es
-     * @param supplied which stage that is
-     * @return the other stage, reproducing gl's fixed-function behaviour over the same varyings
-     */
     public static String companionFor(String source, ShaderStage supplied) {
         String code = GlslTranslator.withoutComments(source);
         return supplied == ShaderStage.VERTEX
@@ -53,10 +41,6 @@ public final class FixedFunctionStage {
         return found;
     }
 
-    /**
-     * a vertex output nothing reads is allowed, but a fragment input nothing writes is a link
-     * error, so the stage written for a fragment shader has to cover every input it declares.
-     */
     private static Set<String> readBy(Set<String> inputs) {
         List<String> strangers = new ArrayList<>();
         for (String input : inputs) {

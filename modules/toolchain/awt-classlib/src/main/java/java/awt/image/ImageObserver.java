@@ -2,9 +2,7 @@ package java.awt.image;
 
 import java.awt.Image;
 
-/** told as an image arrives, which here is always at once */
 public interface ImageObserver {
-
     int WIDTH = 1;
     int HEIGHT = 2;
     int PROPERTIES = 4;

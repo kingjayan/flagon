@@ -5,9 +5,7 @@ import java.util.Locale;
 import org.teavm.classlib.impl.unicode.CLDRHelper;
 import org.teavm.classlib.impl.unicode.Intl;
 
-/** compares strings by the rules of a locale, which the page's Intl.Collator knows */
 public abstract class Collator implements Comparator<Object>, Cloneable {
-
     public static final int PRIMARY = 0;
     public static final int SECONDARY = 1;
     public static final int TERTIARY = 2;

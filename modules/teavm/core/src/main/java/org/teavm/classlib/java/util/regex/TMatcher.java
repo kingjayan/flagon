@@ -31,7 +31,7 @@
  *  limitations under the License.
  */
 
-// flagon: a group with no match adds nothing to a replacement
+// flagon: unmatched groups add nothing
 package org.teavm.classlib.java.util.regex;
 
 import java.util.ArrayList;

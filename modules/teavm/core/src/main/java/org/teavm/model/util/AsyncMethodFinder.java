@@ -13,8 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: stock checks for paused methods with monitors before collecting any, so a monitor that
-// another thread holds across a pause is entered synchronously and throws instead of waiting
+// flagon: collect paused methods before monitor checks, so held monitors wait instead of throwing
 package org.teavm.model.util;
 
 import java.util.ArrayList;

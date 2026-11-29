@@ -22,11 +22,7 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 
-/**
- * a tcp connection from a page that has no sockets, spoken to by hand
- */
 public final class NetDemoProgram implements Program {
-
     private static final String DEFAULT_ADDRESS = "127.0.0.1:5273";
     private static final String PROBE = "/flagon-net-probe.txt";
     private static final String BULK_PROBE = "/flagon-net-bulk.bin";

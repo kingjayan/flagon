@@ -17,11 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReflectionExtrasTest {
-
-    /** what the build writes for a class, set by hand to the jvm's own signature */
     static class Box<T extends Comparable<T>> extends ArrayList<T>
             implements Supplier<Map<String, T[]>> {
-
         public static Object[] $flagon$reflection() {
             return new Object[] {
                 "S <T::Ljava/lang/Comparable<TT;>;>Ljava/util/ArrayList<TT;>;"

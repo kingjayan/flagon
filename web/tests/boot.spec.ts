@@ -178,7 +178,7 @@ test('picks wasm gc', async ({ page }) => {
 
 test.describe('no wasm gc', () => {
     test.beforeEach(async ({ page }) => {
-        // the only thing the shell asks the engine, so refusing it is the whole condition
+        // the only engine query the shell makes
         await page.addInitScript(() => {
             WebAssembly.validate = () => false;
         });

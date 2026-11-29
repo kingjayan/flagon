@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SilentAudioDevice implements AudioDevice {
-
     private static final class Buffer {
         AudioFormat format = AudioFormat.MONO_16;
         int sampleRate = 44_100;
@@ -33,7 +32,7 @@ public final class SilentAudioDevice implements AudioDevice {
     }
 
     private final Clock clock;
-    // al names buffers and sources from one pool, so one table holds both
+    // al shares one name pool for buffers and sources
     private final Names<Object> objects = new Names<>();
     private final float[] listenerPosition = new float[3];
     private final float[] listenerVelocity = new float[3];
@@ -126,7 +125,7 @@ public final class SilentAudioDevice implements AudioDevice {
         }
         Source held = source(source);
         SourceState state = settle(held);
-        // a stopped stream gives up its queue, as OpenAL lets it
+        // stopped streams give up their queue
         if (!held.queue.isEmpty()
                 && (state == SourceState.PLAYING || state == SourceState.PAUSED)) {
             throw new AudioException("source " + source + " is streaming a queue");
@@ -195,7 +194,7 @@ public final class SilentAudioDevice implements AudioDevice {
     public void play(int source) {
         Source held = source(source);
         if (held.buffer == NO_BUFFER && held.queue.isEmpty()) {
-            // OpenAL takes a source with nothing to play straight to stopped
+            // nothing to play goes straight to stopped
             held.offset = 0.0;
             held.state = SourceState.STOPPED;
             return;
@@ -421,7 +420,6 @@ public final class SilentAudioDevice implements AudioDevice {
         System.arraycopy(listenerOrientation, 0, into, 0, 6);
     }
 
-    /** lets every buffer and source go and resets what a new context starts with */
     @Override
     public void shutdown() {
         objects.clear();

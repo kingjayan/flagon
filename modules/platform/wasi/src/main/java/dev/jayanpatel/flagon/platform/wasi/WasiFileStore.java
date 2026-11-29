@@ -4,16 +4,13 @@ import dev.jayanpatel.flagon.platform.fs.FilePaths;
 import dev.jayanpatel.flagon.platform.fs.FileStore;
 import dev.jayanpatel.flagon.platform.fs.FileStoreException;
 
-/** the {@link FileStore} on the directory the host preopened, which {@code /} names */
 final class WasiFileStore implements FileStore {
-
     private final int root;
 
     private WasiFileStore(int root) {
         this.root = root;
     }
 
-    /** @return the store on the first preopened directory, or null when there is none */
     static WasiFileStore createIfAvailable() {
         int root = Preview1.preopen();
         return root < 0 ? null : new WasiFileStore(root);
@@ -128,7 +125,6 @@ final class WasiFileStore implements FileStore {
         return Preview1.status(root, relative(path));
     }
 
-    /** wasi resolves below the preopen, so {@code /a/b} is {@code a/b} and the root is {@code .} */
     private static String relative(String path) {
         String at = FilePaths.normalize(path);
         return FilePaths.isRoot(at) ? "." : at.substring(1);

@@ -1,10 +1,6 @@
 package dev.jayanpatel.flagon.platform.audio;
 
-/**
- host-agnostic mixer where pcm buffers are played by positioned sources and addressed by int names
- */
 public interface AudioDevice {
-
     int NO_BUFFER = 0;
     int NO_SOURCE = 0;
 

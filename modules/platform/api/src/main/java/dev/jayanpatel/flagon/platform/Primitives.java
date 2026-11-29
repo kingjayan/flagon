@@ -1,14 +1,9 @@
 package dev.jayanpatel.flagon.platform;
 
-/**
- * the widening conversions reflection applies when a primitive is read or written by type.
- */
 final class Primitives {
-
     private Primitives() {
     }
 
-    /** the value, a boxed primitive, widened to the primitive type, or null when it cannot be */
     static Object widen(Object value, Class<?> to) {
         if (value == null) {
             return null;

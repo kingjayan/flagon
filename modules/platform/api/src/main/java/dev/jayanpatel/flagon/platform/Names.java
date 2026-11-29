@@ -6,12 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-/**
- * holds objects under the small dense names gl and al hand out. a name is an index, and a freed
- * name comes back before a new one.
- */
 public final class Names<T> implements Iterable<T> {
-
     private final List<T> held = new ArrayList<>();
     private final BitSet free = new BitSet();
     private int[] freeNames = new int[16];
@@ -32,7 +27,6 @@ public final class Names<T> implements Iterable<T> {
         return reused;
     }
 
-    /** puts an object under a name the caller chose, freeing any gap before it */
     public void put(int name, T object) {
         if (name <= 0) {
             throw new IllegalArgumentException("not a name: " + name);
@@ -63,7 +57,6 @@ public final class Names<T> implements Iterable<T> {
         return was;
     }
 
-    /** one past the highest name in use */
     public int size() {
         return held.size();
     }
@@ -79,7 +72,6 @@ public final class Names<T> implements Iterable<T> {
     @Override
     public Iterator<T> iterator() {
         return new Iterator<>() {
-
             private int at = next(1);
 
             private int next(int from) {

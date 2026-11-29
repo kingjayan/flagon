@@ -25,7 +25,7 @@ for (const backend of BACKENDS) {
         ]) {
             await expect(log).toContainText(line);
         }
-        // chromium logs the 404 the program asks for on purpose
+        // the program requests a 404 on purpose
         expect(failures.filter((line) => !line.includes('status of 404'))).toEqual([]);
     });
 }

@@ -8,11 +8,7 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
-/**
- * loc that a vertex attribute reads from
- */
 public final class ClientArray {
-
     private final int defaultComponents;
 
     private boolean enabled;
@@ -52,7 +48,7 @@ public final class ClientArray {
         describe(components, type, normalized, stride);
     }
 
-    /** points at data a shader reads as int or uint, which gl never normalizes or converts. */
+    // int attribs are never normalized
     public void pointAtIntegers(int buffer, int offset, int components, AttributeType type,
                                 int stride) {
         this.buffer = buffer;
@@ -71,7 +67,6 @@ public final class ClientArray {
         describe(components, type, normalized, stride);
     }
 
-    /** points at integers in client memory, which the shader reads unconverted */
     public void pointAtIntegers(Buffer client, int components, AttributeType type, int stride) {
         this.buffer = 0;
         this.client = client;
@@ -88,7 +83,6 @@ public final class ClientArray {
         this.stride = stride == 0 ? components * type.sizeInBytes() : stride;
     }
 
-    /** one component of a vertex in client memory, converted to float as gl converts it */
     public float read(int vertex, int component) {
         int at = offset + vertex * stride + component * type.sizeInBytes();
         double value;

@@ -24,7 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WebGLGraphicsDeviceTest {
-
     private JsFake context;
     private WebGLGraphicsDevice device;
 
@@ -34,7 +33,6 @@ class WebGLGraphicsDeviceTest {
         device = new WebGLGraphicsDevice(context.of(WebGL2.class));
     }
 
-    /** webgl2 core draws nothing without one, and no application knows to bind it */
     @Test
     void bindsVaoFirst() {
         assertEquals(1, context.count("createVertexArray"));
@@ -107,8 +105,6 @@ class WebGLGraphicsDeviceTest {
         assertTrue(context.called("drawArrays(4, 0, 3)"), context.calls().toString());
     }
 
-    // names
-
     @Test
     void genUniqueNames() {
         int first = device.createBuffer();
@@ -132,7 +128,7 @@ class WebGLGraphicsDeviceTest {
 
     @Test
     void unbindsZero() {
-        // bound to something first: unbinding what is already unbound is a call the device skips
+        // bind first; unbinding the unbound is skipped
         device.bindBuffer(dev.jayanpatel.flagon.platform.graphics.BufferTarget.ARRAY,
                 device.createBuffer());
         device.bindBuffer(dev.jayanpatel.flagon.platform.graphics.BufferTarget.ARRAY,
@@ -214,8 +210,6 @@ class WebGLGraphicsDeviceTest {
         assertFalse(device.isShader(shader));
     }
 
-    // shaders
-
     @Test
     void namesFailedStage() {
         context.answer("getShaderParameter", false).answer("getShaderInfoLog", "syntax error");
@@ -255,8 +249,6 @@ class WebGLGraphicsDeviceTest {
         assertEquals("", device.shaderInfoLog(shader));
     }
 
-    // uniforms
-
     @Test
     void cachesUniformLoc() {
         int program = device.createProgram();
@@ -276,7 +268,6 @@ class WebGLGraphicsDeviceTest {
         assertEquals(-1, device.uniformLocation(program, "u_notThere"));
     }
 
-    /** writing to a uniform the shader dropped is a no-op in gl, and has to stay one here */
     @Test
     void ignoresAbsentUniform() {
         device.uniform1f(-1, 0.5f);
@@ -313,8 +304,6 @@ class WebGLGraphicsDeviceTest {
         assertEquals(1, context.count("uniform1f"));
     }
 
-    // attributes
-
     @Test
     void rejectsUnalignedAttrib() {
         UnsupportedCapabilityException thrown = assertThrows(UnsupportedCapabilityException.class,
@@ -334,15 +323,13 @@ class WebGLGraphicsDeviceTest {
                 context.lastCall("vertexAttribPointer"));
     }
 
-    /** a byte attribute is aligned at every offset, which the check must not get in the way of */
+    // byte attribs align at any offset
     @Test
     void keepsByteAttrib() {
         device.attributePointer(2, 4, AttributeType.UNSIGNED_BYTE, true, 15, 3);
 
         assertEquals(1, context.count("vertexAttribPointer"));
     }
-
-    // errors
 
     @Test
     void reportsNoError() {
@@ -358,7 +345,7 @@ class WebGLGraphicsDeviceTest {
         assertEquals(GraphicsError.INVALID_VALUE, device.takeError());
     }
 
-    /** a code webgl does not document is a lost context; every call after it fails anyway. */
+    // undocumented codes mean a lost context
     @Test
     void mapsUnknownToLostCtx() {
         context.answer("getError", 0x9999);

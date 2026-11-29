@@ -1,8 +1,6 @@
 package java.util;
 
-/** bytes and numbers as hexadecimal text, with an optional delimiter, prefix and suffix */
 public final class HexFormat {
-
     private static final char[] LOWER = "0123456789abcdef".toCharArray();
     private static final char[] UPPER = "0123456789ABCDEF".toCharArray();
     private static final HexFormat PLAIN = new HexFormat("", "", "", LOWER);

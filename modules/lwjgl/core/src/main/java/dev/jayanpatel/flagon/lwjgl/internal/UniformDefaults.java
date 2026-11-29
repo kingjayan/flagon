@@ -5,13 +5,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * desktop GLSL from 1.20 gives a uniform its starting value in the source, and es drops that. the
- * initializer comes out of the source, and the value is set once the program links.
- */
 public final class UniformDefaults {
-
-    /** one uniform's starting value; an int or bool uniform is set as ints */
     public record Default(String name, boolean integer, float[] values) {
     }
 
@@ -24,7 +18,6 @@ public final class UniformDefaults {
     private UniformDefaults() {
     }
 
-    /** @param code the source with its comments blanked */
     public static List<Default> of(String code) {
         List<Default> found = new ArrayList<>();
         Matcher declared = DECLARATION.matcher(code);
@@ -37,7 +30,7 @@ public final class UniformDefaults {
         return found;
     }
 
-    /** the source without the initializers {@link #of} reads; others stay, and fail to compile */
+    // other initializers stay and fail to compile
     public static String strip(String source, String code) {
         StringBuilder stripped = new StringBuilder();
         Matcher declared = DECLARATION.matcher(code);

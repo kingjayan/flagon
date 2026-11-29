@@ -3,9 +3,7 @@ package java.security.spec;
 import java.math.BigInteger;
 import java.util.Objects;
 
-/** a point in affine coordinates, or the point at infinity */
 public class ECPoint {
-
     public static final ECPoint POINT_INFINITY = new ECPoint();
 
     private final BigInteger x;

@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: leaves out a field or method whose type names a class the build does not emit
+// flagon: skip members whose types aren't emitted
 package org.teavm.backend.javascript.intrinsics.reflection;
 
 import java.lang.annotation.Annotation;

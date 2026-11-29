@@ -28,24 +28,23 @@ uniform vec4 u_materialDiffuse;
 uniform vec4 u_materialSpecular;
 uniform vec4 u_materialEmission;
 uniform float u_shininess;
-// the materials the vertex color stands in for: ambient 1, diffuse 2, specular 4,
-// emission 8
+// material bits: ambient 1, diffuse 2, specular 4, emission 8
 uniform int u_colorMaterial;
 
 #ifdef GENERATE
-// each unit's s, t, r and q mode: 0 given, 1 object linear, 2 eye linear, 3 sphere map
+// s, t, r, q modes: 0 given, 1 object, 2 eye, 3 sphere
 uniform ivec4 u_texGen[4];
 uniform vec4 u_objectPlane[16];
 uniform vec4 u_eyePlane[16];
 #endif
 
 out vec4 v_color;
-// gl es takes a flat value from the last vertex, as gl does by default
+// gl takes flat values from the last vertex
 flat out vec4 v_flatColor;
 out vec4 v_texCoord[4];
 out float v_eyeDistance;
 
-// gl lights per vertex, so the whole model is evaluated here rather than per fragment
+// gl lights per vertex
 vec4 lit(vec3 eye, vec3 normal) {
     vec4 ambientMaterial = (u_colorMaterial & 1) != 0 ? in_color : u_materialAmbient;
     vec4 diffuseMaterial = (u_colorMaterial & 2) != 0 ? in_color : u_materialDiffuse;
@@ -89,11 +88,11 @@ vec4 lit(vec3 eye, vec3 normal) {
                     * u_lightSpecular[light].rgb * specularMaterial.rgb;
         }
     }
-    // gl takes the alpha from the diffuse material alone
+    // alpha from diffuse only
     return vec4(color, diffuseMaterial.a);
 }
 
-// gl reads s and t, with r 0 and q 1, through each unit's texture matrix
+// r = 0, q = 1 before the texture matrix
 vec4 coordinate(int unit, vec2 given, vec4 eye, vec3 normal) {
     vec4 coordinate = vec4(given, 0.0, 1.0);
     #ifdef GENERATE

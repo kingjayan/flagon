@@ -22,11 +22,7 @@ import org.teavm.jso.webaudio.PannerNode;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * an {@link AudioDevice} on web audio: one node graph per source, built when it plays
- */
 public final class WebAudioDevice implements AudioDevice {
-
     private static final class Buffer {
         AudioBuffer audio;
         AudioFormat format = AudioFormat.MONO_16;
@@ -88,13 +84,12 @@ public final class WebAudioDevice implements AudioDevice {
                     dopplerFactor, speedOfSound);
         }
 
-        /** the rate the graph runs at: the source pitch, shifted by whatever is moving. */
         void rate() {
             float wanted = pitch * shift();
             if (wanted == rate) {
                 return;
             }
-            // what has played so far played at the old rate, so bank it before the rate changes
+            // bank play time before the rate changes
             if (state == SourceState.PLAYING) {
                 offset = elapsed();
                 startedAt = context.getCurrentTime();
@@ -138,7 +133,7 @@ public final class WebAudioDevice implements AudioDevice {
 
     private final AudioContext context;
     private final GainNode master;
-    // al names buffers and sources from one pool, so one table holds both
+    // al shares one name pool for buffers and sources
     private final Names<Object> objects = new Names<>();
     private DistanceModel distanceModel = DistanceModel.INVERSE_CLAMPED;
     private float dopplerFactor = Doppler.DEFAULT_FACTOR;
@@ -159,9 +154,6 @@ public final class WebAudioDevice implements AudioDevice {
         return new WebAudioDevice(context);
     }
 
-    /**
-     * @return the device, or null where the page has no web audio at all
-     */
     public static WebAudioDevice createIfAvailable(ConsoleSink console) {
         if (!WebAudio.isAvailable()) {
             return null;
@@ -171,16 +163,13 @@ public final class WebAudioDevice implements AudioDevice {
         return device;
     }
 
-    /**
-     * a context built without a user gesture starts suspended
-     */
     private void awaitGesture(ConsoleSink console) {
         context.resume();
         if (isOutputLive()) {
             return;
         }
         console.warn("audio is suspended until the page gets a click or a key press");
-        // resume() reports nothing back, so the gesture stays until shutdown
+        // resume() reports nothing, so keep the gesture hook
         gesture = event -> context.resume();
         HTMLDocument document = Window.current().getDocument();
         document.addEventListener("pointerdown", gesture);
@@ -280,7 +269,7 @@ public final class WebAudioDevice implements AudioDevice {
             throw new AudioException("not a buffer: " + buffer);
         }
         Source held = source(source);
-        // a stopped stream gives up its queue, as OpenAL lets it
+        // stopped streams give up their queue
         if (!held.queue.isEmpty()
                 && (held.state == SourceState.PLAYING || held.state == SourceState.PAUSED)) {
             throw new AudioException("source " + source + " is streaming a queue");
@@ -343,8 +332,7 @@ public final class WebAudioDevice implements AudioDevice {
         return source(source).processed;
     }
 
-    // every queued buffer is scheduled back to back up front, the graph keeping the time rather
-    // than a callback arriving late and leaving a gap
+    // schedule the whole queue up front; late callbacks leave gaps
     private void schedule(Source held, int buffer) {
         AudioBuffer audio = audioOf(buffer);
         AudioBufferSourceNode node = context.createBufferSource();
@@ -387,7 +375,7 @@ public final class WebAudioDevice implements AudioDevice {
             return;
         }
         if (!(objects.get(held.buffer) instanceof Buffer buffer) || buffer.audio == null) {
-            // OpenAL takes a source with nothing to play straight to stopped
+            // nothing to play goes straight to stopped
             held.release();
             held.offset = 0.0;
             held.state = SourceState.STOPPED;
@@ -486,7 +474,7 @@ public final class WebAudioDevice implements AudioDevice {
             throw new AudioException("pitch must be positive: " + pitch);
         }
         Source held = source(source);
-        // what has played so far played at the old rate, so bank it before the rate changes
+        // bank play time before the rate changes
         if (held.state == SourceState.PLAYING) {
             held.offset = held.elapsed();
             held.startedAt = context.getCurrentTime();
@@ -602,7 +590,7 @@ public final class WebAudioDevice implements AudioDevice {
         applyAttenuation(source);
     }
 
-    // the panner has the three curves but no way to switch off; not at all is a rolloff of zero
+    // panner can't switch off; none is rolloff 0
     private void applyAttenuation(int source) {
         Source held = source(source);
         held.panner.setDistanceModel(curveOf(distanceModel));
@@ -647,7 +635,7 @@ public final class WebAudioDevice implements AudioDevice {
     public void setListenerPosition(float x, float y, float z) {
         set(listenerPosition, x, y, z);
         context.getListener().setPosition(x, y, z);
-        // every source moved relative to the listener, which is what the shift is measured along
+        // doppler is measured relative to the listener
         for (Object held : objects) {
             if (held instanceof Source source) {
                 if (source.relative) {
@@ -696,10 +684,6 @@ public final class WebAudioDevice implements AudioDevice {
         System.arraycopy(listenerOrientation, 0, into, 0, 6);
     }
 
-    /**
-     * lets every buffer and source go and resets what a new context starts with. the platform
-     * hands this device to the next context, so the audio context stays open
-     */
     @Override
     public void shutdown() {
         for (Object held : objects) {

@@ -157,7 +157,7 @@ public abstract class TNumberFormat extends TFormat {
         return getCurrencyInstance(TLocale.getDefault());
     }
 
-    // flagon: the locale's own currency, with its fraction digits, not the default locale's
+    // flagon: the locale's own currency and digits
     public static TNumberFormat getCurrencyInstance(TLocale locale) {
         String pattern = CLDRHelper.resolveCurrencyFormat(locale.getLanguage(), locale.getCountry());
         TNumberFormat format = new TDecimalFormat(pattern, new TDecimalFormatSymbols(locale));

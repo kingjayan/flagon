@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GlslTranslatorTest {
-
     @Test
     void dropsDesktopVersion() {
         String translated = GlslTranslator.toGlslEs("""
@@ -24,7 +23,6 @@ class GlslTranslatorTest {
         assertTrue(translated.contains("in vec3 position;"), translated);
     }
 
-    /** es 1.00 takes only constant loop bounds; minecraft's blur steps from -Radius */
     @Test
     void upgradesLegacyToEs300() {
         String translated = GlslTranslator.toGlslEs("""

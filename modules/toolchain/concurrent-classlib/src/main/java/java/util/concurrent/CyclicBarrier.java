@@ -1,9 +1,7 @@
 package java.util.concurrent;
 
-/** parties wait here until all have come; the last to come runs the action and opens it again. */
 public class CyclicBarrier {
-
-    /** one use of the barrier; a reset or a break starts a new one */
+    // one generation; reset or break starts the next
     private static final class Generation {
         boolean broken;
     }

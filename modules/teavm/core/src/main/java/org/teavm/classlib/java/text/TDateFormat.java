@@ -114,7 +114,7 @@ public abstract class TDateFormat extends TFormat {
         return new TSimpleDateFormat(getDateFormatString(style, locale), locale);
     }
 
-    // flagon: the patterns come from Intl, and a date and time pattern is whole, not glued
+    // flagon: whole patterns from Intl
     private static String getDateFormatString(int style, TLocale locale) {
         return pattern(style, -1, locale);
     }

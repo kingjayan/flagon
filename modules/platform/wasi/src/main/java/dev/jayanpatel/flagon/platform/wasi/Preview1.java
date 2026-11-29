@@ -10,9 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** the wasi preview 1 file calls, on paths below one preopened directory */
 final class Preview1 {
-
     static final int BAD_DESCRIPTOR = 8;
     static final int EXISTS = 20;
     static final int NO_ENTRY = 44;
@@ -25,7 +23,7 @@ final class Preview1 {
     private static final int EXCLUSIVE = 4;
     private static final int TRUNCATE = 8;
     private static final int FOLLOW_LINKS = 1;
-    // a descriptor asks only for what it is opened to do; write rights refuse a directory
+    // write rights refuse a directory
     private static final long READ = 1L << 1;
     private static final long WRITE = 1L << 6;
     private static final long READ_DIRECTORY = 1L << 14;
@@ -46,7 +44,6 @@ final class Preview1 {
         return scratch;
     }
 
-    /** @return the first preopened directory, or -1 when the host gave none */
     static int preopen() {
         for (int fd = 3; ; fd++) {
             int errno = fdPrestatGet(fd, scratch());
@@ -59,11 +56,9 @@ final class Preview1 {
         }
     }
 
-    /** a file's type, size and modification time, from its status */
     record Status(int type, long size, long modifiedMillis) {
     }
 
-    /** @return what is at the path, or null when nothing is */
     static Status status(int directory, String path) {
         Address name = text(path);
         Address stat = scratch();
@@ -76,7 +71,6 @@ final class Preview1 {
                 stat.add(48).getLong() / 1_000_000L);
     }
 
-    /** @return the whole file, or null when it cannot be opened */
     static byte[] read(int directory, String path) {
         int fd = open(directory, path, 0, READ);
         if (fd < 0) {
@@ -97,7 +91,6 @@ final class Preview1 {
         }
     }
 
-    /** @return 0, or the wasi errno that stopped the write */
     static int write(int directory, String path, byte[] data, boolean exclusive) {
         int fd = open(directory, path, exclusive ? CREATE | EXCLUSIVE : CREATE | TRUNCATE, WRITE);
         if (fd < 0) {
@@ -117,7 +110,6 @@ final class Preview1 {
         return errno;
     }
 
-    /** @return the names in the directory, or null when it cannot be opened */
     static String[] list(int directory, String path) {
         int fd = open(directory, path, ONLY_DIRECTORY, READ | READ_DIRECTORY);
         if (fd < 0) {
@@ -145,7 +137,7 @@ final class Preview1 {
                 cookie = entry.getLong();
                 at += ENTRY_HEADER + nameLength;
             }
-            // a short buffer is the last; an empty one could not hold the next name
+            // a short buffer is the last
             if (used < CHUNK || at == 0) {
                 break;
             }
@@ -187,7 +179,6 @@ final class Preview1 {
         return errno;
     }
 
-    /** @return the opened descriptor, or a negative wasi errno */
     private static int open(int directory, String path, int flags, long rights) {
         Address name = text(path);
         Address opened = scratch();

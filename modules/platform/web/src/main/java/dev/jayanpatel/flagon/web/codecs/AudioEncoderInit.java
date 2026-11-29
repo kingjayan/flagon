@@ -4,7 +4,6 @@ import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSObjects;
 
-/** where the audio encoder sends its output and its errors */
 public interface AudioEncoderInit extends JSObject {
     static AudioEncoderInit create(EncodedAudioChunkOutputCallback output,
             WebCodecsErrorCallback error) {

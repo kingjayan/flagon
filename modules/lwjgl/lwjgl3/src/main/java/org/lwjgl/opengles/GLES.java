@@ -4,9 +4,7 @@ import dev.jayanpatel.flagon.lwjgl.internal.GLState;
 
 import java.util.Set;
 
-/** binds gl es to the context glfw made current. webgl2 is gl es 3.0, so the calls pass through. */
 public final class GLES {
-
     private static GLESCapabilities capabilities;
 
     private GLES() {

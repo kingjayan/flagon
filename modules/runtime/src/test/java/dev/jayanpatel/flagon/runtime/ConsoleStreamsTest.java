@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConsoleStreamsTest {
-
     private final List<String> lines = new ArrayList<>();
 
     private final ConsoleSink console =
@@ -59,7 +58,6 @@ class ConsoleStreamsTest {
         assertEquals(List.of("INFO: first", "INFO: second"), lines);
     }
 
-    /** a character can straddle two writes, so bytes are decoded only once a line is whole. */
     @Test
     void keepsMultibyte() {
         ConsoleStreams.install(console);

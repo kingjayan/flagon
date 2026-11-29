@@ -10,10 +10,8 @@ import org.teavm.jso.dom.events.EventListener;
 import org.teavm.jso.dom.events.EventTarget;
 import org.teavm.jso.dom.events.Registration;
 
-/** https://developer.mozilla.org/docs/Web/API/RTCPeerConnection */
 @JSClass
 public class RTCPeerConnection implements EventTarget {
-
     public RTCPeerConnection() {
     }
 
@@ -27,7 +25,6 @@ public class RTCPeerConnection implements EventTarget {
 
     public native JSPromise<RTCSessionDescriptionInit> createAnswer();
 
-    /** describes itself from its own offer or answer */
     public native JSPromise<JSUndefined> setLocalDescription();
 
     public native JSPromise<JSUndefined> setLocalDescription(RTCSessionDescriptionInit description);
@@ -47,14 +44,12 @@ public class RTCPeerConnection implements EventTarget {
     @JSProperty
     public native RTCSessionDescriptionInit getRemoteDescription();
 
-    /** new, connecting, connected, disconnected, failed or closed */
     @JSProperty
     public native String getConnectionState();
 
     @JSProperty
     public native String getIceConnectionState();
 
-    /** new, gathering or complete */
     @JSProperty
     public native String getIceGatheringState();
 
@@ -63,7 +58,6 @@ public class RTCPeerConnection implements EventTarget {
 
     public native void close();
 
-    /** the candidate is null once gathering ends */
     public final Registration onIceCandidate(EventListener<RTCPeerConnectionIceEvent> listener) {
         return onEvent("icecandidate", listener);
     }

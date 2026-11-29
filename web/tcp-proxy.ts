@@ -85,9 +85,6 @@ export function attachTcpProxy(server: Upgradable, options: TcpProxyOptions = {}
     });
 }
 
-/**
- * a socket the page cannot open, opened on its behalf
- */
 export function tcpProxy(options: TcpProxyOptions = {}): Plugin {
     const attach = (server: ViteDevServer | PreviewServer): void => {
         if (server.httpServer) {
@@ -149,7 +146,7 @@ function open(client: WebSocket, asked: URL, allowed: Rule[], authorities: strin
         return;
     }
 
-    // sni carries a name, never an address: rfc 6066 forbids an ip there
+    // sni takes names only, never an ip (rfc 6066)
     const socket = secure
         ? tls.connect({
               host,
@@ -184,7 +181,7 @@ function open(client: WebSocket, asked: URL, allowed: Rule[], authorities: strin
     socket.on('error', (error: Error) => refuse(client, `${host}:${port} ${error.message}`));
     socket.on('close', () => client.close());
 
-    // text frames are paced
+    // text frames are pacing signals
     client.on('message', (data: Buffer, isBinary: boolean) => {
         if (!isBinary) {
             held = data.toString() === PAUSE;

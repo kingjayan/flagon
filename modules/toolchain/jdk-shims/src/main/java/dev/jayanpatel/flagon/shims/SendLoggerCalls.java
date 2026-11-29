@@ -18,9 +18,7 @@ import org.teavm.vm.spi.TeaVMPlugin;
 import java.util.ArrayList;
 import java.util.List;
 
-/** log4j reads the stack to name a logger, and a page has no stack, so the build names it */
 public final class SendLoggerCalls implements TeaVMPlugin, ClassHolderTransformer {
-
     private static final String LOG_MANAGER = "org.apache.logging.log4j.LogManager";
     private static final String STATUS_LISTENER =
             "org.apache.logging.log4j.status.StatusConsoleListener";
@@ -63,7 +61,7 @@ public final class SendLoggerCalls implements TeaVMPlugin, ClassHolderTransforme
         }
     }
 
-    // a status filter matches the caller's frame, which a page cannot name
+    // status filters match the caller frame, which a page can't name
     private static boolean filtersByStack(InvokeInstruction invoke) {
         MethodReference asked = invoke.getMethod();
         return STATUS_LISTENER.equals(asked.getClassName()) && "setFilters".equals(asked.getName());

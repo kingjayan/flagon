@@ -8,9 +8,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.Enumeration;
 
-/** shows what a ClassLoader can answer in a bundle: the classes the build kept, and no more. */
 public final class ClassLoaderProgram implements Program {
-
     @Override
     public String id() {
         return "classloader";

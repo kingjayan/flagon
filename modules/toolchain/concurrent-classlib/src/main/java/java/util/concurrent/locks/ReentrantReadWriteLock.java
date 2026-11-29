@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public class ReentrantReadWriteLock implements ReadWriteLock {
-
     private final Object monitor = new Object();
     private final Map<Thread, Integer> readers = new HashMap<>();
     private final ReadLock readLock = new ReadLock();
@@ -50,13 +49,11 @@ public class ReentrantReadWriteLock implements ReadWriteLock {
         }
     }
 
-    /** the write lock is out of reach while another thread writes */
     private boolean writtenByAnother() {
         return writer != null && writer != Thread.currentThread();
     }
 
     public class ReadLock implements Lock {
-
         @Override
         public void lock() {
             synchronized (monitor) {
@@ -131,10 +128,6 @@ public class ReentrantReadWriteLock implements ReadWriteLock {
             }
         }
 
-        /**
-         * a reader cannot wait on a condition: many threads hold the read lock at once, so
-         * there is no one holder for a signal to hand it back to. the real one refuses too.
-         */
         @Override
         public Condition newCondition() {
             throw new UnsupportedOperationException(
@@ -143,7 +136,6 @@ public class ReentrantReadWriteLock implements ReadWriteLock {
     }
 
     public class WriteLock implements Lock {
-
         @Override
         public void lock() {
             synchronized (monitor) {

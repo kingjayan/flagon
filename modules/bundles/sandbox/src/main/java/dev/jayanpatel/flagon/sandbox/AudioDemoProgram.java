@@ -18,11 +18,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
-/**
- unmodified openal against the browser's mixer, from raw pcm to a source running out
- */
 public final class AudioDemoProgram implements Program {
-
     private static final int SAMPLE_RATE = 22_050;
     private static final int TONE_MILLIS = 250;
     private static final float TONE_HZ = 440.0f;
@@ -85,7 +81,6 @@ public final class AudioDemoProgram implements Program {
         console.info("audio: done");
     }
 
-    /** a game that reloads its sounds destroys openal and creates it again on the same mixer */
     private void restart(ConsoleSink console) throws Exception {
         AL.create();
         try {
@@ -100,7 +95,6 @@ public final class AudioDemoProgram implements Program {
         }
     }
 
-    /** a source is only proved to have played by taking as long to finish as its buffer is long. */
     private void play(ConsoleSink console, int source) throws Exception {
         AL10.alSourcePlay(source);
         console.info("source state: " + name(AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE)));
@@ -120,7 +114,6 @@ public final class AudioDemoProgram implements Program {
         }
     }
 
-    /** the context layer a game opens before its first al* call */
     private void context(ConsoleSink console) {
         ALCdevice device = ALC10.alcOpenDevice((String) null);
         ALCcontext context = ALC10.alcCreateContext(device, null);
@@ -130,7 +123,6 @@ public final class AudioDemoProgram implements Program {
                 + ", no error: " + (ALC10.alcGetError(device) == ALC10.ALC_NO_ERROR));
     }
 
-    /** the same mixer through lwjgl 3's handles, which stays current for the rest */
     private void lwjgl3(ConsoleSink console) {
         long device = ALC10.alcOpenDevice((ByteBuffer) null);
         ALCCapabilities deviceCapabilities = ALC.createCapabilities(device);
@@ -153,7 +145,6 @@ public final class AudioDemoProgram implements Program {
         AL10.alDeleteBuffers(buffer);
     }
 
-    /** what music is: buffers queued ahead, taken back as they play, and filled again */
     private void streamed(ConsoleSink console) throws Exception {
         int source = AL10.alGenSources();
         int first = AL10.alGenBuffers();
@@ -185,7 +176,6 @@ public final class AudioDemoProgram implements Program {
         check(console, "streaming");
     }
 
-    /** a wave file read the way a game reads one off its classpath */
     private void wave(ConsoleSink console) {
         WaveData read = WaveData.create(waveFile());
         console.info("wave: mono16 " + (read.format == AL10.AL_FORMAT_MONO16) + " at "
@@ -237,7 +227,6 @@ public final class AudioDemoProgram implements Program {
         int16(wave, (value >>> 16) & 0xFFFF);
     }
 
-    /** openal reports a bad name through alGetError rather than by throwing, and so does this */
     private void latch(ConsoleSink console) {
         AL10.alSourcePlay(9_999);
         console.info("missing source reports "
@@ -258,7 +247,6 @@ public final class AudioDemoProgram implements Program {
         return pcm;
     }
 
-    /** the shift a moving source gets, which web audio has no doppler of its own to give it */
     private void doppler(ConsoleSink console, int source) {
         AudioDevice device = Platforms.get().audio();
         AL10.alListener3f(AL10.AL_POSITION, 0.0f, 0.0f, 10.0f);

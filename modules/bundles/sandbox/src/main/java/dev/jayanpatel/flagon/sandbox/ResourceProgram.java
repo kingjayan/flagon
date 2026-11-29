@@ -10,7 +10,6 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public final class ResourceProgram implements Program {
-
     private static final String BESIDE = "greeting.txt";
     private static final String ABSOLUTE = "/dev/jayanpatel/flagon/sandbox/greeting.txt";
 
@@ -46,7 +45,7 @@ public final class ResourceProgram implements Program {
                 + " lines");
     }
 
-    /** a file kept apart arrives after the program starts, and reads fail until it does */
+    // loose files arrive late; reads fail until then
     private String readApart() throws IOException {
         for (int tries = 0; ; tries++) {
             try {

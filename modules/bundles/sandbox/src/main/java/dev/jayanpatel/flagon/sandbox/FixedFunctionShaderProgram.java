@@ -7,16 +7,11 @@ import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
-/**
- a shader written against gl's fixed-function state, drawn the way gl 1.x code draws
- */
 public final class FixedFunctionShaderProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int MAX_FRAMES = 900;
 
-    /** the shape desktop glsl 1.20 takes: no attributes of its own, all of it gl's state */
     private static final String VERTEX_SHADER = """
             #version 120
             varying float shade;
@@ -61,7 +56,6 @@ public final class FixedFunctionShaderProgram implements Program {
 
         buildProgram();
         GL20.glUseProgram(program);
-        // the matrices the shader reads are the ones these calls set
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glLoadIdentity();
         GL11.glOrtho(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
@@ -81,7 +75,6 @@ public final class FixedFunctionShaderProgram implements Program {
         Display.destroy();
     }
 
-    /** glBegin feeds a program that reads gl_Vertex, which a program of its own could not take */
     private void drawFrame() {
         GL11.glClearColor(0.05f, 0.05f, 0.08f, 1.0f);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);

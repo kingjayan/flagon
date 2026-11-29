@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: with flagon.jspi, code that can pause is left whole, and Fiber parks it with jspi
+// flagon: with flagon.jspi, pausable code stays whole for Fiber
 package org.teavm.backend.wasm;
 
 import java.io.IOException;
@@ -226,10 +226,10 @@ public class WasmGCTarget implements TeaVMTarget, TeaVMWasmGCHost {
 
     @Override
     public void contributeDependencies(DependencyAnalyzer dependencyAnalyzer) {
-        // the controller comes after analysis, which already ran the transformers
+        // runs after analysis ran the transformers
         jspi = Boolean.parseBoolean(dependencyAnalyzer.extensionEnvironment().property("flagon.jspi"));
         entryPointTransformation.setJspi(jspi);
-        // flagon: flagon.wasi builds a module that imports wasi preview 1 and nothing from javascript
+        // flagon: flagon.wasi imports only wasi preview 1
         wasi = Boolean.parseBoolean(dependencyAnalyzer.extensionEnvironment().property("flagon.wasi"));
         entryPointTransformation.setWasi(wasi);
         wasiTransformation.setEnabled(wasi);
@@ -542,7 +542,7 @@ public class WasmGCTarget implements TeaVMTarget, TeaVMWasmGCHost {
         var maxSize = new WasmGlobal("maxSize", WasmType.INT32);
         maxSize.setImmutable(true);
         if (wasi) {
-            // nothing outside lays out the memory, so the heap starts after the data
+            // heap starts after the data
             heapOffset.getInitialValue().builder().i32Const(((memorySize - 1) / 256 + 1) * 256);
             maxSize.getInitialValue().builder().i32Const(Integer.MAX_VALUE);
         } else {

@@ -1,6 +1,4 @@
-// flagon: the page's Intl, where java.text and java.time read locale data; under wasi,
-// WasiTransformation sends each public method to IntlRoot. each script is one expression, so
-// it compiles to webassembly calls and needs no eval
+// flagon: java.text and java.time read the page's Intl; one-expression scripts need no eval
 package org.teavm.classlib.impl.unicode;
 
 import java.util.HashMap;
@@ -103,7 +101,6 @@ public final class Intl {
     @JSBody(params = "tag", script = "return Intl.getCanonicalLocales(tag);")
     private static native JSArrayReader<JSString> canonical(String tag);
 
-    /** @param options key, value, key, value */
     private static JSObject make(String type, String tag, String... options) {
         JSObject settings = object();
         for (int i = 0; i + 1 < options.length; i += 2) {
@@ -123,7 +120,7 @@ public final class Intl {
         return cached(key.toString(), type, tag, options).cast();
     }
 
-    // a plain get and put: a lambda's apply can pause somewhere, and would make this all async
+    // plain get/put: lambda apply can pause and make this async
     private static JSObject cached(String key, String type, String tag, String... options) {
         JSObject found = formats.get(key);
         if (found == null) {
@@ -151,7 +148,6 @@ public final class Intl {
         return out;
     }
 
-    /** @return the epoch millis of a utc date, by the proleptic gregorian calendar */
     private static double utc(int year, int month, int day, int hour) {
         int y = month <= 2 ? year - 1 : year;
         int era = Math.floorDiv(y, 400);
@@ -162,7 +158,6 @@ public final class Intl {
         return (days * 24 + hour) * 3600000.0;
     }
 
-    /** @return the tag as Intl writes it, or und when Intl refuses it */
     public static String canonicalTag(String tag) {
         try {
             JSArrayReader<JSString> tags = canonical(tag);
@@ -172,7 +167,6 @@ public final class Intl {
         }
     }
 
-    /** @return the tag with its likely script and region, such as en-Latn-US */
     public static String likelySubtags(String tag) {
         try {
             JSArray<JSObject> args = JSArray.create();
@@ -183,11 +177,6 @@ public final class Intl {
         }
     }
 
-    /**
-     * @param field month (from january), weekday (from sunday), era (bc, ad) or dayPeriod
-     *     (am, pm)
-     * @param width long, short or narrow
-     */
     public static String[] names(String tag, String field, String width) {
         double[] at;
         Formatter format;
@@ -225,10 +214,6 @@ public final class Intl {
         return names;
     }
 
-    /**
-     * @param dateStyle full, long, medium, short or empty for no date
-     * @return type and value, in turn, of each part of 2006-01-02 15:04:05 utc
-     */
     public static String[] dateParts(String tag, String dateStyle, String timeStyle) {
         Formatter format;
         if (dateStyle.isEmpty()) {
@@ -244,11 +229,6 @@ public final class Intl {
         return flatten(format.formatToParts(utc(2006, 1, 2, 15) + 245000), 0);
     }
 
-    /**
-     * @param style decimal, percent, currency or scientific
-     * @return type and value, in turn, of each part of a negative number, then
-     *     minimumFractionDigits, maximumFractionDigits, infinity and nan with their values
-     */
     public static String[] numberParts(String tag, String style) {
         Formatter format;
         if (style.equals("scientific")) {
@@ -275,7 +255,6 @@ public final class Intl {
         return out;
     }
 
-    /** @return the symbol of a currency in a locale, such as $ for USD in en-US */
     public static String currencySymbol(String tag, String code) {
         try {
             Formatter format = formatter("NumberFormat", tag, "style", "currency", "currency", code);
@@ -286,10 +265,6 @@ public final class Intl {
         }
     }
 
-    /**
-     * @param type language, region or currency
-     * @return the name of the code in the locale, or null when Intl has none
-     */
     public static String displayName(String tag, String type, String code) {
         try {
             Names names = cached("DisplayNames " + tag + " " + type, "DisplayNames", tag, "type",
@@ -301,10 +276,6 @@ public final class Intl {
         }
     }
 
-    /**
-     * @param style long, short, longGeneric or shortGeneric
-     * @return the name of the zone at the instant, or null for an unknown zone
-     */
     public static String zoneName(String tag, String zone, String style, double millis) {
         try {
             Formatter format = formatter("DateTimeFormat", tag, "timeZone", zone, "timeZoneName",
@@ -316,7 +287,6 @@ public final class Intl {
         }
     }
 
-    /** @return the zone's offset from utc at the instant, or Integer.MIN_VALUE for no such zone */
     public static int offsetSeconds(String zone, double millis) {
         String name;
         try {
@@ -326,7 +296,7 @@ public final class Intl {
         } catch (RuntimeException refused) {
             return Integer.MIN_VALUE;
         }
-        // GMT, or GMT+05:30, GMT-08:00, GMT+05:45:12, with a minus sign or a hyphen
+        // GMT, GMT+05:30, GMT-08:00, GMT+05:45:12; minus or hyphen
         int sign = name.indexOf('+') >= 0 ? 1 : -1;
         int at = Math.max(name.indexOf('+'), Math.max(name.indexOf('-'), name.indexOf('−')));
         if (at < 0) {
@@ -343,13 +313,11 @@ public final class Intl {
         return sign * seconds;
     }
 
-    /** @return the zone the page runs in, such as Europe/Berlin */
     public static String systemZone() {
         String zone = formatter("DateTimeFormat", "en-US").resolvedOptions().getTimeZone();
         return zone != null ? zone : "UTC";
     }
 
-    /** @param sensitivity base, accent, case or variant */
     public static int compare(String tag, String sensitivity, String a, String b) {
         Collator collator = cached("Collator " + tag + " " + sensitivity, "Collator", tag,
                 "sensitivity", sensitivity).cast();

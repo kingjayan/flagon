@@ -16,9 +16,7 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.util.Locale;
 
-/** png in java, which is exact; jpeg, gif, bmp, webp and interlaced png by the browser */
 public final class ImageIO {
-
     private ImageIO() {
     }
 
@@ -71,7 +69,6 @@ public final class ImageIO {
         return image;
     }
 
-    /** @return the format the file's first bytes say it is, or null for one not read here */
     private static String formatOf(byte[] file) {
         if (starts(file, 0x89, 'P', 'N', 'G')) {
             return "png";

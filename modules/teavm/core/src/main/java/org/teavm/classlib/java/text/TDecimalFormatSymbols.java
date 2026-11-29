@@ -43,7 +43,7 @@ public class TDecimalFormatSymbols implements Cloneable {
     }
 
     private void initData() {
-        // flagon: the symbols come from Intl
+        // flagon: symbols from Intl
         String[] symbols = CLDRHelper.resolveDecimalSymbols(locale.getLanguage(), locale.getCountry());
         zeroDigit = '0';
         groupingSeparator = symbols[0].charAt(0);

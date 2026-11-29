@@ -11,8 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SilentAudioDeviceTest {
-
-    /** a clock the test moves by hand, so playback can be watched running out. */
     private static final class TestClock implements Clock {
         long millis = 1_000L;
 
@@ -36,7 +34,6 @@ class SilentAudioDeviceTest {
         device = new SilentAudioDevice(clock);
     }
 
-    /** one second of 16-bit mono at 8 kHz. */
     private int oneSecondBuffer() {
         int buffer = device.createBuffer();
         device.bufferData(buffer, AudioFormat.MONO_16, new byte[16_000], 16_000, 8_000);
@@ -79,7 +76,6 @@ class SilentAudioDeviceTest {
         assertEquals(SourceState.STOPPED, device.sourceState(source));
     }
 
-    /** the point of timing a silent device: code that waits for a sound to end has to be let go. */
     @Test
     void stopsAtEnd() {
         int source = device.createSource();
@@ -147,7 +143,6 @@ class SilentAudioDeviceTest {
         assertEquals(SourceState.INITIAL, device.sourceState(source));
     }
 
-    /** a doubled rate plays a one-second buffer out in half a second. */
     @Test
     void scalesByPitch() {
         int source = device.createSource();
@@ -255,7 +250,6 @@ class SilentAudioDeviceTest {
         assertEquals(1.0f, device.listenerGain());
     }
 
-    /** a queue is played through in order, and its clock keeps running as buffers are taken back */
     @Test
     void countsProcessed() {
         int source = device.createSource();

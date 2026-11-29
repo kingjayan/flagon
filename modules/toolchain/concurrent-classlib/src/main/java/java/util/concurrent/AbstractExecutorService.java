@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.List;
 
 public abstract class AbstractExecutorService implements ExecutorService {
-
     protected AbstractExecutorService() {
     }
 
@@ -47,13 +46,12 @@ public abstract class AbstractExecutorService implements ExecutorService {
             try {
                 future.get();
             } catch (ExecutionException failed) {
-                // a failure belongs to the future that carries it, not to the batch
+                // failures stay in their own future
             }
         }
         return futures;
     }
 
-    /** @return what the first task to finish gave */
     public <T> T invokeAny(Collection<? extends Callable<T>> tasks)
             throws InterruptedException, ExecutionException {
         if (tasks.isEmpty()) {

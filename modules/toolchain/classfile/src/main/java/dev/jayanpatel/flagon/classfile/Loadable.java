@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Set;
 
 public final class Loadable {
-
     private final Classes source;
     private final Map<String, Set<String>> methods = new HashMap<>();
     private final Map<String, String[]> parents = new HashMap<>();
@@ -57,7 +56,6 @@ public final class Loadable {
         return false;
     }
 
-    /** like test, and so is every non-jdk class this one names, down to depth */
     public boolean test(String name, int depth) {
         if (!test(name)) {
             return false;

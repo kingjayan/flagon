@@ -1,4 +1,4 @@
-// fill vendor/ with a Minecraft version, its libraries and its assets from a local launcher install
+// fills vendor/ from a local launcher install
 import {
     copyFileSync,
     existsSync,
@@ -18,7 +18,7 @@ interface Library {
     downloads?: { artifact?: { path: string } };
 }
 
-// Flagon brings its own LWJGL and input; Realms needs TLS sockets, and Mojang's netty patch JNDI
+// flagon brings lwjgl and input; realms needs tls sockets; netty patches jndi
 const SKIPPED = [
     'org.lwjgl.',
     'net.java.jinput:',
@@ -28,11 +28,11 @@ const SKIPPED = [
     'org.apache.httpcomponents:',
     'commons-logging:',
 ];
-// the packages log4j scans for its plugins
+// log4j scans these for plugins
 const PRESERVED = 'org.apache.logging.log4j.core.pattern.*\n';
-// paulscode calls static methods on its sound library by name
+// paulscode calls its sound libraries by name
 const REFLECTED = 'paulscode.sound.libraries.*\n';
-// the languages besides en_US and the world preset images load after the game starts
+// load after start
 const APART = 'minecraft/lang/*.lang\nassets/minecraft/textures/gui/presets/*\n';
 
 const version = process.argv[2] ?? '1.8.9';
@@ -46,7 +46,7 @@ if (!existsSync(manifestPath)) {
 }
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 
-// vendor/ holds one program at a time
+// vendor/ holds one program
 mkdirSync(vendor, { recursive: true });
 for (const entry of readdirSync(vendor)) {
     if (entry.endsWith('.jar') || entry === 'assets') {
@@ -68,7 +68,7 @@ for (const library of manifest.libraries as Library[]) {
     libraries++;
 }
 
-// laid out as the launcher lays them out; the game finds them through the index, as files
+// launcher layout; the game reads them via the index
 const assets = join(launcher, 'assets');
 const indexName = join('indexes', `${manifest.assetIndex.id}.json`);
 mkdirSync(join(vendor, 'assets', 'indexes'), { recursive: true });

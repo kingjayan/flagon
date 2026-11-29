@@ -7,12 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * what the build wrote into a reflectable class about itself: the lines of
- * dev.jayanpatel.flagon.shims.ReflectionLines and a class for each type they name.
- */
 final class ClassData {
-
     static final String METHOD = "$flagon$reflection";
 
     private static final ClassData NONE = new ClassData(new Object[] {""});
@@ -82,7 +77,6 @@ final class ClassData {
         }
     }
 
-    /** a class by its internal or binary name; the build gave a constant for each one it named */
     Class<?> named(String name) {
         String binary = name.replace('/', '.');
         Class<?> found = classes.get(binary);
@@ -96,7 +90,6 @@ final class ClassData {
         }
     }
 
-    /** a field descriptor as the class it names */
     Class<?> ofDescriptor(String descriptor) {
         return switch (descriptor.charAt(0)) {
             case 'Z' -> boolean.class;
@@ -114,7 +107,6 @@ final class ClassData {
         };
     }
 
-    /** the key the build wrote a method under: its name and descriptor */
     static String keyOf(String name, Class<?>[] parameters, Class<?> result) {
         StringBuilder key = new StringBuilder(name).append('(');
         for (Class<?> parameter : parameters) {

@@ -20,7 +20,6 @@ import java.util.concurrent.Flow;
 import java.util.function.Supplier;
 
 final class Requests {
-
     private static final Set<String> RESTRICTED =
             Set.of("connection", "content-length", "expect", "host", "upgrade");
 
@@ -28,7 +27,6 @@ final class Requests {
     }
 
     static final class Building implements HttpRequest.Builder {
-
         private URI uri;
         private boolean expectContinue;
         private HttpClient.Version version;
@@ -212,7 +210,6 @@ final class Requests {
     }
 
     static final class Built extends HttpRequest {
-
         private final URI uri;
         private final String method;
         private final BodyPublisher body;
@@ -273,9 +270,7 @@ final class Requests {
         }
     }
 
-    /** a body known as bytes, made when it is sent */
     static final class Bytes implements HttpRequest.BodyPublisher {
-
         private final long length;
         private final Supplier<byte[]> source;
 
@@ -332,7 +327,6 @@ final class Requests {
     }
 
     static final class Relayed implements HttpRequest.BodyPublisher {
-
         private final Flow.Publisher<? extends ByteBuffer> publisher;
         private final long length;
 

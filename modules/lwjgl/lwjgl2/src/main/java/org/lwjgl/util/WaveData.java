@@ -8,11 +8,7 @@ import java.io.InputStream;
 import java.net.URL;
 import java.nio.ByteBuffer;
 
-/**
- * riff wave pcm, read into {@code alBufferData}
- */
 public final class WaveData {
-
     public final ByteBuffer data;
     public final int format;
     public final int samplerate;

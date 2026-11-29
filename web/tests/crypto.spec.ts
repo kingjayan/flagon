@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { BACKENDS, open, watchForFailures } from './harness';
 
-// the jdk wrote these lines; CryptoChecksTest keeps them true
+// pinned by CryptoChecksTest
 const EXPECTED = readFileSync(
     new URL('../../modules/bundles/sandbox/src/test/resources/crypto.txt', import.meta.url),
     'utf8',
@@ -13,7 +13,7 @@ const EXPECTED = readFileSync(
 
 for (const backend of BACKENDS) {
     test(`checks crypto on ${backend}`, async ({ page }) => {
-        // key generation is slow on firefox
+        // slow keygen on firefox
         test.slow();
         const { failures } = watchForFailures(page);
         await open(page, backend, 'program=crypto');

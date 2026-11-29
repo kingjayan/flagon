@@ -5,11 +5,7 @@ import dev.jayanpatel.flagon.platform.graphics.RenderbufferFormat;
 
 import java.nio.IntBuffer;
 
-/**
- * framebuffer objects, which gl 3.0 took into core and ARB and EXT both name in their own way.
- */
 public final class Framebuffers {
-
     public static final int FRAMEBUFFER = 0x8D40;
     public static final int READ_FRAMEBUFFER = 0x8CA8;
     public static final int READ_FRAMEBUFFER_BINDING = 0x8CAA;
@@ -46,10 +42,6 @@ public final class Framebuffers {
         }
     }
 
-    /**
-     * the emulation tracks the draw framebuffer. a read binding alone goes to the context, and a
-     * draw binding keeps the read binding the context had.
-     */
     public static void bind(int target, int framebuffer, String call) {
         requireTarget(target, call);
         GLState state = GLState.get();
@@ -167,10 +159,6 @@ public final class Framebuffers {
                 || format == DEPTH_STENCIL || format == STENCIL_INDEX8;
     }
 
-    /**
-     * colour attachments past the first, and attachments to the read framebuffer, go to the
-     * context: the emulation draws to one colour buffer of the draw framebuffer.
-     */
     private static boolean onContext(int target, int attachment) {
         return target == READ_FRAMEBUFFER
                 || attachment > COLOR_ATTACHMENT0 && attachment <= COLOR_ATTACHMENT0 + 15;

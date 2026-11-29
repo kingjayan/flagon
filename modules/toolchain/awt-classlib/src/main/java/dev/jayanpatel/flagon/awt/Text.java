@@ -6,15 +6,12 @@ import dev.jayanpatel.flagon.platform.graphics.Canvas2D;
 import java.awt.Font;
 import java.awt.FontMetrics;
 
-/** text through the page's canvas: java fonts as css fonts, measured where they are drawn */
 public final class Text {
-
     private static Canvas2D measuring;
 
     private Text() {
     }
 
-    /** @return the css font a canvas draws this java font with */
     public static String css(Font font) {
         String family = switch (font.getName()) {
             case Font.DIALOG, Font.SANS_SERIF, "Default" -> "sans-serif";
@@ -26,7 +23,6 @@ public final class Text {
                 + font.getSize2D() + "px " + family;
     }
 
-    /** @return width, ascent and descent of the text in this font */
     public static double[] measure(Font font, String text) {
         if (measuring == null) {
             measuring = Platforms.get().drawing().canvas(1, 1);
@@ -40,7 +36,6 @@ public final class Text {
     }
 
     private static final class Metrics extends FontMetrics {
-
         private static final double ROUND_UP = 0.95;
 
         private final int ascent;

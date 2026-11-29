@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WasiComponentTest {
-
     private static final String COMPONENT = System.getProperty("flagon.wasi.component");
     private static final String WASMTIME = System.getProperty("flagon.wasmtime");
 
@@ -65,7 +64,7 @@ class WasiComponentTest {
     void exitsAfterHooks() throws Exception {
         Run failed = run(List.of(), "exit", "3");
         assertEquals("exiting\nhook ran\n", failed.out());
-        // a preview 2 exit is success or failure, so every other status arrives as 1
+        // preview 2 exits are only ok or err
         assertEquals(1, failed.status());
         assertEquals(0, run(List.of(), "exit", "0").status());
     }

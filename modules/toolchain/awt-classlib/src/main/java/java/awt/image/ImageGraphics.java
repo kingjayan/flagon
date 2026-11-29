@@ -30,13 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * draws into a {@link BufferedImage}. what a pixel loop can do exactly, as the jdk does, it does
- * in java: opaque fills, straight thin lines and unscaled copies. everything else goes through
- * the image's canvas, which always antialiases.
- */
 final class ImageGraphics extends Graphics2D {
-
     private static final BasicStroke THIN = new BasicStroke();
 
     private final BufferedImage image;
@@ -47,7 +41,6 @@ final class ImageGraphics extends Graphics2D {
     private AlphaComposite composite = AlphaComposite.SrcOver;
     private RenderingHints hints = defaults();
     private AffineTransform transform = new AffineTransform();
-    /** device space; every one of them clips */
     private List<Shape> clips = new ArrayList<>();
 
     ImageGraphics(BufferedImage image) {
@@ -412,7 +405,6 @@ final class ImageGraphics extends Graphics2D {
         arc(x, y, width, height, startAngle, arcAngle, true);
     }
 
-    /** awt angles run counterclockwise in degrees; a canvas's run clockwise in radians */
     private void arc(int x, int y, int width, int height, int startAngle, int arcAngle,
                      boolean pie) {
         if (width < 0 || height < 0 || arcAngle == 0) {
@@ -658,9 +650,6 @@ final class ImageGraphics extends Graphics2D {
                         + "bundle");
     }
 
-    // what java draws itself
-
-    /** @return the whole-pixel offset the transform moves by, or null when it does more */
     private int[] translation() {
         if (transform.getScaleX() != 1.0 || transform.getScaleY() != 1.0
                 || transform.getShearX() != 0.0 || transform.getShearY() != 0.0
@@ -674,7 +663,6 @@ final class ImageGraphics extends Graphics2D {
         return value == Math.rint(value) && Math.abs(value) < Integer.MAX_VALUE;
     }
 
-    /** @return the device rectangle every clip leaves, or null when a clip is not one */
     private Rectangle clipRectangle() {
         Rectangle area = new Rectangle(0, 0, image.getWidth(), image.getHeight());
         for (Shape clip : clips) {
@@ -738,7 +726,6 @@ final class ImageGraphics extends Graphics2D {
         image.changed();
     }
 
-    /** a nearest neighbour copy, mirrored when the corners say so; scales up by whole steps */
     private void copyPixels(BufferedImage source, int toX1, int toY1, int toX2, int toY2,
                             int fromX1, int fromY1, int fromX2, int fromY2, Color behind) {
         Rectangle area = clipRectangle().intersection(new Rectangle(Math.min(toX1, toX2),
@@ -783,7 +770,6 @@ final class ImageGraphics extends Graphics2D {
         image.changed();
     }
 
-    /** the source pixel whose centre a destination pixel's centre maps onto */
     private static int flipped(int along, int toLength, int fromStart, int fromLength) {
         int steps = toLength / fromLength;
         if (toLength < 0) {
@@ -793,7 +779,6 @@ final class ImageGraphics extends Graphics2D {
         return fromLength > 0 ? fromStart + index : fromStart - 1 - index;
     }
 
-    /** non-premultiplied source over, rounded the way 8-bit tables round */
     static int over(int source, int target) {
         int sa = source >>> 24;
         if (sa == 0xFF) {
@@ -817,13 +802,10 @@ final class ImageGraphics extends Graphics2D {
         return (a * b + 127) / 255;
     }
 
-    // what the canvas draws
-
     private boolean antialiased() {
         return hints.get(RenderingHints.KEY_ANTIALIASING) == RenderingHints.VALUE_ANTIALIAS_ON;
     }
 
-    /** how far past its shape an outline can reach, in user space */
     private double pad() {
         double half = Math.max(stroke.getLineWidth(), 1) / 2.0;
         double reach = stroke.getLineJoin() == BasicStroke.JOIN_MITER
@@ -831,7 +813,6 @@ final class ImageGraphics extends Graphics2D {
         return half * reach + 1;
     }
 
-    /** @return the device pixels a shape with these user bounds can touch, clipped */
     private Rectangle area(Rectangle2D bounds, double pad) {
         double[] corners = {
             bounds.getMinX() - pad, bounds.getMinY() - pad,
@@ -866,10 +847,6 @@ final class ImageGraphics extends Graphics2D {
         void on(Canvas2D canvas);
     }
 
-    /**
-     * draws on the canvas inside {@code area}, then copies the area back. a canvas operation
-     * that clears what it does not cover, as copy does, is held to {@code exact} too.
-     */
     private void paint(Rectangle area, Shape exact, Drawn drawn) {
         int rule = composite.getRule();
         if (area.isEmpty() || rule == AlphaComposite.DST) {
@@ -928,10 +905,6 @@ final class ImageGraphics extends Graphics2D {
         };
     }
 
-    /**
-     * user space on the canvas. outlines without antialiasing move half a pixel, so a one
-     * pixel line covers whole pixels as the jdk's do.
-     */
     private void userSpace(Canvas2D canvas, boolean outline) {
         if (outline && !antialiased() && hints.get(RenderingHints.KEY_STROKE_CONTROL)
                 != RenderingHints.VALUE_STROKE_PURE) {

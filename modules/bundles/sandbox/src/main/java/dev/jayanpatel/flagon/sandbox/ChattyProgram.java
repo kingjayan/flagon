@@ -3,9 +3,7 @@ package dev.jayanpatel.flagon.sandbox;
 import dev.jayanpatel.flagon.platform.Platforms;
 import dev.jayanpatel.flagon.runtime.Program;
 
-/** prints more lines than the shell keeps, so the log's cap is exercised. */
 public final class ChattyProgram implements Program {
-
     private static final int DEFAULT_LINES = 2500;
 
     @Override

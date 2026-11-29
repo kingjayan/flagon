@@ -6,7 +6,6 @@ import org.teavm.jso.core.JSArray;
 import org.teavm.jso.core.JSString;
 
 public final class BrowserRuntimeHost implements RuntimeHost {
-
     private final HostBridge bridge;
     private final ConsoleSink console;
     private final String[] arguments;
@@ -64,7 +63,7 @@ public final class BrowserRuntimeHost implements RuntimeHost {
 
     @Override
     public void fatal(String phase, Throwable error) {
-        // the console copy was already written by FlagonRuntime before it called us
+        // FlagonRuntime already wrote the console copy
         if (bridge == null) {
             return;
         }

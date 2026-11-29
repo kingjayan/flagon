@@ -12,8 +12,7 @@ uniform sampler2D u_texture2;
 uniform sampler2D u_texture3;
 uniform bool u_textureEnabled[4];
 uniform int u_textureEnv[4];
-// per unit: rgb function and sources, alpha function and sources, rgb operands,
-// alpha operands
+// per unit: rgb fn+srcs, alpha fn+srcs, rgb ops, alpha ops
 uniform ivec4 u_combine[16];
 uniform vec4 u_textureEnvColor[4];
 uniform vec2 u_combineScale[4];
@@ -28,13 +27,13 @@ uniform float u_fogEnd;
 
 out vec4 out_color;
 
-// the four samples, each unit's taken once; a combine source may read any of them
+// each unit sampled once
 struct Samples {
     vec4 unit[4];
 };
 
 #ifdef COMBINE
-// GL_TEXTURE, GL_CONSTANT, GL_PRIMARY_COLOR, GL_PREVIOUS, then GL_TEXTURE0 onwards
+// GL_TEXTURE, GL_CONSTANT, GL_PRIMARY_COLOR, GL_PREVIOUS, GL_TEXTURE0+
 vec4 source(int code, int unit, Samples samples, vec4 previous, vec4 primary) {
     if (code == 0) {
         return samples.unit[unit];
@@ -109,8 +108,7 @@ vec4 combined(int unit, Samples samples, vec4 previous, vec4 primary) {
 }
 #endif
 
-// GL_MODULATE, GL_REPLACE, GL_ADD, GL_COMBINE, GL_DECAL and GL_BLEND, the common one
-// first
+// common modes first
 vec4 fold(int unit, Samples samples, vec4 previous, vec4 primary) {
     vec4 texel = samples.unit[unit];
     int mode = u_textureEnv[unit];
@@ -135,7 +133,6 @@ vec4 fold(int unit, Samples samples, vec4 previous, vec4 primary) {
             previous.a * texel.a);
 }
 
-// GL_LINEAR, GL_EXP and GL_EXP2, the three curves gl fades a fragment out along
 float fogFactor(float distance) {
     if (u_fogMode == 0) {
         return (u_fogEnd - distance) / max(u_fogEnd - u_fogStart, 0.0001);
@@ -179,12 +176,12 @@ void main() {
         color = fold(3, samples, color, primary);
     }
     #endif
-    // gl's alpha test discards, it does not blend; discard is the faithful mapping
+    // alpha test discards, never blends
     if (u_alphaTestEnabled && color.a <= u_alphaTestThreshold) {
         discard;
     }
     #ifdef FOG
-    // fog reaches the color but never the alpha
+    // fog never touches alpha
     float blend = clamp(fogFactor(v_eyeDistance), 0.0, 1.0);
     color = vec4(mix(u_fogColor.rgb, color.rgb, blend), color.a);
     #endif

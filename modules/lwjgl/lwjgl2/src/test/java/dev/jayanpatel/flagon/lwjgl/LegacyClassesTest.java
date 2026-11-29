@@ -4,11 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
-/**
- * the ARB and EXT classes lwjgl 2 code reaches for when it checks a capability first.
- */
 class LegacyClassesTest {
-
     private static final String[] CLASSES = {
             "org.lwjgl.opengl.ARBFramebufferObject",
             "org.lwjgl.opengl.ARBMultitexture",

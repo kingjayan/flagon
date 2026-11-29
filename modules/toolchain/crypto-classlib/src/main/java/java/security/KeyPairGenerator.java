@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.Random;
 
 public abstract class KeyPairGenerator {
-
     private final String algorithm;
 
     protected KeyPairGenerator(String algorithm) {
@@ -54,7 +53,6 @@ public abstract class KeyPairGenerator {
     }
 
     private static final class RsaPairs extends KeyPairGenerator {
-
         private int bits = 1024;
         private Random random = new SecureRandom();
 
@@ -79,9 +77,7 @@ public abstract class KeyPairGenerator {
         }
     }
 
-    /** a key pair on a nist curve; secp384r1 unless asked, as in the jdk */
     private static final class EcPairs extends KeyPairGenerator {
-
         private Ec.Curve curve = Ec.sized(384);
         private Random random = new SecureRandom();
 

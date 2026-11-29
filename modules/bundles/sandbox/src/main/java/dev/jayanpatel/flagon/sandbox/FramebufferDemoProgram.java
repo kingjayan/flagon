@@ -12,9 +12,7 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
-/** renders into a texture through a framebuffer, then reads the result back. */
 public final class FramebufferDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int TARGET = 64;

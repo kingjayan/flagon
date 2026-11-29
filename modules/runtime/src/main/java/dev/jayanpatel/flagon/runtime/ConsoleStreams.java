@@ -6,11 +6,7 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
-/**
- * routes {@code System.out} and {@code System.err} into console
- */
 public final class ConsoleStreams {
-
     private static PrintStream previousOut;
     private static PrintStream previousErr;
     private static LineStream out;
@@ -52,7 +48,6 @@ public final class ConsoleStreams {
     }
 
     private static final class LineStream extends OutputStream {
-
         private static final int MAX_LINE = 8192;
 
         private final ConsoleSink console;
@@ -77,7 +72,6 @@ public final class ConsoleStreams {
             }
             if (length == pending.length) {
                 if (length >= MAX_LINE) {
-
                     emit();
                 } else {
                     byte[] grown = new byte[pending.length * 2];

@@ -125,8 +125,7 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('log')).toContainText('frame 60', { timeout: 30_000 });
         });
 
-        // a floor, not a benchmark: a runner is slow and shared, but a layer that started doing
-        // per-frame work it should not would fall through this long before anyone noticed by eye
+        // a floor, not a benchmark: catches new per-frame work
         test('beats fps floor', async ({ page }) => {
             await open(page, backend, 'program=lwjgl&arg=--frames&arg=600');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });

@@ -5,11 +5,7 @@ import dev.jayanpatel.flagon.platform.input.KeyEvent;
 import dev.jayanpatel.flagon.platform.input.Scancode;
 import org.lwjgl.LWJGLException;
 
-/**
- * lwjgl keyboard over input source
- */
 public final class Keyboard {
-
     public static final int KEYBOARD_SIZE = Scancode.COUNT;
     public static final char CHAR_NONE = KeyEvent.NO_CHARACTER;
 
@@ -267,11 +263,9 @@ public final class Keyboard {
         event = null;
     }
 
-    /** the host delivers events as they happen, so there is nothing to pull in. */
     public static void poll() {
     }
 
-    /** @return whether an event was dequeued, which the getters below then describe */
     public static boolean next() {
         event = InputState.get().nextKeyEvent();
         return event != null;

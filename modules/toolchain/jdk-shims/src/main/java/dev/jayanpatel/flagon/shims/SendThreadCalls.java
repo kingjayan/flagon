@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SendThreadCalls implements TeaVMPlugin, ClassHolderTransformer {
-
     private static final String THREAD = "java.lang.Thread";
     private static final ValueType GROUP = ValueType.object("java.lang.ThreadGroup");
 
@@ -54,7 +53,7 @@ public final class SendThreadCalls implements TeaVMPlugin, ClassHolderTransforme
         }
     }
 
-    // a page has one thread group, and the constructors that take one drop it
+    // one thread group; ctors taking one drop it
     private static boolean asksForGroup(InvokeInstruction invoke) {
         MethodReference asked = invoke.getMethod();
         return "getThreadGroup".equals(asked.getName()) && asked.parameterCount() == 0

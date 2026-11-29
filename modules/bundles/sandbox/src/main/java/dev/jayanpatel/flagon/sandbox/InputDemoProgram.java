@@ -9,12 +9,7 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.GL11;
 
-/**
- * drains the input queues the way a desktop game does: poll every event each frame, then read
- * held state for anything continuous.
- */
 public final class InputDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int MAX_FRAMES = 3600;
@@ -85,7 +80,6 @@ public final class InputDemoProgram implements Program {
     }
 
     private void drawFrame() {
-        // held keys tint the background, which is state rather than events
         boolean held = Keyboard.isKeyDown(Keyboard.KEY_W);
         GL11.glClearColor(held ? 0.70f : 0.10f, 0.15f, 0.30f, 1.0f);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);

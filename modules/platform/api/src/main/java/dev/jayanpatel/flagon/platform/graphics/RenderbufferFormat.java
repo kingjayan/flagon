@@ -1,6 +1,5 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
-/** the storage a renderbuffer holds, as a framebuffer's depth or stencil attachment. */
 public enum RenderbufferFormat {
     RGBA8,
     DEPTH16,

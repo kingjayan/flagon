@@ -12,16 +12,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
-/** the nist prime curves, their keys, ecdsa and ecdh */
 public final class Ec {
-
     private static final byte[] EC_KEY_ID = {
         0x2A, (byte) 0x86, 0x48, (byte) 0xCE, 0x3D, 0x02, 0x01,
     };
 
-    /** a named curve and the object id that names it in der */
     public record Curve(String name, int bits, byte[] id, ECParameterSpec params) {
-
         BigInteger p() {
             return ((ECFieldFp) params.getCurve().getField()).getP();
         }
@@ -84,7 +80,6 @@ public final class Ec {
                 new BigInteger(n, 16), 1));
     }
 
-    /** @return the curve by any of its names, or null */
     public static Curve named(String name) {
         String asked = name.toLowerCase(Locale.ROOT).replace(" ", "").replace("nist", "");
         for (Curve curve : CURVES) {
@@ -98,7 +93,6 @@ public final class Ec {
         return null;
     }
 
-    /** @return the curve of this size, or null */
     public static Curve sized(int bits) {
         for (Curve curve : CURVES) {
             if (curve.bits() == bits) {
@@ -108,7 +102,6 @@ public final class Ec {
         return null;
     }
 
-    /** @return the named curve these parameters describe, or null */
     public static Curve of(ECParameterSpec params) {
         for (Curve curve : CURVES) {
             ECParameterSpec known = curve.params();
@@ -138,7 +131,6 @@ public final class Ec {
                 new Private(curve, s));
     }
 
-    /** a secret in [1, n - 1] */
     static BigInteger scalar(Curve curve, Random random) {
         BigInteger n = curve.n();
         while (true) {
@@ -164,7 +156,6 @@ public final class Ec {
         return y.pow(2).mod(p).equals(right);
     }
 
-    /** the shared x coordinate, as many bytes as the field is wide */
     public static byte[] agree(Private mine, ECPublicKey theirs) {
         Curve curve = mine.curve();
         ECPoint shared = multiply(curve, mine.getS(), theirs.getW());
@@ -174,7 +165,6 @@ public final class Ec {
         return fixed(shared.getAffineX(), curve.size());
     }
 
-    /** an ecdsa signature over a digest, as the der pair of r and s */
     public static byte[] sign(Private key, byte[] digest, Random random) {
         Curve curve = key.curve();
         BigInteger n = curve.n();
@@ -192,7 +182,6 @@ public final class Ec {
         }
     }
 
-    /** @throws IllegalArgumentException when the signature is not a der pair */
     public static boolean verify(Public key, byte[] digest, byte[] signature) {
         Curve curve = key.curve();
         BigInteger n = curve.n();
@@ -216,14 +205,13 @@ public final class Ec {
         return at != ECPoint.POINT_INFINITY && at.getAffineX().mod(n).equals(r);
     }
 
-    /** the leftmost bits of a digest, as many as the order has */
     private static BigInteger truncated(byte[] digest, BigInteger n) {
         BigInteger z = new BigInteger(1, digest);
         int extra = digest.length * 8 - n.bitLength();
         return extra > 0 ? z.shiftRight(extra) : z;
     }
 
-    // points in jacobian coordinates: x = X / Z^2, y = Y / Z^3, and Z = 0 at infinity
+    // jacobian: x = X/Z^2, y = Y/Z^3, Z = 0 at infinity
 
     static ECPoint multiply(Curve curve, BigInteger k, ECPoint point) {
         BigInteger p = curve.p();
@@ -327,7 +315,6 @@ public final class Ec {
     }
 
     public static final class Public implements ECPublicKey {
-
         private final Curve curve;
         private final ECPoint w;
 
@@ -390,7 +377,6 @@ public final class Ec {
     }
 
     public static final class Private implements ECPrivateKey {
-
         private final Curve curve;
         private final BigInteger s;
 
@@ -423,7 +409,6 @@ public final class Ec {
             return "PKCS#8";
         }
 
-        /** written the way the jdk writes it: no curve or public point inside */
         @Override
         public byte[] getEncoded() {
             byte[] inner = Der.write(Der.SEQUENCE, Der.join(Der.writeInteger(BigInteger.ONE),

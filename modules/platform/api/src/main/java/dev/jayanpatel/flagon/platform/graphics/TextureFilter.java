@@ -1,6 +1,5 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
-/** how a texture is sampled between texels, and between its mipmap levels. */
 public enum TextureFilter {
     NEAREST,
     LINEAR,

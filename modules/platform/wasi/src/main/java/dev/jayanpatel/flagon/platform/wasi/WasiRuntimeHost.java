@@ -2,9 +2,7 @@ package dev.jayanpatel.flagon.platform.wasi;
 
 import dev.jayanpatel.flagon.platform.RuntimeHost;
 
-/** a command line has nothing to show phases on; the exit status is what {@code boot} returns */
 final class WasiRuntimeHost implements RuntimeHost {
-
     private final String[] arguments;
 
     WasiRuntimeHost(String[] arguments) {

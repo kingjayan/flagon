@@ -23,10 +23,8 @@ import java.util.zip.ZipFile
 
 private const val LOADER = "org/teavm/backend/wasm/wasm-gc-module-runtime.js"
 
-/** writes one build of a bundle as one html file, with its code and resources inside */
 @CacheableTask
 abstract class WriteHtml : DefaultTask() {
-
     @get:Input
     abstract val bundleName: Property<String>
 
@@ -48,7 +46,6 @@ abstract class WriteHtml : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     val apartFiles get() = apart.asFileTree
 
-    /** the patched teavm, which holds the webassembly loader */
     @get:Classpath
     abstract val teavm: ConfigurableFileCollection
 

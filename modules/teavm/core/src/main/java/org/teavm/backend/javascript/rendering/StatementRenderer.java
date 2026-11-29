@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: a negative constant keeps a space, so minified a - -1 stays apart
+// flagon: keep a space before negative constants
 package org.teavm.backend.javascript.rendering;
 
 import org.teavm.hppc.IntArrayList;

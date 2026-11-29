@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AudioTest {
-
     @Test
     void sizesFrame() {
         assertEquals(1, AudioFormat.MONO_8.frameSizeInBytes());
@@ -36,7 +35,6 @@ class AudioTest {
                 () -> Audio.requireWholeFrames(AudioFormat.MONO_16, 4, 0));
     }
 
-    /** 8-bit pcm is unsigned with 128 for silence, which a plain byte read gets wrong. */
     @Test
     void readsU8() {
         byte[] pcm = {(byte) 128, (byte) 255, 0};
@@ -46,7 +44,6 @@ class AudioTest {
         assertArrayEquals(new float[] {0.0f, 127 / 128.0f, -1.0f}, samples, 1e-6f);
     }
 
-    /** 16-bit pcm is little-endian and signed, which java's own byte order is not. */
     @Test
     void readsS16le() {
         byte[] pcm = {0x00, 0x00, (byte) 0xFF, 0x7F, 0x00, (byte) 0x80};

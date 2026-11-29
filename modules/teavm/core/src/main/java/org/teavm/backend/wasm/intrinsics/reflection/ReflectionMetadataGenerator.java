@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: names each type and list of types the metadata repeats once, as an immutable global
+// flagon: dedupe repeated types as immutable globals
 package org.teavm.backend.wasm.intrinsics.reflection;
 
 import java.lang.annotation.Annotation;
@@ -638,7 +638,7 @@ public class ReflectionMetadataGenerator {
         builder.getGlobal(derivedClass(type));
     }
 
-    /** the metadata names a few hundred types tens of thousands of times, and reads them only */
+    // a few hundred types, named tens of thousands of times
     private WasmGlobal derivedClass(ValueType type) {
         var global = derivedClasses.get(type);
         if (global != null) {
@@ -663,7 +663,6 @@ public class ReflectionMetadataGenerator {
         return global;
     }
 
-    /** a parameter or exception list, shared like the types in it; null when empty */
     private void generateDerivedClasses(WasmInstructionBuilder builder, List<ValueType> types) {
         var array = classInfoProvider.reflectionTypes().derivedClassInfo().array();
         if (types.isEmpty()) {

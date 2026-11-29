@@ -20,14 +20,9 @@ import org.teavm.jso.dom.events.TouchEvent;
 import org.teavm.jso.dom.events.WheelEvent;
 import org.teavm.jso.dom.html.HTMLCanvasElement;
 
-/**
- * dom event plumbing, kept apart from the input state it feeds
- */
 final class DomInput {
-
     @JSFunctor
     interface KeyHandler extends JSObject {
-        /** @param code a {@code KeyboardEvent.code}; {@code key} is the text it produced */
         boolean onKey(String code, String key, boolean pressed, boolean repeat);
     }
 
@@ -64,9 +59,6 @@ final class DomInput {
     private DomInput() {
     }
 
-    /**
-     * wires every listener at once and remembers them so {@link #detach} can undo it
-     */
     static Listeners attach(JSObject canvas, KeyHandler key, ButtonHandler button,
                             MoveHandler move, WheelHandler wheel, PresenceHandler presence,
                             FocusHandler focus) {
@@ -79,7 +71,6 @@ final class DomInput {
         }
     }
 
-    /** options for addEventListener and focus */
     interface Options extends JSObject {
         @JSProperty
         void setPassive(boolean wanted);
@@ -88,7 +79,6 @@ final class DomInput {
         void setPreventScroll(boolean wanted);
     }
 
-    /** the canvas box in fractional css pixels */
     interface Box extends JSObject {
         @JSProperty
         double getLeft();
@@ -103,9 +93,7 @@ final class DomInput {
         double getHeight();
     }
 
-    /** the listeners detach must remove */
     static final class Listeners {
-
         private static final String[] KEYS_THE_BROWSER_KEEPS = {"F5", "F11", "F12"};
 
         private final HTMLCanvasElement canvas;
@@ -285,7 +273,7 @@ final class DomInput {
             return false;
         }
 
-        // css pixels are not backing-store pixels, and object-fit: contain letterboxes the picture
+        // css px aren't backing px; object-fit letterboxes
         private int atX(double clientX) {
             Box box = box();
             double scale = scale();
@@ -340,7 +328,6 @@ final class DomInput {
     @JSBody(params = {"element", "options"}, script = "element.focus(options);")
     private static native void focusWithout(JSObject element, JSObject options);
 
-    /** pointer lock needs a user gesture and resolves later, so this reports acceptance only. */
     static boolean requestPointerLock(JSObject canvas) {
         try {
             Promises.warnIfRefused(askPointerLock(canvas), "pointer lock");

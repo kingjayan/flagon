@@ -2,12 +2,7 @@ package dev.jayanpatel.flagon.platform;
 
 import java.lang.reflect.Field;
 
-/**
- * the typed {@link Field} reads and writes the browser classlib leaves out, which the build
- * sends here. they widen the way the jdk does.
- */
 public final class Fields {
-
     private Fields() {
     }
 

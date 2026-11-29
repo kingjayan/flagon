@@ -2,9 +2,7 @@ package javax.crypto.spec;
 
 import javax.crypto.SecretKey;
 
-/** a secret key as the bytes themselves */
 public class SecretKeySpec implements SecretKey, java.security.spec.KeySpec {
-
     private final byte[] bytes;
     private final String algorithm;
 

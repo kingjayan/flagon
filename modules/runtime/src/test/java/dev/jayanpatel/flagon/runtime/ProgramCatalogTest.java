@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ProgramCatalogTest {
-
     @Test
     void writesInOrder() {
         String json = ProgramCatalog.json(new ProgramRegistry()
@@ -21,7 +20,6 @@ class ProgramCatalogTest {
                 + "{\"id\":\"net\",\"description\":\"fetches a file\"}]", json);
     }
 
-    /** a description is prose, and prose has quotes in it */
     @Test
     void escapesJson() {
         String json = ProgramCatalog.json(new ProgramRegistry()
@@ -48,7 +46,6 @@ class ProgramCatalogTest {
 
     private static Program program(String id, String description) {
         return new Program() {
-
             @Override
             public String id() {
                 return id;

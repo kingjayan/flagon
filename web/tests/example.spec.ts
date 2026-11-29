@@ -51,7 +51,7 @@ for (const backend of BACKENDS) {
                     return signature;
                 });
 
-            // arrow up raises the spin speed the application keeps in a field of its own
+            // arrow up raises the app's spin speed
             await page.keyboard.press('ArrowUp');
             await page.keyboard.press('ArrowUp');
 
@@ -123,18 +123,18 @@ for (const backend of BACKENDS) {
             await runBlocks(page, backend);
             await page.waitForTimeout(300);
 
-            // a brick in the top row, which is textured and lit
+            // top-row brick, textured and lit
             const brick = await readPixel(page, 60, 360 - 54);
             expect(
                 brick.slice(0, 3).some((channel) => channel > 60),
                 `brick was ${brick}`,
             ).toBe(true);
 
-            // the paddle, near the bottom, where nothing else is drawn
+            // paddle, near the bottom
             const paddle = await readPixel(page, 320, 360 - 335);
             expect(paddle[0], `paddle was ${paddle}`).toBeGreaterThan(150);
 
-            // the score, drawn in the top left out of little quads
+            // score hud, top left
             const hud = await readPixel(page, 13, 360 - 14);
             expect(hud[0], `hud was ${hud}`).toBeGreaterThan(150);
         });

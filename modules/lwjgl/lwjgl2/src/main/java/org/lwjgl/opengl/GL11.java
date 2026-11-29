@@ -17,11 +17,7 @@ import java.nio.ShortBuffer;
 import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 
-/**
- * gl 1.1 over webgl2: the core profile of {@link GL11C}, and the fixed-function half here
- */
 public class GL11 extends GL11C {
-
     protected GL11() {
     }
 
@@ -330,12 +326,10 @@ public class GL11 extends GL11C {
         }
         state().alphaFunc(compare, reference);
     }
-    // display lists
 
     public static int glGenLists(int count) {
         return state().lists().generate(count);
     }
-    /** names are unsigned, so only 0 is refused; minecraft names -1 for an empty chunk layer */
     public static void glNewList(int list, int mode) {
         if (list == 0) {
             state().fail(GraphicsError.INVALID_VALUE);
@@ -363,7 +357,6 @@ public class GL11 extends GL11C {
     public static boolean glIsList(int list) {
         return state().lists().exists(list);
     }
-    // matrices
 
     public static void glMatrixMode(int mode) {
         if (recording() && state().record(Ops.MATRIX_MODE, mode)) {
@@ -439,7 +432,6 @@ public class GL11 extends GL11C {
         }
         state().frustum(l, r, b, tp, n, f);
     }
-    /** the matrix is column-major, sixteen floats read from the buffer's current position. */
     public static void glLoadMatrix(FloatBuffer matrix) {
         loadMatrix(read16(matrix, "glLoadMatrix"));
     }
@@ -452,7 +444,6 @@ public class GL11 extends GL11C {
     public static void glMultMatrixf(float[] matrix) {
         multMatrix(require16(matrix, "glMultMatrixf"));
     }
-    // the attribute stack
 
     public static void glPushAttrib(int mask) {
         if (recording() && state().record(Ops.PUSH_ATTRIB, mask)) {
@@ -466,7 +457,6 @@ public class GL11 extends GL11C {
         }
         state().popAttrib();
     }
-    // immediate mode
 
     public static void glBegin(int mode) {
         state().begin(primitive(mode));
@@ -500,7 +490,6 @@ public class GL11 extends GL11C {
         }
         state().normal(x, y, z);
     }
-    // lighting, materials and fog
 
     public static void glLightf(int light, int parameter, float value) {
         int index = lightIndex(light, "glLightf");
@@ -635,7 +624,6 @@ public class GL11 extends GL11C {
         }
         state().lighting().setFogColor(values);
     }
-    // vertex arrays
 
     public static void glEnableClientState(int array) {
         clientArray(array, "glEnableClientState").setEnabled(true);
@@ -657,7 +645,6 @@ public class GL11 extends GL11C {
     public static void glColorPointer(int size, int stride, FloatBuffer pointer) {
         state().arrays().color().pointAt(pointer, size, AttributeType.FLOAT, false, stride);
     }
-    /** the byte form is always normalised: gl reads integer color components as 0..1. */
     public static void glColorPointer(int size, boolean unsigned, int stride, ByteBuffer pointer) {
         AttributeType type = unsigned ? AttributeType.UNSIGNED_BYTE : AttributeType.BYTE;
         state().arrays().color().pointAt(pointer, size, type, true, stride);
@@ -707,10 +694,6 @@ public class GL11 extends GL11C {
                     call + " does not yet emulate array 0x" + Integer.toHexString(array));
         };
     }
-    /**
-     * the texture environment decides how a unit's sample is folded into the color: a mode, and
-     * for GL_COMBINE the function, sources and operands for rgb and alpha.
-     */
     public static void glTexEnvi(int target, int name, int value) {
         requireTextureEnv(target, "glTexEnvi");
         if (name == GL13.GL_RGB_SCALE || name == GL_ALPHA_SCALE) {
@@ -841,10 +824,6 @@ public class GL11 extends GL11C {
                     "glTexEnv does not emulate operand 0x" + Integer.toHexString(operand));
         };
     }
-    /**
-     * the vertex shader makes a generated coordinate from the position: object linear, eye linear
-     * or sphere map. gl 1.3's normal and reflection maps are not emulated.
-     */
     public static void glTexGeni(int coordinate, int name, int value) {
         int at = texGenCoordinate(coordinate);
         if (name != GL_TEXTURE_GEN_MODE) {
@@ -895,17 +874,12 @@ public class GL11 extends GL11C {
         }
         return coordinate - GL_S;
     }
-    /**
-     * webgl has no logic op stage and blending cannot stand in for one, so every operation draws as
-     * GL_COPY: a text caret drawn with GL_OR_REVERSE shows in its own color rather than inverted.
-     */
     public static void glLogicOp(int operation) {
         if (operation < GL_CLEAR || operation > GL_SET) {
             throw new IllegalArgumentException(
                     "glLogicOp takes GL_CLEAR to GL_SET, got 0x" + Integer.toHexString(operation));
         }
     }
-    /** builds every level below the base from it. */
     public static void glGenerateMipmap(int target) {
         requireTexture2D(target, "glGenerateMipmap");
         state().refuseWhileRecording("glGenerateMipmap");
@@ -1134,7 +1108,6 @@ public class GL11 extends GL11C {
                 || pname == GL_EMISSION || pname == GL_AMBIENT_AND_DIFFUSE;
     }
 
-    /** gl maps an integer colour linearly, so the largest int is 1.0 */
     private static FloatBuffer colour(IntBuffer params) {
         FloatBuffer values = FloatBuffer.allocate(4);
         for (int i = 0; i < 4 && i < params.remaining(); i++) {

@@ -132,7 +132,6 @@ class WasmGCJSFunctions {
         return function;
     }
 
-    /** an operation the loader carries */
     WasmFunction getOperation(String id, int paramCount) {
         return named.computeIfAbsent(id, name -> importOf(name, paramCount));
     }

@@ -81,7 +81,7 @@ public abstract class IntrospectAnnotatedElementImpl implements IntrospectAnnota
             if (underlyingAnnotations == null) {
                 allAnnotations = Collections.emptyList();
             } else {
-                // a jvm skips an annotation with an unknown type
+                // jvms skip annotations of unknown type
                 allAnnotations = StreamSupport.stream(annotationContainer().all().spliterator(), false)
                         .map(annotation -> new IntrospectAnnotationImpl<>(introspection, annotation))
                         .filter(annotation -> annotation.type() != null)

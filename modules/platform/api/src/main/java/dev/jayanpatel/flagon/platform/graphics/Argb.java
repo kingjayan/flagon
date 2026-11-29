@@ -1,8 +1,6 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
-/** lays 0xAARRGGBB ints out as r, g, b, a bytes */
 public final class Argb {
-
     private static byte[] scratch = new byte[0];
 
     private Argb() {

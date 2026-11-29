@@ -53,7 +53,6 @@ import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
 public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransformer {
-
     private static final String ABSENT = "java.lang.NoClassDefFoundError";
     private static final String UNLINKED = "java.lang.UnsatisfiedLinkError";
 
@@ -78,7 +77,7 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
 
     @Override
     public void transformClass(ClassHolder type, ClassHolderTransformerContext context) {
-        // teavm writes the annotation data classes it generates as natives, then fills them in
+        // teavm writes generated annotation classes as natives
         boolean theirs = !ours(type.getName().replace('.', '/'))
                 && !type.getName().endsWith(AnnotationGenerationHelper.ANNOTATION_DATA_SUFFIX);
         if (theirs) {
@@ -257,7 +256,6 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
     }
 
     private final class Look extends ClassVisitor {
-
         Look() {
             super(Opcodes.ASM9);
         }

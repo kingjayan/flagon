@@ -5,7 +5,6 @@ import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSPromise;
 import org.teavm.jso.core.JSUndefined;
 
-/** https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultWriter */
 public interface WritableStreamDefaultWriter extends JSObject {
     @JSProperty
     JSPromise<JSUndefined> getReady();

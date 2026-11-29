@@ -1,18 +1,9 @@
 package dev.jayanpatel.flagon.platform.audio;
 
-/**
- * the pcm arithmetic every {@link AudioDevice} needs, in one place because none of it is
- * host-specific.
- */
 public final class Audio {
-
     private Audio() {
     }
 
-    /**
-     * @throws AudioException if the data is not a whole number of frames, or the rate is not
-     * positive
-     */
     public static void requireWholeFrames(AudioFormat format, int length, int sampleRate) {
         if (sampleRate <= 0) {
             throw new AudioException("sample rate must be positive: " + sampleRate);
@@ -20,7 +11,6 @@ public final class Audio {
         requireWholeFrames(format, length);
     }
 
-    /** @throws AudioException if the data is not a whole number of frames */
     public static void requireWholeFrames(AudioFormat format, int length) {
         if (format == null) {
             throw new AudioException("format must not be null");

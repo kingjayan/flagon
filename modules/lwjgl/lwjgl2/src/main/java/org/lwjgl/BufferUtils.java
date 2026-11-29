@@ -10,11 +10,7 @@ import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.ShortBuffer;
 
-/**
- * allocates the gl nio buffers
- */
 public final class BufferUtils {
-
     private BufferUtils() {
     }
 
@@ -46,7 +42,6 @@ public final class BufferUtils {
         return createByteBuffer(size * 8).asDoubleBuffer();
     }
 
-    /** @return log2 of the buffer's element size in bytes */
     public static int getElementSizeExponent(Buffer buffer) {
         if (buffer instanceof ByteBuffer) {
             return 0;

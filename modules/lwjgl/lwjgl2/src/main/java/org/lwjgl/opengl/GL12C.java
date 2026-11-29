@@ -4,11 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
-/**
- * gl 1.2, all of which is core profile
- */
 public class GL12C extends GL11 {
-
     protected GL12C() {
     }
 

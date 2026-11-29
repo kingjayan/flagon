@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class WriteAppEntryTest {
-
     @TempDir
     Path directory;
 
@@ -115,10 +114,6 @@ class WriteAppEntryTest {
         assertTrue(entryFor(vendor).contains("real.Entry.main(arguments)"));
     }
 
-    /**
-     * reflection constructs a class it has a Class object of and no instance: one named by a
-     * literal or a string, one a signature names, and the types gson fills their fields with
-     */
     @Test
     void listsReflectable() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
@@ -274,7 +269,6 @@ class WriteAppEntryTest {
         return jar;
     }
 
-    /** an entry class that names each of {@code named} by a class literal, and those classes */
     private static Map<String, String> naming(String... named) {
         Map<String, String> sources = new LinkedHashMap<>();
         StringBuilder literals = new StringBuilder();
@@ -288,7 +282,6 @@ class WriteAppEntryTest {
         return sources;
     }
 
-    /** compiles each source, keyed by its class, into one jar */
     private void sources(Path jar, Map<String, String> sources) throws IOException {
         Path root = Files.createTempDirectory(directory, "sources");
         Path classes = Files.createDirectories(root.resolve("classes"));

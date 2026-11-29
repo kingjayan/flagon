@@ -7,10 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class Matrix4Test {
-
     private static final float EPSILON = 1.0e-5f;
 
-    /** applies the matrix to a point the way the vertex shader does. */
     private static float[] transform(float[] m, float x, float y, float z) {
         return new float[] {
                 m[0] * x + m[4] * y + m[8] * z + m[12],
@@ -36,7 +34,7 @@ class Matrix4Test {
 
     @Test
     void composesInGlOrder() {
-        // glScalef then glTranslatef: the translation happens in the scaled space
+        // translation happens in scaled space
         float[] m = Matrix4.identity();
         Matrix4.scale(m, 2.0f, 2.0f, 2.0f);
         Matrix4.translate(m, 1.0f, 0.0f, 0.0f);
@@ -62,7 +60,6 @@ class Matrix4Test {
         float[] m = Matrix4.identity();
         Matrix4.ortho(m, 0.0f, 800.0f, 600.0f, 0.0f, -1.0f, 1.0f);
 
-        // top-left of a 2d screen projection lands at clip-space (-1, 1)
         float[] topLeft = transform(m, 0.0f, 0.0f, 0.0f);
         assertEquals(-1.0f, topLeft[0], EPSILON);
         assertEquals(1.0f, topLeft[1], EPSILON);
@@ -76,7 +73,7 @@ class Matrix4Test {
     void mapsFrustumNear() {
         float[] m = Matrix4.identity();
         Matrix4.frustum(m, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, 100.0f);
-        // w is -z for a perspective matrix, so a point on the near plane normalises to z = -1
+        // w = -z, so the near plane maps to z = -1
         float[] onNearPlane = transform(m, 0.0f, 0.0f, -1.0f);
         assertEquals(-1.0f, onNearPlane[2] / 1.0f, 1.0e-4f);
     }

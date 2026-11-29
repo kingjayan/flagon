@@ -9,11 +9,7 @@ import org.teavm.jso.webaudio.AudioListener;
 import org.teavm.jso.webaudio.GainNode;
 import org.teavm.jso.webaudio.PannerNode;
 
-/**
- * web audio's one class among its interfaces, so this is written out where the rest are faked
- */
 final class FakeAudioContext extends AudioContext {
-
     private final JsFake js;
     private final AudioListener listener;
     private final AudioDestinationNode destination;
@@ -87,7 +83,6 @@ final class FakeAudioContext extends AudioContext {
         return node;
     }
 
-    /** the nodes handed out, so a test can end one the way the graph would */
     java.util.List<AudioBufferSourceNode> played() {
         return played;
     }

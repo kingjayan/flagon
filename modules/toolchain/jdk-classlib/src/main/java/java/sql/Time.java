@@ -1,10 +1,6 @@
 package java.sql;
 
-/**
- * the clock part of a moment in time, which is what a time column holds.
- */
 public class Time extends java.util.Date {
-
     public Time(long time) {
         super(time);
     }

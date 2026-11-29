@@ -3,9 +3,7 @@ package dev.jayanpatel.flagon.lwjgl.internal;
 import dev.jayanpatel.flagon.platform.graphics.AttributeType;
 import dev.jayanpatel.flagon.platform.graphics.IndexType;
 
-/** the gl enum numbers both bindings share, and what they mean to the layer below. */
 public final class GLEnums {
-
     public static final int GL_POINTS = 0x0000;
     public static final int GL_LINES = 0x0001;
     public static final int GL_LINE_LOOP = 0x0002;

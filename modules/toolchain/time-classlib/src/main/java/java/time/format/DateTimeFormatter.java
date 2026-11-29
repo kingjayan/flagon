@@ -21,7 +21,6 @@ import org.teavm.classlib.impl.unicode.CLDRHelper;
 import org.teavm.classlib.impl.unicode.Intl;
 
 public final class DateTimeFormatter {
-
     private static final int NORMAL = 0;
     private static final int NOT_NEGATIVE = 1;
     private static final int EXCEEDS_PAD = 2;
@@ -85,7 +84,6 @@ public final class DateTimeFormatter {
         return new DateTimeFormatter(name, elements, Locale.US, null, null, null);
     }
 
-    /** [Europe/Paris] after the offset, left out for a zone that is only an offset */
     private static Element region() {
         return new Optional(new Literal("[", false), new Zone(true), new Literal("]", false));
     }
@@ -160,7 +158,6 @@ public final class DateTimeFormatter {
                 : new DateTimeFormatter(description, elements, locale, zone, dateStyle, timeStyle);
     }
 
-    /** the elements to run: a localized formatter takes its pattern from Intl for its locale */
     private Element[] elements() {
         if (elements != null) {
             return elements;
@@ -188,8 +185,7 @@ public final class DateTimeFormatter {
         }
     }
 
-    // a StringBuilder, not an Appendable: Instant.toString formats, and an Appendable can pause,
-    // which would make every toString async
+    // StringBuilder, not Appendable: Appendable can pause and make toString async
     private void formatInto(TemporalAccessor temporal, StringBuilder out) {
         if (zone != null && temporal.isSupported(ChronoField.INSTANT_SECONDS)) {
             temporal = ZonedDateTime.ofInstant(Instant.from(temporal), zone);
@@ -247,7 +243,6 @@ public final class DateTimeFormatter {
         return description;
     }
 
-    /** the elements of a pattern such as yyyy-MM-dd HH:mm */
     private static Element[] compile(String pattern) {
         List<List<Element>> open = new ArrayList<>();
         open.add(new ArrayList<>());
@@ -305,7 +300,6 @@ public final class DateTimeFormatter {
         return elements.toArray(new Element[0]);
     }
 
-    /** a variable-width number leaves room for the fixed-width numbers that follow it */
     private static void reserve(List<Element> elements) {
         for (int i = 0; i < elements.size(); i++) {
             if (elements.get(i) instanceof Value value && value.min != value.max) {
@@ -428,9 +422,7 @@ public final class DateTimeFormatter {
         return count <= 3 ? TextStyle.SHORT : count == 4 ? TextStyle.FULL : TextStyle.NARROW;
     }
 
-    /** what a formatter formats: the temporal, and the locale for its names */
     private record Context(TemporalAccessor temporal, Locale locale) {
-
         long value(TemporalField field) {
             return temporal.getLong(field);
         }
@@ -445,10 +437,8 @@ public final class DateTimeFormatter {
     }
 
     private interface Element {
-
         void format(Context context, StringBuilder out);
 
-        /** @return the position after the text it read, or the complement of where it failed */
         int parse(Parsed parsed, Locale locale, CharSequence text, int position);
     }
 
@@ -547,7 +537,6 @@ public final class DateTimeFormatter {
         }
     }
 
-    /** yy: two digits, read as a year from 2000 to 2099 */
     private static final class TwoDigitYear implements Element {
         private final ChronoField field;
 
@@ -652,7 +641,6 @@ public final class DateTimeFormatter {
             }
         }
 
-        /** the value of the first name: months and weekdays count from 1 */
         private int first() {
             return field == ChronoField.MONTH_OF_YEAR || field == ChronoField.DAY_OF_WEEK ? 1 : 0;
         }
@@ -683,7 +671,6 @@ public final class DateTimeFormatter {
     private static final class Offset implements Element {
         private final String noOffsetText;
         private final boolean colon;
-        /** 0: none, 1: when not zero, 2: always */
         private final int minutes;
         private final int seconds;
 
@@ -753,7 +740,6 @@ public final class DateTimeFormatter {
         }
     }
 
-    /** O and ZZZZ: GMT, GMT+8 or GMT+08:00 */
     private static final class GmtOffset implements Element {
         private final boolean full;
 
@@ -823,7 +809,6 @@ public final class DateTimeFormatter {
         }
     }
 
-    /** VV, and the region of ISO_ZONED_DATE_TIME, which leaves out a plain offset */
     private static final class Zone implements Element {
         private final boolean regionOnly;
 
@@ -857,7 +842,6 @@ public final class DateTimeFormatter {
         }
     }
 
-    /** z and zzzz: the name of the zone in the locale */
     private static final class ZoneText implements Element {
         private final boolean full;
 
@@ -894,9 +878,7 @@ public final class DateTimeFormatter {
         }
     }
 
-    /** ISO_INSTANT: utc, with seconds, and a fraction in groups of three digits */
     private static final class InstantText implements Element {
-
         @Override
         public void format(Context context, StringBuilder out) {
             long seconds = context.value(ChronoField.INSTANT_SECONDS);
@@ -955,7 +937,6 @@ public final class DateTimeFormatter {
         }
     }
 
-    /** a section that formats only when its fields are there, and parses only when it can */
     private static final class Optional implements Element {
         private final Element[] elements;
 

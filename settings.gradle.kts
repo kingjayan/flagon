@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-// a project at :a:b lives in modules/a/b
+// :a:b lives in modules/a/b
 fun module(path: String) {
     include(path)
     val parts = path.split(":")

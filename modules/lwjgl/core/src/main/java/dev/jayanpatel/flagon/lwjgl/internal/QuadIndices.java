@@ -4,9 +4,7 @@ import dev.jayanpatel.flagon.platform.graphics.BufferTarget;
 import dev.jayanpatel.flagon.platform.graphics.BufferUsage;
 import dev.jayanpatel.flagon.platform.graphics.GraphicsDevice;
 
-/* quads --> triangle pairs */
 final class QuadIndices {
-
     private final GraphicsDevice device;
     private final int buffer;
 
@@ -22,7 +20,7 @@ final class QuadIndices {
         if (quads <= uploadedQuads) {
             return;
         }
-        // immediate blocks move through a ring, so the quads needed keep rising a little
+        // blocks ring around, so the quad count creeps up
         quads = Math.max(quads, uploadedQuads * 2);
         int[] indices = new int[quads * DrawMode.QUAD_INDICES];
         write(indices, quads);

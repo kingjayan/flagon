@@ -13,9 +13,7 @@ import java.security.spec.KeySpec;
 import java.util.Arrays;
 import java.util.Locale;
 
-/** PBKDF2 over hmac, from RFC 8018 */
 public class SecretKeyFactory {
-
     private final String algorithm;
     private final String macName;
 
@@ -91,7 +89,7 @@ public class SecretKeyFactory {
             ByteBuffer encoded = StandardCharsets.UTF_8.encode(CharBuffer.wrap(password));
             byte[] secret = new byte[encoded.remaining()];
             encoded.get(secret);
-            // an empty password still keys the hmac, which a key spec cannot hold
+            // empty passwords still key the hmac
             mac.init(new SecretKeySpec(secret.length == 0 ? new byte[1] : secret, macName) {
                 @Override
                 public byte[] getEncoded() {
@@ -122,7 +120,6 @@ public class SecretKeyFactory {
     }
 
     private static final class Derived implements PBEKey {
-
         private final String algorithm;
         private final char[] password;
         private final byte[] salt;

@@ -1,8 +1,6 @@
 package org.lwjgl.glfw;
 
-/** what a monitor can display */
 public final class GLFWVidMode {
-
     private final int width;
     private final int height;
     private final int refreshRate;

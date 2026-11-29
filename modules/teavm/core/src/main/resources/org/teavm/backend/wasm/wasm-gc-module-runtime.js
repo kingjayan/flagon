@@ -861,7 +861,7 @@ function jsoImports(imports, context, stringBuiltins) {
   }
   for (let i = 0; i < 32; ++i) {
     const count = i;
-    // a JSBody is text, so this one needs a string
+    // JSBody takes text
     imports.teavmJso["createFunction" + count] = function(...args) {
       return new Function("wrapCallFromJavaToJs", ...args.slice(0, count), args[count])
           .bind(globalThis, wrapCallFromJavaToJs);

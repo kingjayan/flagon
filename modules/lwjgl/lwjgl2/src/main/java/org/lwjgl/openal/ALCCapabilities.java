@@ -1,8 +1,6 @@
 package org.lwjgl.openal;
 
-/** what a device reports, as {@link ALC#createCapabilities} makes it: openal 1.1, no extension */
 public final class ALCCapabilities {
-
     public final boolean OpenALC10;
     public final boolean OpenALC11;
     public final boolean OpenALC_SOFT_loopback_bformat;

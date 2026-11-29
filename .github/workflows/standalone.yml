@@ -1,7 +1,6 @@
 name: standalone
 
-# a project outside this build applies the published plugin and modules, so check it whenever
-# what gets published or how it builds changes
+# checks the published plugin from outside the build
 on:
   push:
     branches: [main]

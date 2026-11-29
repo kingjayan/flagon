@@ -1,8 +1,6 @@
 package java.io;
 
-/** SHA-1, which the default serialVersionUID of an array class is made from */
 final class Sha1 {
-
     private Sha1() {
     }
 

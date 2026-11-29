@@ -10,10 +10,7 @@
  */
 package org.teavm.runtime.wasi;
 
-/**
- * flagon: fdlibm 5.3 in java, which a wasi build has in place of the page's Math. it gives the
- * same bits as StrictMath, which is fdlibm too.
- */
+// flagon: fdlibm 5.3 port; same bits as StrictMath
 public final class WasiMath {
     private static final double ONE = 1.0;
     private static final double ZERO = 0.0;
@@ -202,7 +199,6 @@ public final class WasiMath {
         return words(ix0, ix1);
     }
 
-    // sin, cos and tan of an argument reduced to [-pi/4, pi/4]
 
     private static final double S1 = -1.66666666666666324348e-01;
     private static final double S2 = 8.33333333332248946124e-03;
@@ -325,7 +321,6 @@ public final class WasiMath {
         return t + a * (s + t * v);
     }
 
-    // argument reduction by pi/2
 
     private static final int[] NPIO2_HW = {
         0x3FF921FB, 0x400921FB, 0x4012D97C, 0x401921FB, 0x401F6A7A, 0x4022D97C,
@@ -462,7 +457,7 @@ public final class WasiMath {
         2.16741683877804819444e-51,
     };
 
-    /** reduces a large argument with prec 2, to two doubles */
+    // two-double reduction for large args
     private static int kernelRemPio2(double[] x, double[] y, int e0, int nx) {
         int jk = 4;
         int jp = jk;
@@ -663,7 +658,6 @@ public final class WasiMath {
         return kernelTan(y[0], y[1], 1 - ((n & 1) << 1));
     }
 
-    // inverse trigonometry
 
     private static final double[] ATANHI = {
         4.63647609000806093515e-01,
@@ -912,7 +906,6 @@ public final class WasiMath {
         return 2.0 * (df + w);
     }
 
-    // exponent and logarithm
 
     private static final double[] HALF_SIGNED = {0.5, -0.5};
     private static final double TWOM1000 = 9.33263618503218878990e-302;

@@ -29,11 +29,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * records every call instead of drawing; nothing above platform-api needs a browser.
- */
+// records calls instead of drawing
 final class RecordingGraphicsDevice implements GraphicsDevice {
-
     final List<String> calls = new ArrayList<>();
     float[] lastBufferData = new float[0];
     int[] lastElementData = new int[0];
@@ -359,7 +356,6 @@ final class RecordingGraphicsDevice implements GraphicsDevice {
         }
     }
 
-    /** @return what the named uniform was last given, or null when the shader never got it */
     float[] uniformFloats(String name) {
         return uniformFloatValues.get(name);
     }
@@ -496,7 +492,6 @@ final class RecordingGraphicsDevice implements GraphicsDevice {
     private int nextRenderbuffer = 1;
     private int boundFramebuffer = NO_FRAMEBUFFER;
 
-    /** the pixels the last upload handed over, so a test can read what reached the device. */
     public byte[] lastTextureBytes = new byte[0];
     FramebufferStatus status = FramebufferStatus.COMPLETE;
 
@@ -602,7 +597,6 @@ final class RecordingGraphicsDevice implements GraphicsDevice {
         lastRgba = lastTextureBytes;
     }
 
-    // a device reads only the bytes the rectangle names
     private static byte[] kept(byte[] rgba, int needed) {
         return rgba.length == needed ? rgba : Arrays.copyOf(rgba, needed);
     }
@@ -756,7 +750,6 @@ final class RecordingGraphicsDevice implements GraphicsDevice {
                 + " " + width + " " + height);
     }
 
-    /** a framebuffer of one repeated color, so a read has something predictable in it. */
     public byte[] framebuffer = new byte[] {(byte) 0x10, (byte) 0x20, (byte) 0x30, (byte) 0x40};
 
     @Override
@@ -809,7 +802,6 @@ final class RecordingGraphicsDevice implements GraphicsDevice {
         calls.add("activeTexture " + unit);
     }
 
-    /** the gl es context a test hands in; none until then */
     EsContext es;
 
     @Override

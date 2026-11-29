@@ -2,17 +2,12 @@ package dev.jayanpatel.flagon.lwjgl.internal;
 
 import dev.jayanpatel.flagon.platform.graphics.ShaderStage;
 
-/**
- * desktop glsl in, glsl es out
- */
 public final class GlslTranslator {
-
     private static final int LOWEST_CORE = 130;
     private static final int HIGHEST_CORE = 330;
 
     private static final String FRAGMENT_OUT = "flagon_FragColor";
     private static final String FRAGMENT_DATA = "flagon_FragData";
-    /** the draw buffers webgl2 always has */
     private static final int DRAW_BUFFERS = 4;
 
     private static final String[][] SAMPLER_CALLS = {
@@ -33,13 +28,11 @@ public final class GlslTranslator {
     private GlslTranslator() {
     }
 
-    /** words es 3.00 reserves that desktop GLSL up to 3.30 lets a shader name things */
     private static final String[] RESERVED = {
         "sample", "patch", "subroutine", "active", "common", "partition", "filter", "resource",
         "input", "output", "coherent", "readonly", "writeonly",
     };
 
-    /** keywords from GLSL 1.30 on, which a 1.10 or 1.20 shader may still use as names */
     private static final String[] LATER_KEYWORDS = {"smooth", "flat", "layout", "uint"};
 
     private static String toGlslEs300(String source, int directive, int end, ShaderStage stage) {
@@ -48,7 +41,6 @@ public final class GlslTranslator {
         return finishGlslEs300(stripped, stage);
     }
 
-    /** es 1.00 limits loops and indexing to constants, so 1.10 and 1.20 go to es 3.00 too */
     private static String fromLegacy(String stripped, ShaderStage stage) {
         String named = renamed(renamed(stripped, RESERVED), LATER_KEYWORDS);
         return finishGlslEs300(asInAndOut(named, stage), stage);
@@ -151,7 +143,7 @@ public final class GlslTranslator {
         if (isGlslEs(version)) {
             return source;
         }
-        // the directive comes first, so dropping initializers after it leaves its offsets alone
+        // directive first, so stripping keeps its offsets
         source = UniformDefaults.strip(source, code);
         if (FixedFunctionGlsl.isUsedIn(code)) {
             return toFixedFunction(source.substring(0, directive) + source.substring(end), stage);

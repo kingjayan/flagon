@@ -9,10 +9,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-/** types that carry what reflection reads from a class file beyond its members */
 @Reflectable
 final class ReflectedTypes {
-
     private ReflectedTypes() {
     }
 

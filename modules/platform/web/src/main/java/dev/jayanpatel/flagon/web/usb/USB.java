@@ -7,22 +7,17 @@ import org.teavm.jso.dom.events.EventListener;
 import org.teavm.jso.dom.events.EventTarget;
 import org.teavm.jso.dom.events.Registration;
 
-/** https://developer.mozilla.org/docs/Web/API/USB */
 public abstract class USB implements EventTarget {
-
     public static boolean isSupported() {
         return hasNavigator() && hasUSB();
     }
 
-    /** @return navigator.usb, or null without it */
     public static USB get() {
         return isSupported() ? usb() : null;
     }
 
-    /** shows the device chooser, which needs a click or key press to start it */
     public abstract JSPromise<USBDevice> requestDevice(USBDeviceRequestOptions options);
 
-    /** @return the devices the page may already use */
     public abstract JSPromise<JSArray<USBDevice>> getDevices();
 
     public final Registration onConnect(EventListener<USBConnectionEvent> listener) {

@@ -15,11 +15,8 @@ import org.teavm.jso.core.JSArray;
 import org.teavm.jso.core.JSString;
 import org.teavm.jso.typedarrays.Int8Array;
 
-/** {@link Workers} over web workers, through the self.__flagonWorkers of web/src/workers.ts */
 public final class BrowserWorkers implements Workers {
-
     interface Mail extends JSObject {
-
         @JSProperty
         String getText();
 
@@ -64,7 +61,6 @@ public final class BrowserWorkers implements Workers {
     }
 
     private static final class Port implements Channel {
-
         private final int id;
 
         Port(int id) {

@@ -3,13 +3,10 @@ package org.lwjgl.openal;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
-/** the openal enum names, as alGetEnumValue and alcGetEnumValue look them up */
 final class Enums {
-
     private Enums() {
     }
 
-    /** zero for a name openal does not have, as the native call answers */
     static int valueOf(String name) {
         return switch (name) {
             case "AL_INVALID" -> -1;
@@ -107,7 +104,6 @@ final class Enums {
         };
     }
 
-    /** a nul-terminated name from the buffer's position */
     static String text(ByteBuffer name) {
         int end = name.position();
         while (end < name.limit() && name.get(end) != 0) {

@@ -9,12 +9,9 @@ import java.util.Map;
 import java.util.NavigableSet;
 import java.util.SortedSet;
 
-/** a sorted set threads share: the keys of a {@link ConcurrentSkipListMap}. */
 public class ConcurrentSkipListSet<E> extends AbstractSet<E>
         implements NavigableSet<E>, Cloneable {
-
     private final ConcurrentNavigableMap<E, Object> map;
-    /** false for a map's key set, which cannot add */
     private final boolean addable;
 
     public ConcurrentSkipListSet() {

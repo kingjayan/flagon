@@ -21,12 +21,8 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
 
-/**
- * an object graph the jvm and the browser must write to the same bytes. serial.bin holds what
- * the jvm writes; SerialSamplesTest checks it is still what the jvm writes.
- */
+// serial.bin holds the jvm's bytes; SerialSamplesTest pins it
 public final class SerialSamples {
-
     private SerialSamples() {
     }
 
@@ -43,7 +39,6 @@ public final class SerialSamples {
         }
     }
 
-    /** not serializable, so deserialization runs its constructor */
     public static class Base {
         int baseCount;
 
@@ -172,7 +167,6 @@ public final class SerialSamples {
         Class<?> type;
     }
 
-    /** the graph, made the same way each time */
     public static Holder graph() {
         Holder holder = new Holder();
         holder.count = 3;
@@ -222,7 +216,6 @@ public final class SerialSamples {
         return holder;
     }
 
-    /** what differs between a graph read back and one made fresh, or an empty list */
     public static List<String> differences(Holder read) {
         Holder made = graph();
         List<String> found = new ArrayList<>();

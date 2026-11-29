@@ -16,11 +16,7 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
-/**
- * gl 2.0 shader objects, all of which is core profile
- */
 public class GL20C extends GL15 {
-
     protected GL20C() {
     }
 
@@ -107,7 +103,6 @@ public class GL20C extends GL15 {
     static GraphicsDevice device() {
         return GLState.get().device();
     }
-    // shader objects
 
     public static int glCreateShader(int type) {
         ShaderStage stage = stage(type);
@@ -130,7 +125,6 @@ public class GL20C extends GL15 {
         }
         glShaderSource(shader, joined);
     }
-    /** the buffer holds the source as bytes, which is how gl has always taken it. */
     public static void glShaderSource(int shader, ByteBuffer source) {
         glShaderSource(shader, text(source));
     }
@@ -155,7 +149,7 @@ public class GL20C extends GL15 {
             case GL_COMPILE_STATUS ->
                     device().isShaderCompiled(shader) ? GL11.GL_TRUE : GL11.GL_FALSE;
             case GL_DELETE_STATUS -> device().isShader(shader) ? GL11.GL_FALSE : GL11.GL_TRUE;
-            // gl counts the terminating null; a caller sizes a buffer from this
+            // gl counts the trailing null
             case GL_INFO_LOG_LENGTH -> logLength(device().shaderInfoLog(shader));
             default -> throw new UnsupportedOperationException(
                     "glGetShader does not emulate parameter 0x" + Integer.toHexString(name));
@@ -164,7 +158,6 @@ public class GL20C extends GL15 {
     public static String glGetShaderInfoLog(int shader, int maxLength) {
         return clip(device().shaderInfoLog(shader), maxLength);
     }
-    // program objects
 
     public static int glCreateProgram() {
         return device().createProgram();
@@ -212,7 +205,6 @@ public class GL20C extends GL15 {
     public static String glGetProgramInfoLog(int program, int maxLength) {
         return clip(device().programInfoLog(program), maxLength);
     }
-    // uniforms
 
     public static int glGetUniformLocation(int program, CharSequence name) {
         return device().uniformLocation(program, name.toString());
@@ -289,7 +281,6 @@ public class GL20C extends GL15 {
         float[] data = read(values);
         device().uniformMatrices(location, size, transpose, data, data.length / (size * size));
     }
-    // generic vertex attributes
 
     public static int glGetAttribLocation(int program, CharSequence name) {
         return device().attributeLocation(program, name.toString());
@@ -329,7 +320,6 @@ public class GL20C extends GL15 {
         AttributeType type = unsigned ? AttributeType.UNSIGNED_INT : AttributeType.INT;
         attribute(index).pointAt(pointer, size, type, normalized, stride);
     }
-    /** the offset form names a location inside the buffer bound to GL_ARRAY_BUFFER. */
     public static void glVertexAttribPointer(int index, int size, int type, boolean normalized,
                                              int stride, long offset) {
         int buffer = state().boundBuffer(BufferTarget.ARRAY);
@@ -358,7 +348,6 @@ public class GL20C extends GL15 {
                             + "supports; GL_MAX_VERTEX_ATTRIBS is a hardware limit");
         }
     }
-    // translation
 
     static ShaderStage stage(int type) {
         return switch (type) {
@@ -400,7 +389,7 @@ public class GL20C extends GL15 {
         }
         return characters.toString();
     }
-    // gl reads from position to limit and leaves the buffer where it found it
+    // position..limit, position untouched
     static float[] read(FloatBuffer values) {
         float[] data = new float[values.remaining()];
         for (int at = 0; at < data.length; at++) {
@@ -538,7 +527,6 @@ public class GL20C extends GL15 {
         writeText(glGetShaderInfoLog(shader), length, infoLog);
     }
 
-    /** copies text the way gl does: as much as fits with a nul, and the length without it */
     static void writeText(String text, IntBuffer length, ByteBuffer into) {
         byte[] bytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         int count = Math.max(0, Math.min(bytes.length, into.remaining() - 1));

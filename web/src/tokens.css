@@ -26,7 +26,7 @@
   --night-umbra: rgb(0 0 0 / 0.4);
   --night-on-accent: #16191d;
 
-  /* the top bar stays dark in both themes */
+  /* dark in both themes */
   --bar: #111719;
   --bar-ink: #f4f7f8;
   --bar-muted: #9aa4ab;
@@ -53,7 +53,6 @@
   --umbra: var(--paper-umbra);
   --on-accent: var(--paper-on-accent);
 
-  /* a card sits on the page, a key stands off it, and the display stands furthest */
   --card: 0 1px 2px var(--umbra);
   --key: 0 1px 0 var(--umbra), inset 0 -1px 0 var(--umbra);
   --stand: 0 1px 2px var(--umbra), 0 12px 32px -12px var(--umbra);

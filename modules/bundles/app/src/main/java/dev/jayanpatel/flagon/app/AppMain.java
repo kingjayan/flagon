@@ -4,11 +4,7 @@ import dev.jayanpatel.flagon.platform.browser.BrowserPlatform;
 import dev.jayanpatel.flagon.runtime.FlagonRuntime;
 import dev.jayanpatel.flagon.runtime.ProgramRegistry;
 
-/**
- * entry point of bundle
- */
 public final class AppMain {
-
     private AppMain() {
     }
 

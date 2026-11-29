@@ -7,15 +7,10 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * the {@link Method} calls the browser classlib leaves out, which the build sends here.
- */
 public final class Methods {
-
     private Methods() {
     }
 
-    /** teavm reports every interface method as abstract, so the build notes which have a body */
     public static boolean isDefault(Method method) {
         int modifiers = method.getModifiers();
         if (!method.getDeclaringClass().isInterface() || !Modifier.isPublic(modifiers)
@@ -26,7 +21,6 @@ public final class Methods {
                 method.getName(), method.getParameterTypes(), method.getReturnType()));
     }
 
-    /** the default of an annotation member, as the build wrote it, or null */
     public static Object getDefaultValue(Method method) {
         ClassData data = ClassData.of(method.getDeclaringClass());
         String written = data.defaults.get(ClassData.keyOf(method.getName(),

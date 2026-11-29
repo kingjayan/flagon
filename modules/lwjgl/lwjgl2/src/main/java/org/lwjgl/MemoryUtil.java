@@ -12,11 +12,7 @@ import java.nio.LongBuffer;
 import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
 
-/**
- * the text encoding half of lwjgl utils
- */
 public final class MemoryUtil {
-
     private MemoryUtil() {
     }
 

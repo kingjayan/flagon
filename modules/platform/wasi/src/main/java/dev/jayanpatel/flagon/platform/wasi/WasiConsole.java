@@ -5,9 +5,7 @@ import org.teavm.runtime.wasi.Wasi;
 
 import java.nio.charset.StandardCharsets;
 
-/** {@code System.out} and info to stdout, warnings and errors to stderr, debug nowhere */
 final class WasiConsole implements ConsoleSink {
-
     @Override
     public void write(Level level, String message, Throwable error) {
         if (level == Level.DEBUG) {

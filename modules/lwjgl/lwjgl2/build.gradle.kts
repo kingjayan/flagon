@@ -2,7 +2,7 @@ plugins {
     id("flagon.java")
 }
 
-// the real openal classes, which the surface test reads and never loads
+// read by the surface test, never loaded
 val realLwjgl2 = configurations.create("realLwjgl2") { isTransitive = false }
 val realLwjgl3 = configurations.create("realLwjgl3") { isTransitive = false }
 

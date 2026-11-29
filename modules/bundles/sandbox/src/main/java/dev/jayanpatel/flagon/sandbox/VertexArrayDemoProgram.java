@@ -12,16 +12,11 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
-/**
- a static vbo with an interleaved byte format, an index buffer, and a client-memory array / frame
- */
 public final class VertexArrayDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int MAX_FRAMES = 900;
 
-    /** xyz as floats then rgba as bytes, the layout a classic vertex format uses. */
     private static final int STRIDE = 3 * Float.BYTES + 4;
     private static final int COLOR_OFFSET = 3 * Float.BYTES;
 
@@ -82,7 +77,6 @@ public final class VertexArrayDemoProgram implements Program {
                 + (highest == first));
     }
 
-    /** a green quad in a vbo, drawn as two indexed triangles out of an element buffer. */
     private void buildStaticQuad() {
         float left = WIDTH * 0.10f;
         float right = WIDTH * 0.45f;
@@ -143,10 +137,6 @@ public final class VertexArrayDemoProgram implements Program {
         GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, 0);
     }
 
-    /**
-     * the same pointer every frame over a buffer whose contents change, and no color array at
-     * all — so the quad takes the color from glColor, as it would on the desktop.
-     */
     private void drawClientQuad(int frame) {
         float left = WIDTH * 0.55f;
         float right = WIDTH * 0.90f;

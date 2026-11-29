@@ -3,11 +3,7 @@ package org.lwjgl.util.vector;
 import java.io.Serializable;
 import java.nio.FloatBuffer;
 
-/**
- * what every vector here can do, whatever its width
- */
 public abstract class Vector implements Serializable, ReadableVector {
-
     protected Vector() {
     }
 
@@ -16,7 +12,6 @@ public abstract class Vector implements Serializable, ReadableVector {
         return (float) Math.sqrt(lengthSquared());
     }
 
-    /** scales the vector to length one, and leaves a zero vector alone */
     public final Vector normalise() {
         float length = length();
         if (length == 0.0f) {

@@ -242,7 +242,7 @@ jobs:
           echo '{ "git": { "deploymentEnabled": true } }' > vercel.json
           git init -q -b site
           git add .
-          # vercel's hobby plan deploys only commits by a linked account, so the pusher signs it
+          # vercel hobby deploys only linked-account commits
           git -c user.name='${{ github.actor }}' \
             -c user.email='${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com' \
             commit -q -m "site $GITHUB_SHA"

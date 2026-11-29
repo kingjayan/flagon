@@ -6,8 +6,7 @@ import java.io.IOException;
 import java.util.Arrays;
 
 final class StoreFileAccessor implements VirtualFileAccessor {
-
-    // how often an open file's writes are queued, so a closed tab loses only the last few seconds
+    // a closed tab loses at most this much
     private static final long QUEUE_MILLIS = 5_000;
 
     private final WriteBehind writes;
@@ -131,7 +130,7 @@ final class StoreFileAccessor implements VirtualFileAccessor {
         if (closed) {
             return;
         }
-        // a write from another thread now fails rather than landing after the last flush
+        // late writes from other threads fail instead of landing after flush
         closed = true;
         flush();
         data = null;

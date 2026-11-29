@@ -1,14 +1,11 @@
 package java.awt.geom;
 
 public abstract class Ellipse2D extends RectangularShape {
-
-    /** how far a cubic's control points sit along the tangent to follow a quarter circle */
     private static final double KAPPA = 0.5522847498307933;
     private static final double NEAR = 0.5 - KAPPA * 0.5;
     private static final double FAR = 0.5 + KAPPA * 0.5;
 
     public static class Float extends Ellipse2D {
-
         public float x;
         public float y;
         public float width;
@@ -65,7 +62,6 @@ public abstract class Ellipse2D extends RectangularShape {
     }
 
     public static class Double extends Ellipse2D {
-
         public double x;
         public double y;
         public double width;

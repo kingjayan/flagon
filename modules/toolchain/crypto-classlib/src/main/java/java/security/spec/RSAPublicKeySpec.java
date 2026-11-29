@@ -2,9 +2,7 @@ package java.security.spec;
 
 import java.math.BigInteger;
 
-/** an rsa public key as its two numbers */
 public class RSAPublicKeySpec implements KeySpec {
-
     private final BigInteger modulus;
     private final BigInteger exponent;
 

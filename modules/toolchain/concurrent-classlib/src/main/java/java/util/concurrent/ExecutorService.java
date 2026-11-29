@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.List;
 
 public interface ExecutorService extends Executor {
-
     <T> Future<T> submit(Callable<T> task);
 
     <T> Future<T> submit(Runnable task, T result);
@@ -32,17 +31,12 @@ public interface ExecutorService extends Executor {
             try {
                 future.get();
             } catch (ExecutionException failed) {
-                // a failure belongs to the future that carries it, not to the batch
+                // failures stay in their own future
             }
         }
         return futures;
     }
 
-    /**
-     * shuts down and waits for the tasks to end. not AutoCloseable: a close that waits would make
-     * every AutoCloseable.close in the program pausable, and the coroutine bundle far larger.
-     * try-with-resources on an executor still calls this.
-     */
     default void close() {
         boolean interrupted = false;
         if (!isTerminated()) {

@@ -6,9 +6,7 @@ import dev.jayanpatel.flagon.platform.graphics.GraphicsInfo;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/** the entry point an lwjgl 3 caller uses to bind gl to the current context. */
 public final class GL {
-
     private static GLCapabilities capabilities;
 
     private GL() {

@@ -4,9 +4,7 @@ import dev.jayanpatel.flagon.platform.ConsoleSink;
 import dev.jayanpatel.flagon.platform.Platforms;
 import dev.jayanpatel.flagon.runtime.Program;
 
-/** prints the concurrency checks, which the browser test compares with what the jdk printed */
 public final class ConcurrencyProgram implements Program {
-
     @Override
     public String id() {
         return "concurrency";

@@ -23,7 +23,6 @@ import java.util.zip.ZipFile;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OpenALSurfaceTest {
-
     private static final Set<String> NATIVE = Set.of(
             "ALC.create(Lorg/lwjgl/system/FunctionProviderLocal;)V",
             "ALC.getFunctionProvider()Lorg/lwjgl/system/FunctionProviderLocal;",
@@ -35,7 +34,6 @@ class OpenALSurfaceTest {
             "ALCapabilities.getAddressBuffer()Lorg/lwjgl/PointerBuffer;",
             "ALC10.alcGetCurrentContext()J");
 
-    /** lwjgl 2 has 0 and lwjgl 3 has -1; a program carries the value it was compiled with */
     private static final Set<String> RENUMBERED = Set.of("ALC10.ALC_INVALID");
 
     @ParameterizedTest
@@ -95,7 +93,7 @@ class OpenALSurfaceTest {
                 continue;
             }
             String fieldName = field.fieldName().stringValue();
-            // a function address, which nothing here has
+            // function address; none here
             if (field.fieldType().stringValue().equals("J")) {
                 continue;
             }
@@ -120,7 +118,6 @@ class OpenALSurfaceTest {
         }
     }
 
-    /** lwjgl 3 names the raw native form of each call n plus the call, as nalGetError */
     private static boolean isNative(String method) {
         return method.startsWith("nal");
     }

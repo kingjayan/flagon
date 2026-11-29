@@ -419,8 +419,7 @@ public final class TClass<T> extends TObject implements TGenericDeclaration, TTy
         return bestFit;
     }
 
-    // flagon: the class's own methods first, then inherited ones, as the jdk lists them. a hash
-    // order moved with the classes in a bundle, and log4j took a superclass's factory
+    // flagon: own methods first, then inherited, like the jdk; log4j depends on it
     public TMethod[] getMethods() throws TSecurityException {
         Map<MethodSignature, TMethod> methods = new LinkedHashMap<>();
         findMethods(this, methods);

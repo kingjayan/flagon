@@ -4,7 +4,7 @@ plugins {
     id("flagon.patched")
 }
 
-// a separate build reads no root gradle.properties. a provider keeps it tracked
+// separate build, so no root gradle.properties
 val shared = providers.fileContents(
     layout.projectDirectory.dir("../..").file("gradle.properties"),
 ).asText.map { text -> Properties().apply { load(text.reader()) } }

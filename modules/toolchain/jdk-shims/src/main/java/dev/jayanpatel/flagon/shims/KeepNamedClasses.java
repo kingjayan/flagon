@@ -39,11 +39,8 @@ import java.util.stream.Stream;
 
 public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
         ClassHolderTransformer {
-
     public static final String PATTERNS = "flagon.preserve";
-    /** a classpath resource that lists one class per line */
     public static final String PRESERVED = "META-INF/flagon/preserved.txt";
-    /** a class that only reaches its helpers through an absent library is left out */
     private static final int DEPTH = 1;
 
     private static final String INDEX = "dev.jayanpatel.flagon.platform.KeptClasses";
@@ -150,7 +147,7 @@ public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
         return names;
     }
 
-    // * stops at a package boundary, ** does not
+    // * stops at a package boundary, ** doesn't
     private static List<Pattern> patterns(String globs) {
         List<Pattern> wanted = new ArrayList<>();
         for (String glob : globs.split("[,\\s]+")) {

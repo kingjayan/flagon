@@ -5,9 +5,7 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
-/** openal 1.1 contexts. a page has no capture device, so every capture call is refused */
 public class ALC11 extends ALC10 {
-
     public static final int ALC_MONO_SOURCES = 0x1010;
     public static final int ALC_STEREO_SOURCES = 0x1011;
     public static final int ALC_DEFAULT_ALL_DEVICES_SPECIFIER = 0x1012;

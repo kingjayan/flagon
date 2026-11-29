@@ -4,11 +4,7 @@ import dev.jayanpatel.flagon.platform.ConsoleSink;
 import dev.jayanpatel.flagon.platform.audio.AudioDevice;
 import dev.jayanpatel.flagon.platform.audio.DistanceModel;
 
-/**
- openal context
- */
 public final class ALState {
-
     public static final int NO_ERROR = 0;
     public static final int INVALID_NAME = 0xA001;
     public static final int INVALID_ENUM = 0xA002;

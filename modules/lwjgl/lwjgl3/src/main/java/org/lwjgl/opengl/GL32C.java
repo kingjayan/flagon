@@ -7,11 +7,7 @@ import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.ShortBuffer;
 
-/**
- * gl 3.2 base-vertex drawing, all of which is core profile
- */
 public class GL32C extends GL31 {
-
     protected GL32C() {
     }
 
@@ -163,7 +159,6 @@ public class GL32C extends GL31 {
         es().deleteSync((int) sync);
     }
 
-    /** waits up to the timeout, giving the page its turn between checks */
     public static int glClientWaitSync(long sync, int flags, long timeout) {
         return EsWaits.clientWaitSync(es(), (int) sync, flags, timeout);
     }

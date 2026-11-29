@@ -11,15 +11,12 @@ import java.io.File
 import java.net.URI
 import java.security.MessageDigest
 
-/** the wasmtime release whose preview 1 adapter turns a core module into a preview 2 component */
 const val WASI_ADAPTER_URL = "https://github.com/bytecodealliance/wasmtime/releases/download/" +
     "v51.0.0/wasi_snapshot_preview1.command.wasm"
 const val WASI_ADAPTER_SHA256 = "4e0172e3d210cd5080c08cdd1708cf272a5ea731b1121329c3e56705f5c6f91c"
 
-/** fetches a file once and refuses it unless its sha-256 is the one expected */
 @CacheableTask
 abstract class DownloadFile : DefaultTask() {
-
     @get:Input
     abstract val url: Property<String>
 
@@ -41,15 +38,12 @@ abstract class DownloadFile : DefaultTask() {
     }
 }
 
-/** @return wasm-tools from -Pflagon.wasmTools or the PATH, or an error saying how to get it */
 fun wasmTools(configured: String?): String =
     tool("wasm-tools", configured, "flagon.wasmTools", "https://github.com/bytecodealliance/wasm-tools")
 
-/** @return wasmtime from -Pflagon.wasmtime or the PATH, or an error saying how to get it */
 fun wasmtime(configured: String?): String =
     tool("wasmtime", configured, "flagon.wasmtime", "https://wasmtime.dev")
 
-/** @return wasm-opt from the bundle's wasmOpt, -Pflagon.wasmOpt or the PATH */
 fun wasmOpt(configured: File?): String {
     if (configured != null) {
         check(configured.canExecute()) { "wasm-opt is missing at $configured" }

@@ -1,4 +1,4 @@
-// flagon: under wasi, methods that would reach javascript run the java in Wasi instead
+// flagon: under wasi, js-bound methods run java in Wasi
 package org.teavm.backend.wasm.transformation;
 
 import java.util.List;
@@ -18,11 +18,10 @@ public class WasiTransformation implements ClassHolderTransformer {
     private static final String WASI = "org.teavm.runtime.wasi.Wasi";
     private static final String QUEUE = "org.teavm.runtime.EventQueue";
     private static final String EVENT = "org.teavm.runtime.EventQueue$Event";
-    /** each public method of INTL runs its namesake in INTL_ROOT, which has no javascript */
+    // INTL's public methods run their INTL_ROOT namesakes
     private static final String INTL = "org.teavm.classlib.impl.unicode.Intl";
     private static final String INTL_ROOT = "org.teavm.classlib.impl.unicode.IntlRoot";
 
-    /** a method, and the static method that takes its place; null for an empty body */
     private record Replacement(String className, MethodDescriptor method, MethodReference target) {
     }
 

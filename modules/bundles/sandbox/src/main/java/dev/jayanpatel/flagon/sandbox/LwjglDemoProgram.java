@@ -15,11 +15,7 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
-/**
- create a display, loop until it closes, present each frame
- */
 public final class LwjglDemoProgram implements Program {
-
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final int MAX_FRAMES = 900;
@@ -91,14 +87,13 @@ public final class LwjglDemoProgram implements Program {
         Display.destroy();
     }
 
-    // built once and replayed every frame, which is what a display list is for
     private void buildPanelList() {
         panelList = GL11.glGenLists(1);
         GL11.glNewList(panelList, GL11.GL_COMPILE);
         quads(200.0f, 100.0f, 280.0f, 140.0f, 0.0f, 0.8f, 0.8f);
         GL11.glEndList();
 
-        // interleaved position and byte colour, the way minecraft's tessellator lays them out
+        // minecraft's tessellator layout
         float[][] corners = {{40, 140}, {40, 180}, {80, 180}, {80, 140}};
         ByteBuffer vertices = BufferUtils.createByteBuffer(corners.length * 16);
         for (float[] corner : corners) {
@@ -174,7 +169,6 @@ public final class LwjglDemoProgram implements Program {
         quads(380.0f, 180.0f, 460.0f, 260.0f, 1.0f, 0.4f, 0.0f);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
 
-        // the same translation glTranslatef would make, supplied as a matrix
         GL11.glPushMatrix();
         GL11.glLoadMatrix(translation(560.0f, 100.0f));
         quads(0.0f, 0.0f, 30.0f, 30.0f, 0.9f, 0.5f, 0.0f);
@@ -188,7 +182,7 @@ public final class LwjglDemoProgram implements Program {
         drawCopiedQuad();
     }
 
-    // the window has no alpha and the texture does, the way minecraft blurs its panorama
+    // like minecraft's panorama blur
     private void drawCopiedQuad() {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, copyTexture);
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 571, 241, 8, 8);
@@ -207,7 +201,7 @@ public final class LwjglDemoProgram implements Program {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
     }
 
-    // green only when a point survives the round trip out to the window and back through glu
+    // green if glu round-trips the point
     private void drawProjectedQuad() {
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glPushMatrix();
@@ -247,7 +241,7 @@ public final class LwjglDemoProgram implements Program {
         return Math.abs(value - expected) < 0.01f;
     }
 
-    // green only when the context reports the versions and the core extensions it is built on
+    // green if versions and core exts report
     private void drawCapabilityQuad() {
         ContextCapabilities capabilities = GLContext.getCapabilities();
         boolean whole = capabilities.OpenGL11 && capabilities.OpenGL12 && capabilities.OpenGL13
@@ -257,7 +251,6 @@ public final class LwjglDemoProgram implements Program {
         quads(600.0f, 100.0f, 640.0f, 140.0f, whole ? 0.0f : 1.0f, whole ? 1.0f : 0.0f, 0.0f);
     }
 
-    // a constant blend color half mixed with a white quad, subtracted from the panel under it
     private void drawBlendedQuad() {
         GL11.glEnable(GL11.GL_BLEND);
         GL14.glBlendColor(0.5f, 0.5f, 0.5f, 1.0f);
@@ -309,7 +302,6 @@ public final class LwjglDemoProgram implements Program {
         return FloatBuffer.wrap(matrix);
     }
 
-    /** gl reads the framebuffer from the bottom left, so this is the middle of the green panel. */
     private static String centerPixel() {
         ByteBuffer pixel = ByteBuffer.allocate(4);
         GL11.glReadPixels(320, 180, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixel);

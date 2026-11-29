@@ -10,11 +10,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class LocaleChecksTest {
-
-    /** the browser test reads this file too */
     private static final Path FIXTURE = Path.of("src/test/resources/locale.txt");
 
-    /** run with -Dflagon.locale.update=true to write the fixture again */
     @Test
     void matchesJdkFixture() throws IOException {
         List<String> lines = LocaleChecks.run();

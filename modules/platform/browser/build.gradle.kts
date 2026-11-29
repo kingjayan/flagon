@@ -9,7 +9,7 @@ dependencies {
     compileOnly("dev.jayanpatel.flagon:teavm:${project.version}")
 }
 
-// ApiReferenceTest reads the site's api reference and the sources it covers
+// ApiReferenceTest reads api.md and the sources
 tasks.test {
     val root = rootProject.layout.projectDirectory
     inputs.file(root.file("web/docs/api.md")).withPathSensitivity(PathSensitivity.RELATIVE)

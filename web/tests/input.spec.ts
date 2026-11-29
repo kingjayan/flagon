@@ -18,7 +18,7 @@ async function canvasPoint(page: Page, x: number, y: number): Promise<{ x: numbe
     const [width, height] = await page
         .locator(CANVAS)
         .evaluate((canvas: HTMLCanvasElement) => [canvas.width, canvas.height]);
-    // the page scales the canvas and object-fit: contain centres the picture in its box
+    // object-fit: contain centers the picture
     const scale = Math.max(width / box.width, height / box.height);
     return {
         x: box.x + (box.width - width / scale) / 2 + x / scale,
@@ -75,9 +75,6 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('button 2 down');
         });
 
-        /**
-         * dom y vs gl y
-         */
         test('flips pointer y', async ({ page }) => {
             await start(page, backend);
             const log = page.getByTestId('log');
@@ -121,11 +118,11 @@ for (const backend of BACKENDS) {
 
             expect(await focused()).toBe('flagon-canvas');
 
-            // tab is the way out: nothing on the page may be left unreachable
+            // tab must leave the canvas
             await page.keyboard.press('Tab');
             expect(await focused()).not.toBe('flagon-canvas');
 
-            // whether the page still gets to act on a key is what preventDefault decides
+            // preventDefault decides who gets the key
             await page.evaluate(() => {
                 const seen: boolean[] = [];
                 (window as unknown as { swallowed: boolean[] }).swallowed = seen;
@@ -140,7 +137,7 @@ for (const backend of BACKENDS) {
             await page.keyboard.press('Space');
             expect(await swallowed()).toBe(false);
 
-            // and a key pressed elsewhere is the page's, not the program's
+            // keys pressed elsewhere belong to the page
             await page.keyboard.down('KeyW');
             expect((await readPixel(page, 600, 300))[0]).toBeLessThan(60);
             await page.keyboard.up('KeyW');

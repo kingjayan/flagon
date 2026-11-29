@@ -3,11 +3,7 @@ package org.lwjgl.util.vector;
 import java.io.Serializable;
 import java.nio.FloatBuffer;
 
-/**
- * what every matrix here can do, whatever its size
- */
 public abstract class Matrix implements Serializable {
-
     protected Matrix() {
     }
 

@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: waits for a held monitor when nothing is split into coroutines
+// flagon: wait for held monitors without coroutines
 package org.teavm.backend.wasm.generate.methods;
 
 import org.teavm.hppc.IntHashSet;
@@ -1728,8 +1728,7 @@ public class WasmCodeGenerator implements InstructionVisitor, FlowTreeNodeVisito
         builder.call(context.functions().forStaticMethod(waits() ? MONITOR_EXIT : MONITOR_EXIT_SYNC), async);
     }
 
-    // flagon: with nothing split into coroutines, as under jspi, any call can pause, so a held
-    // monitor is waited for rather than refused
+    // without coroutines any call can pause, so wait for the monitor
     private boolean waits() {
         return async || asyncSplitMethods.isEmpty();
     }
