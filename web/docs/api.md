@@ -492,6 +492,15 @@ class ShutdownHooks
     static void reset();
 ```
 
+### Streams
+
+`ByteArrayOutputStream` calls TeaVM lacks, rerouted by the build.
+
+```java
+class Streams
+    static void writeBytes(ByteArrayOutputStream stream, byte[] bytes);
+```
+
 ### Systems
 
 `System.exit`, `loadLibrary` and `load`, rerouted by the build.

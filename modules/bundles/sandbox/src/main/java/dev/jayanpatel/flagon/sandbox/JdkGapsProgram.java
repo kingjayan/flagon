@@ -7,6 +7,7 @@ import org.example.absent.MissingFromBundle;
 import org.example.library.Named;
 import org.example.library.NamedPlugin;
 
+import java.io.ByteArrayOutputStream;
 import java.lang.management.ManagementFactory;
 import java.lang.ref.PhantomReference;
 import java.lang.ref.ReferenceQueue;
@@ -67,6 +68,9 @@ public final class JdkGapsProgram implements Program {
         console.info("jdkgaps: a string is anonymous " + String.class.isAnonymousClass());
 
         console.info("jdkgaps: punycode writes a name as " + IDN.toASCII("münchen.de"));
+        ByteArrayOutputStream written = new ByteArrayOutputStream();
+        written.writeBytes(new byte[] {1, 2, 3});
+        console.info("jdkgaps: writeBytes appends " + written.size() + " bytes");
         console.info("jdkgaps: rint and round give " + Math.rint(2.5) + " " + Math.rint(-0.3)
                 + " " + Math.rint(3.5) + " " + Math.round(-2.5) + " "
                 + Math.round(0.49999999999999994) + " " + Math.round(-2.5f));

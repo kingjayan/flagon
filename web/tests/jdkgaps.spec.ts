@@ -30,6 +30,7 @@ for (const backend of BACKENDS) {
             );
             await expect(log).toContainText('jdkgaps: a string is anonymous false');
             await expect(log).toContainText('jdkgaps: punycode writes a name as xn--mnchen-3ya.de');
+            await expect(log).toContainText('jdkgaps: writeBytes appends 3 bytes');
             await expect(log).toContainText(
                 'jdkgaps: a replacement with an unmatched group gives %s and %2$s',
             );
