@@ -16,7 +16,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      reuse: ${{ steps.find.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: github.event_name == 'push'
+
+      - id: find
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse "HEAD^{tree}")
+          heads=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[] | select(.merged_at) | .head.sha')
+          for head in $heads; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&status=success&per_page=100" --jq '.workflow_runs[].id')
+            for run in $runs; do
+              if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" --jq '.artifacts[].name' | grep -qx "green-$tree"; then
+                echo "ci passed on the pr tree in run $run" >> "$GITHUB_STEP_SUMMARY"
+                echo reuse=true >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+          done
+          echo reuse=false >> "$GITHUB_OUTPUT"
+
   lint:
+    needs: gate
+    if: needs.gate.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,6 +70,7 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends glslang-tools && make shaders
 
   build:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -49,6 +84,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
       - name: Unit tests
+        if: needs.gate.outputs.reuse != 'true'
         run: make test
 
       - uses: ./.github/actions/web-deps
@@ -65,6 +101,8 @@ jobs:
           retention-days: 1
 
   wasi:
+    needs: gate
+    if: needs.gate.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -165,7 +203,8 @@ jobs:
           retention-days: 1
 
   browser:
-    needs: [build, web, playground]
+    needs: [gate, build, web, playground]
+    if: needs.gate.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     container:
@@ -217,8 +256,8 @@ jobs:
           retention-days: 7
 
   site:
-    needs: [lint, browser]
-    if: github.event_name == 'push'
+    needs: [lint, build, web, playground, browser]
+    if: github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -250,6 +289,23 @@ jobs:
             -c user.email='${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com' \
             commit -q -m "site $GITHUB_SHA"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" site
+
+  green:
+    needs: [lint, build, wasi, playground, web, browser]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Record the tested tree
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}' | tee tree)" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: green-${{ env.tree }}
+          path: tree
+          retention-days: 30
 
   report:
     needs: browser
