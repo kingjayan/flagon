@@ -1182,6 +1182,49 @@ public class FreeType {
         return FT_Err_Ok;
     }
 
+    public static int FT_Get_Glyph_Name(FT_Face face, int glyph_index, ByteBuffer buffer) {
+        if (face == null) {
+            return FT_Err_Invalid_Face_Handle;
+        }
+        int room = buffer == null ? 0 : buffer.remaining();
+        if (room == 0) {
+            return FT_Err_Invalid_Argument;
+        }
+        buffer.put(buffer.position(), (byte) 0);
+        if (Integer.toUnsignedLong(glyph_index) >= face.face.numGlyphs) {
+            return FT_Err_Invalid_Glyph_Index;
+        }
+        if (!FT_HAS_GLYPH_NAMES(face)) {
+            return FT_Err_Invalid_Argument;
+        }
+        String name = face.face.font.glyphName(glyph_index);
+        if (name == null) {
+            return FT_Err_Invalid_Glyph_Index;
+        }
+        int length = Math.min(name.length(), room - 1);
+        for (int at = 0; at < length; at++) {
+            buffer.put(buffer.position() + at, (byte) name.charAt(at));
+        }
+        buffer.put(buffer.position() + length, (byte) 0);
+        return FT_Err_Ok;
+    }
+
+    public static int FT_Get_Name_Index(FT_Face face, ByteBuffer glyph_name) {
+        return FT_Get_Name_Index(face, MemoryUtil.memASCII(MemoryUtil.memAddress(glyph_name)));
+    }
+
+    public static int FT_Get_Name_Index(FT_Face face, CharSequence glyph_name) {
+        if (face == null || glyph_name == null || !FT_HAS_GLYPH_NAMES(face)) {
+            return 0;
+        }
+        return face.face.font.nameIndex(glyph_name.toString());
+    }
+
+    public static int FT_Has_PS_Glyph_Names(FT_Face face) {
+        return face != null && face.face.font != null && face.face.font.isCff()
+                && FT_HAS_GLYPH_NAMES(face) ? 1 : 0;
+    }
+
     public static int FT_Select_Size(FT_Face face, int strike_index) {
         if (face == null || !FACES.contains(face.face)) {
             return FT_Err_Invalid_Face_Handle;

@@ -128,7 +128,9 @@ final class Face {
             Strikes strikes = font.strikes;
             boolean sbix = strikes != null && strikes.isSbix();
             scalable = font.scalable && !sbix && !font.notdefOnly;
-            flags = FT_FACE_FLAG_SFNT | FT_FACE_FLAG_HORIZONTAL | FT_FACE_FLAG_HINTER;
+            // the truetype driver has a hinter; sfnt cff faces take sfnt's flags
+            flags = FT_FACE_FLAG_SFNT | FT_FACE_FLAG_HORIZONTAL
+                    | (font.isCff() ? 0 : FT_FACE_FLAG_HINTER);
             if (scalable) {
                 flags |= FT_FACE_FLAG_SCALABLE;
             } else if (font.scalable && sbix) {
@@ -136,6 +138,9 @@ final class Face {
             }
             if (font.tricky) {
                 flags |= FT_FACE_FLAG_TRICKY;
+            }
+            if (font.glyphNames) {
+                flags |= FT_FACE_FLAG_GLYPH_NAMES;
             }
             if (strikes != null) {
                 flags |= FT_FACE_FLAG_FIXED_SIZES;
