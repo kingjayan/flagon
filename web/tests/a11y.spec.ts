@@ -66,6 +66,21 @@ test.describe('screen reader', () => {
         await expect(page.locator('.console')).toHaveAccessibleName('Console');
     });
 
+    test('announces phases', async ({ page }) => {
+        await open(page, 'js', 'program=hello');
+
+        const phases = page.getByTestId('phases');
+        await expect(phases).toHaveAttribute('aria-live', 'polite');
+        await expect(phases).toHaveAccessibleName('boot phases');
+    });
+
+    test('announces play output', async ({ page }) => {
+        await page.goto('/play/?backend=js&program=hello');
+
+        await expect(page.getByTestId('veil')).toHaveAttribute('role', 'status');
+        await expect(page.getByTestId('log')).toHaveAttribute('role', 'log');
+    });
+
     test('announces run state', async ({ page }) => {
         await open(page, 'js', 'program=hello');
         const state = page.getByTestId('state');
