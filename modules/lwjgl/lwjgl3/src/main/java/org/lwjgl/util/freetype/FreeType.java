@@ -1102,9 +1102,10 @@ public class FreeType {
 
     public static void FT_Library_Version(long library, IntBuffer amajor, IntBuffer aminor,
                                           IntBuffer apatch) {
-        put(amajor, FREETYPE_MAJOR);
-        put(aminor, FREETYPE_MINOR);
-        put(apatch, FREETYPE_PATCH);
+        // the release whose behavior flagon follows, not lwjgl's header constants
+        put(amajor, 2);
+        put(aminor, 14);
+        put(apatch, 3);
     }
 
     public static int FT_New_Memory_Face(long library, ByteBuffer file_base, long face_index,

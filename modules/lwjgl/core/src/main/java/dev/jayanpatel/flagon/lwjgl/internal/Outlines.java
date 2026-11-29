@@ -22,15 +22,15 @@ public final class Outlines {
         for (int contour = 0; contour < contours; contour++) {
             int first = last + 1;
             last = ends[contour];
-            if (last < first || tags[first] == TrueType.CUBIC) {
+            if (last < first || (tags[first] & 3) == TrueType.CUBIC) {
                 return false;
             }
             long startX = x[first];
             long startY = y[first];
             int limit = last;
             int point = first;
-            if (tags[first] == TrueType.CONIC) {
-                if (tags[last] == TrueType.ON) {
+            if ((tags[first] & 3) == TrueType.CONIC) {
+                if ((tags[last] & 3) == TrueType.ON) {
                     startX = x[last];
                     startY = y[last];
                     limit--;
@@ -44,7 +44,7 @@ public final class Outlines {
             boolean closed = false;
             while (point < limit && !closed) {
                 point++;
-                int tag = tags[point];
+                int tag = (tags[point] & 3);
                 if (tag == TrueType.ON) {
                     path.lineTo(x[point], y[point]);
                 } else if (tag == TrueType.CONIC) {
@@ -57,11 +57,11 @@ public final class Outlines {
                             break;
                         }
                         point++;
-                        if (tags[point] == TrueType.ON) {
+                        if ((tags[point] & 3) == TrueType.ON) {
                             path.conicTo(controlX, controlY, x[point], y[point]);
                             break;
                         }
-                        if (tags[point] != TrueType.CONIC) {
+                        if ((tags[point] & 3) != TrueType.CONIC) {
                             return false;
                         }
                         path.conicTo(controlX, controlY, (controlX + x[point]) / 2,
@@ -70,7 +70,7 @@ public final class Outlines {
                         controlY = y[point];
                     }
                 } else {
-                    if (point + 1 > limit || tags[point + 1] != TrueType.CUBIC) {
+                    if (point + 1 > limit || (tags[point + 1] & 3) != TrueType.CUBIC) {
                         return false;
                     }
                     point += 2;
