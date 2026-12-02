@@ -208,7 +208,7 @@ jobs:
       - uses: ./.github/actions/web-deps
 
       - name: Browser tests
-        run: cd web && bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
+        run: cd web && ${{ matrix.project == 'webgpu' && 'xvfb-run -a' || '' }} bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
 
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()

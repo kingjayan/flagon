@@ -164,6 +164,9 @@ const LIMITS = [
 
 let reported = 0;
 
+// a lost device rejects pending promises; device.lost already reports it
+function ignore(): void {}
+
 function gpu(): Gpu {
     return (navigator as Gpu).gpu;
 }
@@ -292,7 +295,7 @@ function helper(): GpuHelper {
                         `webgpu shader ${error.lineNum}:${error.linePos} ${error.message}\n${code}`,
                     );
                 }
-            });
+            }, ignore);
             return module;
         },
         createBindGroupLayout: (device, entries) => device.createBindGroupLayout({ entries }),

@@ -98,18 +98,20 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 channel: 'chromium',
+                // gpu-less linux: headless canvases lose the swiftshader device, so ci runs xvfb
+                headless: process.platform !== 'linux',
                 launchOptions: {
                     args: [
                         '--enable-unsafe-webgpu',
                         '--autoplay-policy=no-user-gesture-required',
                         '--mute-audio',
-                        // gpu-less linux runners: swiftshader vulkan
                         ...(process.platform === 'linux'
                             ? [
                                   '--enable-features=Vulkan',
                                   '--use-vulkan=swiftshader',
                                   '--use-webgpu-adapter=swiftshader',
-                                  '--disable-vulkan-surface',
+                                  '--use-angle=swiftshader',
+                                  '--ignore-gpu-blocklist',
                               ]
                             : []),
                     ],
