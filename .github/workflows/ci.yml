@@ -165,6 +165,7 @@ jobs:
           retention-days: 1
 
   browser:
+    name: browser (${{ matrix.project }}, ${{ matrix.shard }}, ${{ matrix.shards }})
     needs: [build, web, playground]
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -180,8 +181,8 @@ jobs:
           - { project: chromium, shard: 3, shards: 3 }
           - { project: firefox, shard: 1, shards: 1 }
           # software webgpu: two browsers a runner keep frames moving
-          - { project: webgpu, shard: 1, shards: 2, wrap: xvfb-run -a, workers: 2 }
-          - { project: webgpu, shard: 2, shards: 2, wrap: xvfb-run -a, workers: 2 }
+          - { project: webgpu, shard: 1, shards: 2, workers: 2 }
+          - { project: webgpu, shard: 2, shards: 2, workers: 2 }
           - { project: served, shard: 1, shards: 1 }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -210,7 +211,7 @@ jobs:
       - uses: ./.github/actions/web-deps
 
       - name: Browser tests
-        run: cd web && ${{ matrix.wrap }} bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} ${{ matrix.workers && format('--workers={0}', matrix.workers) || '' }}
+        run: cd web && bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} ${{ matrix.workers && format('--workers={0}', matrix.workers) || '' }}
 
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()

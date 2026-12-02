@@ -98,8 +98,6 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 channel: 'chromium',
-                // gpu-less linux: headless canvases lose the swiftshader device, so ci runs xvfb
-                headless: process.platform !== 'linux',
                 launchOptions: {
                     args: [
                         '--enable-unsafe-webgpu',
@@ -112,7 +110,7 @@ export default defineConfig({
                                   '--use-webgpu-adapter=swiftshader',
                                   '--use-angle=swiftshader',
                                   '--ignore-gpu-blocklist',
-                                  // the gpu compositor stalls webgpu canvases under load
+                                  // the gpu compositor loses or stalls webgpu canvases here
                                   '--disable-gpu-compositing',
                               ]
                             : []),
