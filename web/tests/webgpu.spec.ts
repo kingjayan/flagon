@@ -8,7 +8,9 @@ for (const backend of BACKENDS) {
         const { failures } = watchForFailures(page);
         await open(page, backend, 'program=fixedfunction');
         await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
-        expect(await page.evaluate(() => globalThis.__flagonGraphics)).toBe('webgpu');
+        // the device opens after the runtime reports running
+        const graphics = await page.waitForFunction(() => globalThis.__flagonGraphics);
+        expect(await graphics.jsonValue()).toBe('webgpu');
 
         const middle = await readPixel(page, 320, 200);
         expect(middle[0] + middle[1] + middle[2]).toBeGreaterThan(60);
