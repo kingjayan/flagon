@@ -181,8 +181,7 @@ jobs:
           - { project: chromium, shard: 3, shards: 3 }
           - { project: firefox, shard: 1, shards: 1 }
           # software webgpu: two browsers a runner keep frames moving
-          - { project: webgpu, shard: 1, shards: 2, workers: 2 }
-          - { project: webgpu, shard: 2, shards: 2, workers: 2 }
+          - { project: webgpu, shard: 1, shards: 1, workers: 2 }
           - { project: served, shard: 1, shards: 1 }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0

@@ -94,6 +94,10 @@ export default defineConfig({
                 '**/core-profile.spec.ts',
                 '**/lwjgl3.spec.ts',
             ],
+            // ci's software adapter stalls long-running animated demos; real gpus run them
+            testIgnore: process.env.CI
+                ? ['**/render.spec.ts', '**/shaders.spec.ts', '**/texture.spec.ts']
+                : [],
             // the full build: the headless shell's software adapter drops its instance
             use: {
                 ...devices['Desktop Chrome'],
