@@ -112,6 +112,8 @@ export default defineConfig({
                                   '--use-webgpu-adapter=swiftshader',
                                   '--use-angle=swiftshader',
                                   '--ignore-gpu-blocklist',
+                                  // the gpu compositor stalls webgpu canvases under load
+                                  '--disable-gpu-compositing',
                               ]
                             : []),
                     ],
