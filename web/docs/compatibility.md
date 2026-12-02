@@ -26,7 +26,7 @@ All bundles compile with TeaVM's strict mode, so a null dereference throws `Null
 | Bundle workers | Web Workers | `dev.jayanpatel.flagon.platform.workers` runs a catalog program on another core and passes it messages. See [Threads](#threads). |
 | Sockets, HTTP | WebSocket | Through the socket proxy. See [Networking](#networking). |
 | `java.net.http` | `fetch` | The page's CORS rules apply. See [Networking](#networking). |
-| Graphics | WebGL 2 | Desktop GL 1.1 to 3.3. See [OpenGL](#opengl). |
+| Graphics | WebGL 2, or WebGPU as an option | Desktop GL 1.1 to 3.3. See [OpenGL](#opengl) and [WebGPU](#webgpu). |
 | Audio | Web Audio | OpenAL 1.1. See [Audio](#audio). |
 | Input | DOM events, Pointer Lock | Keyboard, mouse, wheel and one touch point. |
 | Web APIs | WebCodecs, WebTransport, WebRTC, Web Bluetooth, WebUSB, IndexedDB | Bindings in `platform/web`. Firefox has no Web Bluetooth or WebUSB, so `get()` returns null there. See the [API reference](api.md#web-api-bindings). |
@@ -289,6 +289,24 @@ GL ES 2.0 and 3.0 through LWJGL 3's `GLES20` and `GLES30`. WebGL 2 is GL ES 3.0,
 - `glGetQueryObjectui(GL_QUERY_RESULT)` and `glClientWaitSync` let the page run until WebGL answers. WebGL answers only between frames.
 - No shader or program binaries: `glShaderBinary` and `glProgramBinary` raise `GL_INVALID_ENUM`.
 - Use GL ES or desktop GL in a program, not both.
+
+## WebGPU
+
+A bundle built with `webgpu = true` draws with WebGPU where the browser has it, and with WebGL 2 where it does not. The page can force WebGL 2 with `?gpu=webgl`. WebGPU runs the same GL ES 3.0 contract as WebGL 2, so desktop GL and GL ES programs need no change.
+
+- GLSL ES 1.00 and 3.00 compile to WGSL in Java, at `glCompileShader` and `glLinkProgram`. Compile and link errors go to the info logs as on WebGL.
+- Triangle fans, line loops, byte indices, wide points and unsupported vertex formats work: a draw that needs them reads its vertices from storage buffers in the vertex shader.
+- Transform feedback runs as a compute pass. Occlusion queries use WebGPU occlusion query sets.
+- Integer textures, shadow samplers, texture arrays, 3D textures, multiple render targets, `glBlitFramebuffer`, `glCopyTexImage2D` and `glGenerateMipmap` work.
+- Reads such as `glReadPixels`, `glGetBufferSubData` and `GL_QUERY_RESULT` let the page run until the GPU answers, as on WebGL.
+
+Gaps:
+
+- `textureLod` and `textureGrad` on shadow samplers sample level 0 or use the implicit level.
+- Primitive restart is not applied in strips that read their vertices from storage buffers.
+- At most 10 uniform blocks per stage.
+- A struct that holds a sampler cannot be a function parameter.
+- `glCopyTexImage2D` cannot write snorm or `GL_RGB9_E5` textures.
 
 ## Vulkan
 

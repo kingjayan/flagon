@@ -2,6 +2,9 @@ package dev.jayanpatel.flagon.platform.browser.display;
 
 import dev.jayanpatel.flagon.platform.Clock;
 import dev.jayanpatel.flagon.platform.UnsupportedCapabilityException;
+import dev.jayanpatel.flagon.platform.browser.graphics.GpuBackend;
+import dev.jayanpatel.flagon.platform.browser.graphics.GpuBackends;
+import dev.jayanpatel.flagon.platform.browser.graphics.ScreenDevice;
 import dev.jayanpatel.flagon.platform.browser.graphics.WebGL2;
 import dev.jayanpatel.flagon.platform.browser.graphics.WebGLGraphicsDevice;
 import dev.jayanpatel.flagon.platform.display.DisplaySurface;
@@ -14,11 +17,11 @@ public final class CanvasSurface implements DisplaySurface {
     public static final String CANVAS_ID = "flagon-canvas";
 
     private final JSObject canvas;
-    private final WebGLGraphicsDevice graphics;
+    private final ScreenDevice graphics;
     private final BrowserInput input;
     private boolean destroyed;
 
-    private CanvasSurface(JSObject canvas, WebGLGraphicsDevice graphics, BrowserInput input) {
+    private CanvasSurface(JSObject canvas, ScreenDevice graphics, BrowserInput input) {
         this.canvas = canvas;
         this.graphics = graphics;
         this.input = input;
@@ -26,16 +29,29 @@ public final class CanvasSurface implements DisplaySurface {
 
     public static CanvasSurface open(int width, int height, String title, Clock clock) {
         JSObject canvas = Canvas.findOrCreate(CANVAS_ID, width, height);
-        WebGL2 gl = Canvas.context(canvas);
-        if (gl == null) {
-            throw new UnsupportedCapabilityException(
-                    "this browser did not provide a WebGL2 context; the gpu may be blocklisted "
-                            + "or hardware acceleration disabled");
+        ScreenDevice graphics = webgpu(canvas);
+        if (graphics == null) {
+            WebGL2 gl = Canvas.context(canvas);
+            if (gl == null) {
+                throw new UnsupportedCapabilityException(
+                        "this browser did not provide a WebGL2 context; the gpu may be "
+                                + "blocklisted or hardware acceleration disabled");
+            }
+            graphics = new WebGLGraphicsDevice(gl);
+            Canvas.announce("webgl");
+        } else {
+            Canvas.announce("webgpu");
         }
         Canvas.setTitle(title);
         BrowserInput input = new BrowserInput(canvas, clock);
         input.attach();
-        return new CanvasSurface(canvas, new WebGLGraphicsDevice(gl), input);
+        return new CanvasSurface(canvas, graphics, input);
+    }
+
+    // ?gpu=webgl keeps webgl 2 in a bundle built with webgpu
+    private static ScreenDevice webgpu(JSObject canvas) {
+        GpuBackend backend = GpuBackends.webgpu();
+        return backend == null || Canvas.forcesWebGL() ? null : backend.open(canvas);
     }
 
     @Override

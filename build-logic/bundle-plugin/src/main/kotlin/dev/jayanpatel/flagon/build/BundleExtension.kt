@@ -44,4 +44,7 @@ interface BundleExtension {
 
     /** also write single-file html; defaults to -Pflagon.html */
     val html: Property<Boolean>
+
+    /** draw with WebGPU where the browser has it, else WebGL 2 */
+    val webgpu: Property<Boolean>
 }
