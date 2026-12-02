@@ -42,6 +42,7 @@ public final class SandboxMain {
                 .register(new GlfwDemoProgram())
                 .register(new CoreProfileDemoProgram())
                 .register(new GlesDemoProgram())
+                .register(new GlesCoverageProgram())
                 .register(new VulkanProbeProgram())
                 .register(new FreeTypeDemoProgram())
                 .register(new Gl33DemoProgram())

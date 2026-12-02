@@ -1928,6 +1928,34 @@ The `Drawing` over `OffscreenCanvas`. It decodes with `createImageBitmap`, throu
 class BrowserDrawing implements Drawing
 ```
 
+### GpuBackend
+
+An optional graphics backend for a canvas that has no context yet. `open` returns null so the canvas falls back to WebGL 2.
+
+```java
+interface GpuBackend
+    ScreenDevice open(JSObject canvas);
+```
+
+### GpuBackends
+
+The backends a bundle links in. `webgpu()` returns null unless the bundle sets `webgpu = true`.
+
+```java
+class GpuBackends
+    static GpuBackend webgpu();
+```
+
+### ScreenDevice
+
+A `GraphicsDevice` that draws into an offscreen back buffer and shows it on present.
+
+```java
+interface ScreenDevice extends GraphicsDevice
+    void resizeScreen(); // sizes the back buffer to the canvas; call after the canvas changes size
+    void presentScreen(); // shows the finished frame on the canvas
+```
+
 ### WebGL2
 
 The JSO binding of `WebGL2RenderingContext`. Its methods mirror the [WebGL 2 API](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext).
@@ -1938,13 +1966,11 @@ interface WebGL2 extends JSObject
 
 ### WebGLGraphicsDevice
 
-The `GraphicsDevice` on WebGL 2.
+The `ScreenDevice` on WebGL 2.
 
 ```java
-class WebGLGraphicsDevice implements GraphicsDevice
+class WebGLGraphicsDevice implements ScreenDevice
     WebGLGraphicsDevice(WebGL2 gl);
-    void resizeScreen(); // sizes the back buffer to the canvas; call after the canvas changes size
-    void presentScreen(); // copies the finished frame to the canvas
 ```
 
 ## dev.jayanpatel.flagon.platform.browser.js

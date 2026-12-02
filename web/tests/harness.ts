@@ -20,6 +20,27 @@ export function watchForFailures(page: Page): { failures: string[] } {
 }
 
 export async function readPixels(page: Page, points: number[][]): Promise<number[][]> {
+    // a context made here first would take the canvas from the program
+    await page.waitForFunction(() => globalThis.__flagonGraphics !== undefined);
+    const webgpu = await page.evaluate(() => globalThis.__flagonGraphics === 'webgpu');
+    if (webgpu) {
+        // webgpu canvases clear once shown, so the backend copies its next frame
+        await page.evaluate(() => {
+            globalThis.__flagonFrame = undefined;
+            globalThis.__flagonFrameWanted = true;
+        });
+        await page.waitForFunction(() => globalThis.__flagonFrame !== undefined);
+        return page.evaluate((wanted) => {
+            const frame = globalThis.__flagonFrame;
+            if (!frame) {
+                throw new Error('no frame');
+            }
+            return wanted.map(([px, py]) => {
+                const at = py * frame.row + px * 4;
+                return Array.from(frame.data.subarray(at, at + 4));
+            });
+        }, points);
+    }
     return page.evaluate((wanted) => {
         const canvas = document.getElementById('flagon-canvas') as HTMLCanvasElement | null;
         if (!canvas) {

@@ -24,6 +24,8 @@ export default defineConfig({
         {
             name: 'chromium',
             dependencies: ['bundles'],
+            // needs the webgpu project's browser flags
+            testIgnore: '**/webgpu.spec.ts',
             use: {
                 ...devices['Desktop Chrome'],
                 launchOptions: {
@@ -71,6 +73,49 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Firefox'],
                 ...(process.env.FIREFOX === 'installed' ? { channel: 'moz-firefox' } : {}),
+            },
+        },
+        {
+            // the sandbox opts into webgpu; chromium exposes it with this flag
+            name: 'webgpu',
+            dependencies: ['bundles'],
+            testMatch: [
+                '**/webgpu.spec.ts',
+                '**/glescoverage.spec.ts',
+                '**/fixedfunction.spec.ts',
+                '**/framebuffer.spec.ts',
+                '**/gl33.spec.ts',
+                '**/glcore.spec.ts',
+                '**/gles.spec.ts',
+                '**/halfshader.spec.ts',
+                '**/render.spec.ts',
+                '**/shaders.spec.ts',
+                '**/texture.spec.ts',
+                '**/core-profile.spec.ts',
+                '**/lwjgl3.spec.ts',
+            ],
+            // the full build: the headless shell's software adapter drops its instance
+            use: {
+                ...devices['Desktop Chrome'],
+                channel: 'chromium',
+                // gpu-less linux: headless canvases lose the swiftshader device, so ci runs xvfb
+                headless: process.platform !== 'linux',
+                launchOptions: {
+                    args: [
+                        '--enable-unsafe-webgpu',
+                        '--autoplay-policy=no-user-gesture-required',
+                        '--mute-audio',
+                        ...(process.platform === 'linux'
+                            ? [
+                                  '--enable-features=Vulkan',
+                                  '--use-vulkan=swiftshader',
+                                  '--use-webgpu-adapter=swiftshader',
+                                  '--use-angle=swiftshader',
+                                  '--ignore-gpu-blocklist',
+                              ]
+                            : []),
+                    ],
+                },
             },
         },
         {

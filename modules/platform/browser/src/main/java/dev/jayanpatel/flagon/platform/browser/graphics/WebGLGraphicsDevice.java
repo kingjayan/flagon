@@ -11,7 +11,6 @@ import dev.jayanpatel.flagon.platform.graphics.CullFace;
 import dev.jayanpatel.flagon.platform.graphics.EsContext;
 import dev.jayanpatel.flagon.platform.graphics.FramebufferAttachment;
 import dev.jayanpatel.flagon.platform.graphics.FramebufferStatus;
-import dev.jayanpatel.flagon.platform.graphics.GraphicsDevice;
 import dev.jayanpatel.flagon.platform.graphics.GraphicsError;
 import dev.jayanpatel.flagon.platform.graphics.GraphicsInfo;
 import dev.jayanpatel.flagon.platform.graphics.GraphicsLimit;
@@ -42,7 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class WebGLGraphicsDevice implements GraphicsDevice {
+public final class WebGLGraphicsDevice implements ScreenDevice {
     private final WebGL2 gl;
 
     private final Names<JSObject> handles = new Names<>();
@@ -132,6 +131,7 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
                 WebGL2.RENDERBUFFER, screenDepth);
     }
 
+    @Override
     public void resizeScreen() {
         if (screenWidth == width() && screenHeight == height()) {
             return;
@@ -151,6 +151,7 @@ public final class WebGLGraphicsDevice implements GraphicsDevice {
         }
     }
 
+    @Override
     public void presentScreen() {
         if (es != null) {
             es.present(screenWidth, screenHeight);

@@ -1,4 +1,5 @@
 import { installFetch } from './fetch';
+import { installGpu } from './gpu';
 import { installImages } from './images';
 import { isServed, loadPack } from './pack';
 import { installTunnel } from './tunnel';
@@ -134,6 +135,7 @@ export async function runBundle(
     globalThis.__flagonProxyToken = proxyToken;
     installTunnel();
     installFetch();
+    installGpu();
     installImages();
     installWorkers();
     const absolute = new URL(url, location.origin).href;

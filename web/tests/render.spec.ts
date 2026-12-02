@@ -40,7 +40,7 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
 
             const log = page.getByTestId('log');
-            await expect(log).toContainText(/gl WebGL .+ textures up to \d+/);
+            await expect(log).toContainText(/gl (WebGL|OpenGL ES) .+ textures up to \d+/);
             await expect(log).toContainText('center pixel 0,204,51');
             await expect(log).toContainText('no gl errors');
         });
@@ -101,21 +101,15 @@ for (const backend of BACKENDS) {
         test('keeps presenting', async ({ page }) => {
             await runDemo(page, backend);
 
+            const row: number[][] = [];
+            for (let x = 0; x < 640; x += 16) {
+                row.push([x, 20]);
+            }
             await expectChanging(
-                () =>
-                    page.evaluate(() => {
-                        const canvas = document.getElementById(
-                            'flagon-canvas',
-                        ) as HTMLCanvasElement;
-                        const gl = canvas.getContext('webgl2')!;
-                        const pixels = new Uint8Array(640 * 4);
-                        gl.readPixels(0, 20, 640, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-                        let signature = '';
-                        for (let x = 0; x < 640; x += 16) {
-                            signature += pixels[x * 4] > 128 ? '1' : '0';
-                        }
-                        return signature;
-                    }),
+                async () =>
+                    (await readPixels(page, row))
+                        .map((pixel) => (pixel[0] > 128 ? '1' : '0'))
+                        .join(''),
                 'the animated marker never moved',
             );
         });

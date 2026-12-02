@@ -33,6 +33,7 @@ dependencies {
 
 bundle {
     mainClass.set("dev.jayanpatel.flagon.sandbox.SandboxMain")
+    webgpu.set(true)
     catalogClass.set("dev.jayanpatel.flagon.sandbox.SandboxCatalog")
     reflectClasses.set("dev.jayanpatel.flagon.sandbox.ReflectedBy*")
     reflectProxies.set("dev.jayanpatel.flagon.sandbox.Proxied")

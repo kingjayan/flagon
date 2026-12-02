@@ -179,6 +179,7 @@ jobs:
           - { project: chromium, shard: 2, shards: 3 }
           - { project: chromium, shard: 3, shards: 3 }
           - { project: firefox, shard: 1, shards: 1 }
+          - { project: webgpu, shard: 1, shards: 1 }
           - { project: served, shard: 1, shards: 1 }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -207,7 +208,7 @@ jobs:
       - uses: ./.github/actions/web-deps
 
       - name: Browser tests
-        run: cd web && bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
+        run: cd web && ${{ matrix.project == 'webgpu' && 'xvfb-run -a' || '' }} bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
 
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()
