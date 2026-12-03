@@ -129,10 +129,12 @@ These JDK calls act differently in a browser:
 `java.io` works on the Origin Private File System (OPFS).
 
 - In a private window, or where OPFS refuses access, files live in memory for the session.
-- OPFS calls suspend the calling green thread. Java code sees blocking calls.
+- Only the first look at a folder and the first read of a file wait for OPFS. Files of 64 KiB or less stay in memory after that.
+- Writes, deletes and renames return at once. A background thread applies them to OPFS in order.
 - A file loads fully into memory when it opens.
-- Streams write to OPFS on `flush()` and `close()`.
+- Streams write on `flush()` and `close()`.
 - `RandomAccessFile` writes on `close()`, or on every write in `rwd` and `rws` modes.
+- Changes from another tab on the same origin show after a reload.
 
 ### Shipped files
 

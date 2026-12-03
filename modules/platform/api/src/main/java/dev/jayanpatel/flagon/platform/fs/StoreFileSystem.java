@@ -8,7 +8,6 @@ import java.util.concurrent.Executor;
 
 public final class StoreFileSystem implements VirtualFileSystem {
     private final FileStore store;
-    private final WriteBehind writes;
 
     public StoreFileSystem(FileStore store) {
         this(store, Runnable::run);
@@ -18,8 +17,7 @@ public final class StoreFileSystem implements VirtualFileSystem {
         if (store == null) {
             throw new IllegalArgumentException("store must not be null");
         }
-        this.store = store;
-        this.writes = new WriteBehind(store, writer);
+        this.store = new MirrorFileStore(store, writer);
     }
 
     public static void install(FileStore store) {
@@ -34,7 +32,7 @@ public final class StoreFileSystem implements VirtualFileSystem {
 
     @Override
     public VirtualFile getFile(String path) {
-        return new StoreVirtualFile(store, writes, FilePaths.normalize(path));
+        return new StoreVirtualFile(store, FilePaths.normalize(path));
     }
 
     @Override
