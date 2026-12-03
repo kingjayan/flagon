@@ -11,12 +11,10 @@ import java.util.Set;
 
 final class StoreVirtualFile implements VirtualFile {
     private final FileStore store;
-    private final WriteBehind writes;
     private final String path;
 
-    StoreVirtualFile(FileStore store, WriteBehind writes, String path) {
+    StoreVirtualFile(FileStore store, String path) {
         this.store = store;
-        this.writes = writes;
         this.path = path;
     }
 
@@ -77,7 +75,7 @@ final class StoreVirtualFile implements VirtualFile {
             }
         }
         try {
-            return new StoreFileAccessor(store, writes, path, writable, append);
+            return new StoreFileAccessor(store, path, writable, append);
         } catch (FileStoreException e) {
             // moved or deleted since the check
             return null;
@@ -105,7 +103,6 @@ final class StoreVirtualFile implements VirtualFile {
         if (shipped()) {
             return false;
         }
-        writes.settle();
         return store.delete(path);
     }
 
@@ -114,7 +111,6 @@ final class StoreVirtualFile implements VirtualFile {
         if (!(file instanceof StoreVirtualFile source) || !isDirectory() || !stored(path)) {
             return false;
         }
-        writes.settle();
         return store.move(source.path, FilePaths.join(path, name));
     }
 
@@ -148,7 +144,6 @@ final class StoreVirtualFile implements VirtualFile {
         if (shipped()) {
             return Resources.sizeOf(path);
         }
-        byte[] unwritten = writes.get(path);
-        return unwritten != null ? unwritten.length : store.size(path);
+        return store.size(path);
     }
 }

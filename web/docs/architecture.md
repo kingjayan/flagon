@@ -140,7 +140,7 @@ Browser APIs are asynchronous, and Java code expects blocking calls. TeaVM finds
 
 ### Files
 
-`OpfsFileStore` holds the files in OPFS. `StoreFileSystem`, in `platform/api`, puts `java.io` on any `FileStore`. A file loads into memory when it opens and writes back on `flush` and `close`. `RandomAccessFile` writes through in `rwd` and `rws` modes.
+`OpfsFileStore` holds the files in OPFS. `StoreFileSystem`, in `platform/api`, puts `java.io` on any `FileStore`. It keeps the file tree in memory and replays changes to the store on a writer thread, so no caller waits for a write. A file loads into memory when it opens and writes back on `flush` and `close`. `RandomAccessFile` writes through in `rwd` and `rws` modes.
 
 ### Audio
 

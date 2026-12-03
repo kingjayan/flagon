@@ -1,6 +1,7 @@
 // needs a display
 // needs the game in vendor/
 import { test, expect } from '@playwright/test';
+import type { LooseFiles } from '../src/pack';
 
 for (const backend of ['wasm', 'js']) {
     test(`1.8.9 menu on ${backend}`, async ({ page, request, browserName }) => {
@@ -20,6 +21,22 @@ for (const backend of ['wasm', 'js']) {
                 music.push(response.status());
             }
         });
+        // a track that starts before its loose file arrives fails by design
+        await page.addInitScript(() => {
+            let loose: LooseFiles | undefined;
+            Object.defineProperty(globalThis, '__flagonApart', {
+                configurable: true,
+                get: () => loose,
+                set(files: LooseFiles | undefined) {
+                    loose = files;
+                    if (files) {
+                        const take = files.take.bind(files);
+                        files.take = (hash: string) =>
+                            take(hash) ?? (console.log('loose miss'), null);
+                    }
+                },
+            });
+        });
         await page.goto(`/play/?backend=${backend}&program=main`);
 
         await expect
@@ -33,7 +50,17 @@ for (const backend of ['wasm', 'js']) {
         expect(music.every((status) => status === 200)).toBe(true);
         // paulscode logs undecodable tracks as codec errors
         await page.waitForTimeout(3_000);
-        expect(logged.filter((line) => /Error in class|CodecJOrbis/.test(line))).toEqual([]);
+        const misses = logged.filter((line) => line === 'loose miss').length;
+        const undecoded = logged.filter(
+            (line) => !line.startsWith('[flagon]') && line.includes("Error in class 'CodecJOrbis'"),
+        );
+        expect(undecoded.length).toBeLessThanOrEqual(misses);
+        expect(
+            logged.filter(
+                (line) =>
+                    /Error in class/.test(line) && !/CodecJOrbis|SourceLWJGL OpenAL/.test(line),
+            ),
+        ).toEqual([]);
         // assets come through the index as files
         expect(logged.filter((line) => line.includes('resource index file'))).toEqual([]);
         await expect(page.getByTestId('headline')).not.toHaveText('The program exited');

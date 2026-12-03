@@ -9,7 +9,7 @@ final class StoreFileAccessor implements VirtualFileAccessor {
     // a closed tab loses at most this much
     private static final long QUEUE_MILLIS = 5_000;
 
-    private final WriteBehind writes;
+    private final FileStore store;
     private final String path;
     private final boolean writable;
 
@@ -20,13 +20,11 @@ final class StoreFileAccessor implements VirtualFileAccessor {
     private boolean closed;
     private long queued = System.currentTimeMillis();
 
-    StoreFileAccessor(FileStore store, WriteBehind writes, String path, boolean writable,
-                      boolean append) {
-        this.writes = writes;
+    StoreFileAccessor(FileStore store, String path, boolean writable, boolean append) {
+        this.store = store;
         this.path = path;
         this.writable = writable;
-        byte[] unwritten = writes.get(path);
-        this.data = unwritten != null ? unwritten.clone() : store.read(path);
+        this.data = store.read(path);
         this.length = data.length;
         this.position = append ? length : 0;
     }
@@ -114,7 +112,7 @@ final class StoreFileAccessor implements VirtualFileAccessor {
         if (!dirty) {
             return;
         }
-        writes.put(path, Arrays.copyOf(data, length));
+        store.write(path, Arrays.copyOf(data, length));
         queued = System.currentTimeMillis();
         dirty = false;
     }
