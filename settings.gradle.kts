@@ -29,6 +29,7 @@ listOf(
     "platform:browser",
     "platform:wasi",
     "platform:web",
+    "platform:webgpu",
     "runtime",
     "lwjgl:core",
     "lwjgl:lwjgl2",

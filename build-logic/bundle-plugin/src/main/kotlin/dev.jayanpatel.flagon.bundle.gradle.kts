@@ -49,6 +49,17 @@ bundle.preserve.convention(providers.gradleProperty("flagon.preserve").orElse(""
 bundle.wasmOpt.convention(layout.file(providers.gradleProperty("flagon.wasmOpt").map(::File)))
 
 bundle.html.convention(providers.gradleProperty("flagon.html").isPresent)
+bundle.webgpu.convention(false)
+
+// the merged flagon artifact carries the backend; in-tree bundles add the module
+configurations.named("implementation") {
+    withDependencies {
+        val module = rootProject.findProject(":platform:webgpu")
+        if (bundle.webgpu.get() && module != null) {
+            add(project.dependencies.create(project(module.path)))
+        }
+    }
+}
 
 val bundlesDir = layout.buildDirectory.dir("flagon")
 val releaseBuild = providers.gradleProperty("flagon.release").isPresent
@@ -108,6 +119,7 @@ val reflectionProperties = provider {
         "flagon.reflect.proxies" to bundle.reflectProxies.get(),
         "flagon.reflect.converted" to bundle.reflectConverted.get(),
         "flagon.preserve" to bundle.preserve.get(),
+        "flagon.webgpu" to bundle.webgpu.get().toString(),
     )
 }
 

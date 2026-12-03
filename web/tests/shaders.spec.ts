@@ -5,6 +5,7 @@ import {
     expectChanging,
     open,
     readPixel,
+    readPixels,
     watchForFailures,
     type Backend,
 } from './harness';
@@ -66,18 +67,14 @@ for (const backend of BACKENDS) {
         test('updates uniform', async ({ page }) => {
             await runDemo(page, backend);
 
+            const column: number[][] = [];
+            for (let y = 250; y < 320; y += 4) {
+                column.push([320, y]);
+            }
             const signature = async (): Promise<string> =>
-                page.evaluate(() => {
-                    const canvas = document.getElementById('flagon-canvas') as HTMLCanvasElement;
-                    const gl = canvas.getContext('webgl2')!;
-                    const pixels = new Uint8Array(360 * 4);
-                    gl.readPixels(320, 0, 1, 360, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-                    let bits = '';
-                    for (let y = 250; y < 320; y += 4) {
-                        bits += pixels[y * 4] > 40 ? '1' : '0';
-                    }
-                    return bits;
-                });
+                (await readPixels(page, column))
+                    .map((pixel) => (pixel[0] > 40 ? '1' : '0'))
+                    .join('');
 
             await expectChanging(signature, 'the scale uniform never changed the triangle');
         });

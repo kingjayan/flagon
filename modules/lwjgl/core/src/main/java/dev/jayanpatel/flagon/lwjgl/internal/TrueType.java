@@ -18,24 +18,6 @@ public final class TrueType {
     private static final int TRUE = 0x74727565;
     private static final int VERSION_1 = 0x00010000;
 
-    private static final int ON_CURVE = 0x01;
-    private static final int X_SHORT = 0x02;
-    private static final int Y_SHORT = 0x04;
-    private static final int REPEAT = 0x08;
-    private static final int X_SAME = 0x10;
-    private static final int Y_SAME = 0x20;
-    private static final int OVERLAP_SIMPLE = 0x40;
-
-    private static final int ARGS_ARE_WORDS = 0x0001;
-    private static final int ARGS_ARE_XY = 0x0002;
-    private static final int HAS_SCALE = 0x0008;
-    private static final int MORE_COMPONENTS = 0x0020;
-    private static final int HAS_XY_SCALE = 0x0040;
-    private static final int HAS_TWO_BY_TWO = 0x0080;
-    private static final int OVERLAP_COMPOUND = 0x0400;
-
-    private static final int MAX_DEPTH = 8;
-
     private final ByteBuffer data;
     private final int glyf;
     private final int loca;
@@ -43,8 +25,28 @@ public final class TrueType {
     private final int kern;
     private final int vmtx;
     private final int vMetricCount;
+    private final long hmtxSize;
+    private final long vmtxSize;
     private final boolean longLoca;
     private final Cff cff;
+    private final int directory;
+    private final long glyfLength;
+    private final long numLocations;
+    private final int[] hdmx;
+    public final Strikes strikes;
+    public final boolean scalable;
+    public final boolean notdefOnly;
+    public final boolean glyphNames;
+    private final int maxpGlyphs;
+    private final int post;
+    private int[] postIndices;
+    private String[] postNames;
+    public final boolean tricky;
+    public final int maxTwilightPoints;
+    public final int maxStorage;
+    public final int maxFunctionDefs;
+    public final int maxInstructionDefs;
+    public final int maxStackElements;
 
     public final int faceCount;
     public final int glyphCount;
@@ -100,23 +102,34 @@ public final class TrueType {
         int head = table(base, "head");
         int hhea = table(base, "hhea");
         int maxp = table(base, "maxp");
-        hmtx = table(base, "hmtx");
         loca = table(base, "loca");
         glyf = table(base, "glyf");
         int compact = table(base, "CFF ");
         int compact2 = table(base, "CFF2");
+        // apple sbit fonts carry bhed and no metrics headers
+        int bhed = glyf < 0 && compact < 0 && compact2 < 0 ? table(base, "bhed") : -1;
+        boolean appleSbit = bhed >= 0;
+        if (appleSbit && table(base, "sbix") < 0) {
+            head = bhed;
+        }
         if (head < 0) {
             throw new UnsupportedOperationException("no head table");
         }
-        require(hhea, "hhea");
+        if (!appleSbit && (hhea >= 0 || tag != TRUE)) {
+            require(hhea, "hhea");
+        }
         if (tag == OTTO) {
             require(Math.max(compact, compact2), "CFF ");
             cff = new Cff(data, Math.max(compact, compact2), compact < 0);
         } else {
-            require(loca, "loca");
             cff = null;
         }
-        require(hmtx, "hmtx");
+        hmtx = hhea >= 0 && !appleSbit ? table(base, "hmtx") : -1;
+        if (hhea >= 0 && !appleSbit) {
+            require(hmtx, "hmtx");
+        } else {
+            hhea = -1;
+        }
         int kerning = table(base, "kern");
         kern = kerning >= 0 && u16(kerning) == 0 ? kerning : -1;
 
@@ -132,17 +145,25 @@ public final class TrueType {
             throw new IllegalStateException("units per em " + unitsPerEm);
         }
 
-        glyphCount = maxp < 0 ? 0 : u16(maxp + 4);
-        int os2 = table(base, "OS/2");
+        int glyphs = maxp < 0 ? 0 : u16(maxp + 4);
+        maxpGlyphs = glyphs;
+        boolean profile = maxp >= 0 && data.getInt(maxp) >= 0x10000;
+        maxTwilightPoints = profile ? Math.min(u16(maxp + 16), 0xFFFF - 4) : 0;
+        maxStorage = profile ? u16(maxp + 18) : 0;
+        maxFunctionDefs = profile ? Math.max(u16(maxp + 20), 64) : 0;
+        maxInstructionDefs = profile ? u16(maxp + 22) : 0;
+        maxStackElements = profile ? u16(maxp + 24) : 0;
+        int os2 = appleSbit ? -1 : table(base, "OS/2");
         hasOs2 = os2 >= 0 && u16(os2) != 0xFFFF;
         typoAscender = hasOs2 ? data.getShort(os2 + 68) : 0;
         typoDescender = hasOs2 ? data.getShort(os2 + 70) : 0;
         fsSelection = hasOs2 ? u16(os2 + 62) : 0;
-        int rise = data.getShort(hhea + 4);
-        int fall = data.getShort(hhea + 6);
+        int rise = hhea < 0 ? 0 : data.getShort(hhea + 4);
+        int fall = hhea < 0 ? 0 : data.getShort(hhea + 6);
         hheaAscender = rise;
         hheaDescender = fall;
-        int gap = data.getShort(hhea + 8);
+        int gap = hhea < 0 ? 0 : data.getShort(hhea + 8);
+        final int hheaGap = gap;
         boolean typo = hasOs2 && (fsSelection & 128) != 0;
         if (typo || rise == 0 && fall == 0 && hasOs2) {
             if (typo || typoAscender != 0 || typoDescender != 0) {
@@ -159,23 +180,331 @@ public final class TrueType {
         descender = fall;
         lineGap = gap;
         height = (short) (rise - fall + gap);
-        advanceWidthMax = u16(hhea + 10);
-        hMetricCount = Math.max(1, u16(hhea + 34));
-        int vhea = table(base, "vhea");
+        advanceWidthMax = hhea < 0 ? 0 : u16(hhea + 10);
+        hMetricCount = hhea < 0 ? 0 : u16(hhea + 34);
+        hmtxSize = hmtx < 0 ? 0 : Integer.toUnsignedLong(tableLength(base, "hmtx"));
+        int vhea = appleSbit ? -1 : table(base, "vhea");
         int vertical = table(base, "vmtx");
-        vMetricCount = vhea >= 0 && vertical >= 0 ? u16(vhea + 34) : 0;
-        vmtx = vMetricCount > 0 ? vertical : -1;
+        vmtx = vhea >= 0 && vertical >= 0 ? vertical : -1;
+        vMetricCount = vmtx >= 0 ? u16(vhea + 34) : 0;
+        vmtxSize = vmtx < 0 ? 0 : Integer.toUnsignedLong(tableLength(base, "vmtx"));
         advanceHeightMax = vmtx >= 0 ? u16(vhea + 10) : height;
 
-        int post = table(base, "post");
+        post = tableLength(base, "post") >= 32 ? table(base, "post") : -1;
         underlineThickness = post < 0 ? 0 : data.getShort(post + 10);
         underlinePosition = post < 0 ? 0 : data.getShort(post + 8);
         fixedPitch = post >= 0 && data.getInt(post + 12) != 0;
+
+        directory = base;
+        strikes = Strikes.find(data, wanted -> {
+            int at = table(directory, wanted);
+            return at < 0 ? null : new int[] {at, tableLength(directory, wanted)};
+        }, unitsPerEm, new int[] {hheaAscender, hheaDescender, hheaGap,
+            advanceWidthMax}, hasOs2 ? data.getShort(os2 + 2) : 0, hasOs2 || appleSbit);
+        // sfnt_load_face's has_outline
+        scalable = (glyf >= 0 || cff != null) && table(base, "CBLC") < 0
+                && table(base, "CBDT") < 0 && !(tag == TRUE && hhea < 0);
+        glyfLength = glyf < 0 ? 0 : Integer.toUnsignedLong(tableLength(base, "glyf"));
+        boolean sbix = strikes != null && strikes.isSbix();
+        long locations = 0;
+        if (cff == null && (scalable || sbix)) {
+            if (loca < 0) {
+                if (glyfLength == 0) {
+                    throw new UnsupportedOperationException("no glyf and no loca table");
+                }
+                throw new MissingTable("loca");
+            }
+            int shift = longLoca ? 2 : 1;
+            long length = Math.min(Integer.toUnsignedLong(tableLength(base, "loca")),
+                    0x10000L << shift);
+            locations = length >> shift;
+            if (locations < glyphs + 1L) {
+                long wanted = (glyphs + 1L) << shift;
+                if (wanted <= gapAfter(base, loca)) {
+                    locations = glyphs + 1L;
+                } else {
+                    glyphs = locations > 0 ? (int) locations - 1 : 0;
+                }
+            }
+        }
+        numLocations = locations;
+        glyphCount = glyphs;
+        hdmx = hdmx(table(base, "hdmx"), tableLength(base, "hdmx"));
+        notdefOnly = cff == null && strikes != null && locations > 0 && notdefOnly();
 
         int name = table(base, "name");
         family = name < 0 ? null : name(name, 1);
         style = name < 0 ? null : name(name, 2);
         charmaps = charmaps(table(base, "cmap"));
+        tricky = cff == null && Tricky.check(family, data, directoryEntries(base));
+        glyphNames = post >= 0 && data.getInt(post) != 0x00030000 || cff != null && cff.hasNames();
+    }
+
+    // bytes from a table to the next table or the end of the file
+    private long gapAfter(int base, int at) {
+        long distance = Long.MAX_VALUE;
+        int tables = u16(base + 4);
+        for (int table = 0; table < tables; table++) {
+            long offset = Integer.toUnsignedLong(data.getInt(base + 12 + 16 * table + 8));
+            long difference = offset - at;
+            if (difference > 0 && difference < distance) {
+                distance = difference;
+            }
+        }
+        return distance == Long.MAX_VALUE ? data.limit() - at : distance;
+    }
+
+    private int[][] directoryEntries(int base) {
+        int tables = u16(base + 4);
+        int[][] out = new int[tables][];
+        for (int table = 0; table < tables; table++) {
+            int record = base + 12 + 16 * table;
+            out[table] = new int[] {data.getInt(record), data.getInt(record + 8),
+                data.getInt(record + 12)};
+        }
+        return out;
+    }
+
+    // tt_check_single_notdef: a strike font whose only outline is .notdef
+    private boolean notdefOnly() {
+        int count = 0;
+        int only = 0;
+        for (int glyph = 0; glyph < numLocations; glyph++) {
+            if (location(glyph)[1] > 0) {
+                count++;
+                if (count > 1) {
+                    return false;
+                }
+                only = glyph;
+            }
+        }
+        if (count != 1) {
+            return false;
+        }
+        if (only == 0) {
+            return true;
+        }
+        // freetype reads the name into eight bytes
+        String name = post >= 0 && data.getInt(post) != 0x00030000 ? glyphName(only) : null;
+        return name != null && name.startsWith(".notdef");
+    }
+
+    // FT_Get_Glyph_Name: the name, or null when the glyph is out of range
+    public String glyphName(int glyph) {
+        if (cff != null && !cff.isCff2()) {
+            String name = cff.glyphName(glyph);
+            return name == null ? "" : name;
+        }
+        if (glyph < 0 || glyph >= maxpGlyphs) {
+            return null;
+        }
+        int format = post < 0 ? 0 : data.getInt(post);
+        if (format == 0x00020000 || format == 0x00025000) {
+            if (postIndices == null) {
+                loadPostNames(format);
+            }
+            if (glyph < postIndices.length) {
+                int index = postIndices[glyph];
+                return index < 258 ? GlyphNames.MACINTOSH[index] : postNames[index - 258];
+            }
+        } else if (format == 0x00010000 && maxpGlyphs == 258) {
+            return GlyphNames.MACINTOSH[glyph];
+        }
+        return GlyphNames.MACINTOSH[0];
+    }
+
+    // FT_Get_Name_Index
+    public int nameIndex(String name) {
+        if (cff != null && !cff.isCff2()) {
+            return cff.nameIndex(name);
+        }
+        for (int glyph = 0; glyph < glyphCount; glyph++) {
+            if (name.equals(glyphName(glyph))) {
+                return glyph;
+            }
+        }
+        return 0;
+    }
+
+    // load_post_names; a broken table leaves every glyph .notdef
+    private void loadPostNames(int format) {
+        postIndices = new int[0];
+        postNames = new String[0];
+        long length = Integer.toUnsignedLong(tableLength(directory, "post"));
+        if (length < 34) {
+            return;
+        }
+        int count = u16(post + 32);
+        if (count > maxpGlyphs || count == 0) {
+            return;
+        }
+        long left = length - 34;
+        int at = post + 34;
+        if (format == 0x00020000) {
+            if (count * 2L > left) {
+                return;
+            }
+            int[] indices = new int[count];
+            int highest = 0;
+            for (int glyph = 0; glyph < count; glyph++) {
+                indices[glyph] = u16(at + 2 * glyph);
+                highest = Math.max(highest, indices[glyph]);
+            }
+            int names = highest > 257 ? highest - 257 : 0;
+            String[] strings = new String[names];
+            int cursor = at + 2 * count;
+            int end = (int) (at + left);
+            int name = 0;
+            for (; cursor < end && name < names; name++) {
+                int size = data.get(cursor) & 0xFF;
+                int from = cursor + 1;
+                int to = Math.min(from + size, end);
+                StringBuilder text = new StringBuilder();
+                for (int index = from; index < to && data.get(index) != 0; index++) {
+                    text.append((char) (data.get(index) & 0xFF));
+                }
+                strings[name] = text.toString();
+                cursor = from + size;
+            }
+            for (; name < names; name++) {
+                strings[name] = "";
+            }
+            postIndices = indices;
+            postNames = strings;
+        } else {
+            if (count > left || count > 258 + 128) {
+                return;
+            }
+            int[] indices = new int[count];
+            for (int glyph = 0; glyph < count; glyph++) {
+                int index = glyph + data.get(at + glyph);
+                indices[glyph] = index < 0 || index > 257 ? 0 : index;
+            }
+            postIndices = indices;
+        }
+    }
+
+    // hdmx record offsets sorted by ppem, as tt_face_load_hdmx keeps them
+    private int[] hdmx(int at, int size) {
+        if (at < 0 || size < 8) {
+            return new int[0];
+        }
+        int records = u16(at + 2);
+        long recordSize = Integer.toUnsignedLong(data.getInt(at + 4));
+        if (recordSize >= 0xFFFF0000L) {
+            recordSize &= 0xFFFF;
+        }
+        if (records > 255 || records == 0 || recordSize != ((glyphCount + 2 + 3) & ~3)) {
+            return new int[0];
+        }
+        int[] out = new int[records];
+        int kept = 0;
+        long cursor = at + 8L;
+        for (; kept < records; kept++) {
+            if (cursor + recordSize > at + (long) size) {
+                break;
+            }
+            out[kept] = (int) cursor;
+            cursor += recordSize;
+        }
+        Integer[] sorted = new Integer[kept];
+        for (int index = 0; index < kept; index++) {
+            sorted[index] = out[index];
+        }
+        Arrays.sort(sorted, (a, b) -> Integer.compare(data.get(a) & 0xFF, data.get(b) & 0xFF));
+        int[] result = new int[kept];
+        for (int index = 0; index < kept; index++) {
+            result[index] = sorted[index];
+        }
+        return result;
+    }
+
+    // tt_face_get_device_metrics: the hdmx record offset for a ppem, or -1
+    public int deviceWidths(int ppem) {
+        int min = 0;
+        int max = hdmx.length;
+        while (min < max) {
+            int mid = (min + max) >>> 1;
+            int size = data.get(hdmx[mid]) & 0xFF;
+            if (size > ppem) {
+                max = mid;
+            } else if (size < ppem) {
+                min = mid + 1;
+            } else {
+                return hdmx[mid] + 2;
+            }
+        }
+        return -1;
+    }
+
+    // tt_face_get_location: glyf offset and size, both zero when out of range
+    public long[] location(int glyph) {
+        long first = 0;
+        long second = 0;
+        if (glyph >= 0 && glyph < numLocations) {
+            int step = longLoca ? 4 : 2;
+            long end = loca + numLocations * step;
+            long at = loca + (long) glyph * step;
+            first = longLoca ? Integer.toUnsignedLong(data.getInt((int) at)) : 2L * u16((int) at);
+            second = first;
+            if (at + 2L * step <= end) {
+                second = longLoca ? Integer.toUnsignedLong(data.getInt((int) at + 4))
+                        : 2L * u16((int) at + 2);
+            }
+        }
+        if (first > glyfLength) {
+            return new long[] {0, 0};
+        }
+        if (second > glyfLength) {
+            if (glyph == numLocations - 2) {
+                second = glyfLength;
+            } else {
+                return new long[] {0, 0};
+            }
+        }
+        return new long[] {first, second >= first ? second - first : glyfLength - first};
+    }
+
+    public int glyfStart() {
+        return glyf;
+    }
+
+    public ByteBuffer data() {
+        return data;
+    }
+
+    // a table's bytes, empty when absent
+    public byte[] table(String tag) {
+        int at = table(directory, tag);
+        if (at < 0) {
+            return new byte[0];
+        }
+        int size = tableLength(directory, tag);
+        if (size < 0 || at + (long) size > data.limit()) {
+            return new byte[0];
+        }
+        return bytes(at, size);
+    }
+
+    private byte[] bytes(int at, int size) {
+        byte[] out = new byte[size];
+        for (int index = 0; index < size; index++) {
+            out[index] = data.get(at + index);
+        }
+        return out;
+    }
+
+    public int tableSize(String tag) {
+        return table(directory, tag) < 0 ? 0 : tableLength(directory, tag);
+    }
+
+    public short[] cvt() {
+        byte[] bytes = table("cvt ");
+        short[] out = new short[bytes.length / 2];
+        for (int index = 0; index < out.length; index++) {
+            out[index] = (short) ((bytes[2 * index] & 0xFF) << 8 | bytes[2 * index + 1] & 0xFF);
+        }
+        return out;
     }
 
     private static void require(int table, String tag) {
@@ -206,45 +535,79 @@ public final class TrueType {
         return at < 0 ? 0 : data.getShort(at + 2);
     }
 
+    public int glyphYMin(int glyph) {
+        int at = glyphAt(glyph);
+        return at < 0 ? 0 : data.getShort(at + 4);
+    }
+
+    public int glyphContours(int glyph) {
+        int at = glyphAt(glyph);
+        return at < 0 ? 0 : data.getShort(at);
+    }
+
     public int glyphYMax(int glyph) {
         int at = glyphAt(glyph);
         return at < 0 ? 0 : data.getShort(at + 8);
     }
 
     private int glyphAt(int glyph) {
-        if (cff != null || glyph < 0 || glyph >= glyphCount) {
+        if (cff != null || loca < 0 || glyph < 0 || glyph >= glyphCount) {
             return -1;
         }
-        int start = longLoca ? data.getInt(loca + 4 * glyph) : 2 * u16(loca + 2 * glyph);
-        int end = longLoca ? data.getInt(loca + 4 * glyph + 4) : 2 * u16(loca + 2 * glyph + 2);
-        return end <= start || glyf < 0 ? -1 : glyf + start;
+        long[] at = location(glyph);
+        return at[1] < 10 || glyf < 0 ? -1 : glyf + (int) at[0];
     }
 
     public int verticalAdvance(int glyph) {
-        return u16(vmtx + 4 * Math.min(glyph, vMetricCount - 1));
+        return metrics(true, glyph)[1];
     }
 
     public int topBearing(int glyph) {
-        if (glyph < vMetricCount) {
-            return data.getShort(vmtx + 4 * glyph + 2);
+        return metrics(true, glyph)[0];
+    }
+
+    public int verticalMetricCount() {
+        return vMetricCount;
+    }
+
+    // tt_face_get_metrics: bearing and advance, zero past the table
+    public int[] metrics(boolean vertical, int glyph) {
+        int at = vertical ? vmtx : hmtx;
+        int count = vertical ? vMetricCount : hMetricCount;
+        if (at < 0 || count == 0) {
+            return new int[2];
         }
-        return data.getShort(vmtx + 4 * vMetricCount + 2 * (glyph - vMetricCount));
+        long end = at + (vertical ? vmtxSize : hmtxSize);
+        if (glyph < count) {
+            long record = at + 4L * glyph;
+            if (record + 4 > end) {
+                return new int[2];
+            }
+            return new int[] {data.getShort((int) record + 2), u16((int) record)};
+        }
+        long record = at + 4L * (count - 1);
+        if (record + 2 > end) {
+            return new int[2];
+        }
+        int advance = u16((int) record);
+        record += 4 + 2L * (glyph - count);
+        return new int[] {record + 2 > end ? 0 : data.getShort((int) record), advance};
     }
 
     public boolean hasKerning() {
         return kern >= 0;
     }
 
+    public boolean hasHorizontalMetrics() {
+        return hmtx >= 0;
+    }
+
     public int advance(int glyph) {
-        int metric = Math.min(glyph, hMetricCount - 1);
-        return u16(hmtx + 4 * metric);
+        return metrics(false, glyph)[1];
     }
 
     public int leftBearing(int glyph) {
-        if (glyph < hMetricCount) {
-            return data.getShort(hmtx + 4 * glyph + 2);
-        }
-        return data.getShort(hmtx + 4 * hMetricCount + 2 * (glyph - hMetricCount));
+        return metrics(false, glyph)[0];
     }
 
     // horizontal format 0 pairs, summed across subtables
@@ -285,7 +648,23 @@ public final class TrueType {
     public Outline outline(int glyph) {
         Outline outline = new Outline();
         if (cff == null) {
-            append(outline, glyph, 0);
+            if (glyph < 0 || glyph >= glyphCount) {
+                throw new IllegalArgumentException("glyph " + glyph);
+            }
+            GlyfLoader loader = new GlyfLoader(this);
+            loader.reset(true, false, false, 0x10000, 0x10000, null, false);
+            int error = loader.load(glyph, 0, false);
+            if (error != 0) {
+                throw new IllegalStateException("glyf error " + error);
+            }
+            for (int point = 0, contour = 0; point < loader.points; point++) {
+                outline.add(loader.x[point], loader.y[point], loader.tags[point]);
+                if (contour < loader.contourCount && loader.contours[contour] == point) {
+                    outline.close(point);
+                    contour++;
+                }
+            }
+            outline.overlap = loader.overlap;
         } else if (glyph < 0 || glyph >= Math.min(glyphCount, cff.glyphCount)) {
             throw new IllegalArgumentException("glyph " + glyph);
         } else {
@@ -294,147 +673,16 @@ public final class TrueType {
         return outline;
     }
 
-    private void append(Outline outline, int glyph, int depth) {
-        if (glyph < 0 || glyph >= glyphCount) {
-            throw new IllegalArgumentException("glyph " + glyph);
-        }
-        int at = glyphAt(glyph);
-        if (at < 0) {
-            return;
-        }
-        int contours = data.getShort(at);
-        if (contours >= 0) {
-            simple(outline, at, contours);
-        } else if (depth < MAX_DEPTH) {
-            composite(outline, at + 10, depth);
-        }
-    }
-
-    private void simple(Outline outline, int at, int contours) {
-        int[] ends = new int[contours];
-        for (int contour = 0; contour < contours; contour++) {
-            ends[contour] = u16(at + 10 + 2 * contour);
-        }
-        int points = contours == 0 ? 0 : ends[contours - 1] + 1;
-        int cursor = at + 10 + 2 * contours;
-        cursor += 2 + u16(cursor);
-
-        int[] flags = new int[points];
-        for (int point = 0; point < points; ) {
-            int flag = data.get(cursor++) & 0xFF;
-            flags[point++] = flag;
-            if ((flag & REPEAT) != 0) {
-                int repeats = data.get(cursor++) & 0xFF;
-                for (int copy = 0; copy < repeats && point < points; copy++) {
-                    flags[point++] = flag;
-                }
+    private int tableLength(int base, String tag) {
+        int wanted = tag.charAt(0) << 24 | tag.charAt(1) << 16 | tag.charAt(2) << 8 | tag.charAt(3);
+        int tables = u16(base + 4);
+        for (int table = 0; table < tables; table++) {
+            int record = base + 12 + 16 * table;
+            if (data.getInt(record) == wanted) {
+                return data.getInt(record + 12);
             }
         }
-        int[] xs = new int[points];
-        int[] ys = new int[points];
-        cursor = coordinates(flags, xs, cursor, X_SHORT, X_SAME);
-        coordinates(flags, ys, cursor, Y_SHORT, Y_SAME);
-
-        int first = outline.size;
-        if (first == 0 && points > 0 && (flags[0] & OVERLAP_SIMPLE) != 0) {
-            outline.overlap = true;
-        }
-        for (int point = 0; point < points; point++) {
-            outline.add(xs[point], ys[point], (flags[point] & ON_CURVE) != 0 ? ON : CONIC);
-        }
-        for (int end : ends) {
-            outline.close(first + end);
-        }
-    }
-
-    private int coordinates(int[] flags, int[] values, int cursor, int shortBit, int sameBit) {
-        int value = 0;
-        for (int point = 0; point < flags.length; point++) {
-            int flag = flags[point];
-            if ((flag & shortBit) != 0) {
-                int delta = data.get(cursor++) & 0xFF;
-                value += (flag & sameBit) != 0 ? delta : -delta;
-            } else if ((flag & sameBit) == 0) {
-                value += data.getShort(cursor);
-                cursor += 2;
-            }
-            values[point] = value;
-        }
-        return cursor;
-    }
-
-    private void composite(Outline outline, int at, int depth) {
-        int flags;
-        boolean leading = true;
-        do {
-            flags = u16(at);
-            if (leading && depth == 0 && (flags & OVERLAP_COMPOUND) != 0) {
-                outline.overlap = true;
-            }
-            leading = false;
-            int glyph = u16(at + 2);
-            at += 4;
-            int first;
-            int second;
-            if ((flags & ARGS_ARE_WORDS) != 0) {
-                first = (flags & ARGS_ARE_XY) != 0 ? data.getShort(at) : u16(at);
-                second = (flags & ARGS_ARE_XY) != 0 ? data.getShort(at + 2) : u16(at + 2);
-                at += 4;
-            } else {
-                first = (flags & ARGS_ARE_XY) != 0 ? data.get(at) : data.get(at) & 0xFF;
-                second = (flags & ARGS_ARE_XY) != 0 ? data.get(at + 1) : data.get(at + 1) & 0xFF;
-                at += 2;
-            }
-            float xx = 1;
-            float xy = 0;
-            float yx = 0;
-            float yy = 1;
-            if ((flags & HAS_SCALE) != 0) {
-                xx = f2dot14(at);
-                yy = xx;
-                at += 2;
-            } else if ((flags & HAS_XY_SCALE) != 0) {
-                xx = f2dot14(at);
-                yy = f2dot14(at + 2);
-                at += 4;
-            } else if ((flags & HAS_TWO_BY_TWO) != 0) {
-                xx = f2dot14(at);
-                yx = f2dot14(at + 2);
-                xy = f2dot14(at + 4);
-                yy = f2dot14(at + 6);
-                at += 8;
-            }
-
-            Outline part = new Outline();
-            append(part, glyph, depth + 1);
-            float dx;
-            float dy;
-            if ((flags & ARGS_ARE_XY) != 0) {
-                dx = first;
-                dy = second;
-            } else {
-                if (first >= outline.size || second >= part.size) {
-                    throw new IllegalArgumentException("anchor point out of range");
-                }
-                float anchorX = part.x[second] * xx + part.y[second] * xy;
-                float anchorY = part.x[second] * yx + part.y[second] * yy;
-                dx = outline.x[first] - anchorX;
-                dy = outline.y[first] - anchorY;
-            }
-            int offset = outline.size;
-            for (int point = 0; point < part.size; point++) {
-                float x = part.x[point];
-                float y = part.y[point];
-                outline.add(x * xx + y * xy + dx, x * yx + y * yy + dy, part.tags[point]);
-            }
-            for (int contour = 0; contour < part.contours; contour++) {
-                outline.close(offset + part.ends[contour]);
-            }
-        } while ((flags & MORE_COMPONENTS) != 0);
-    }
-
-    private float f2dot14(int at) {
-        return data.getShort(at) / 16384f;
+        return 0;
     }
 
     private int table(int base, String tag) {
@@ -551,7 +799,8 @@ public final class TrueType {
                 return null;
             }
         }
-        return new Charmap(platform, encoding, format, ranges.sorted(), glyphCount);
+        return new Charmap(platform, encoding, format, Charmap.FROM_PLATFORM, ranges.sorted(),
+                glyphCount);
     }
 
     private int u16(int at) {
@@ -597,18 +846,36 @@ public final class TrueType {
     }
 
     public static final class Charmap {
+        public static final int FROM_PLATFORM = 0;
+        public static final int UNICODE = 1;
+        public static final int NONE = 2;
+        public static final int ADOBE_STANDARD = 3;
+
         public final int platform;
         public final int encoding;
         public final int format;
+        public final int kind;
         private final long[] ranges;
         private final int glyphCount;
 
-        private Charmap(int platform, int encoding, int format, long[] ranges, int glyphCount) {
+        private Charmap(int platform, int encoding, int format, int kind, long[] ranges,
+                        int glyphCount) {
             this.platform = platform;
             this.encoding = encoding;
             this.format = format;
+            this.kind = kind;
             this.ranges = ranges;
             this.glyphCount = glyphCount;
+        }
+
+        // a map built from code and glyph pairs, for fonts without cmap tables
+        public static Charmap of(int platform, int encoding, int kind, long[] codes,
+                                 int[] glyphs, int glyphCount) {
+            Ranges ranges = new Ranges();
+            for (int at = 0; at < codes.length; at++) {
+                ranges.add(codes[at], codes[at], glyphs[at] - codes[at]);
+            }
+            return new Charmap(platform, encoding, -1, kind, ranges.sorted(), glyphCount);
         }
 
         public int glyph(long code) {

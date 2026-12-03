@@ -26,7 +26,7 @@ All bundles compile with TeaVM's strict mode, so a null dereference throws `Null
 | Bundle workers | Web Workers | `dev.jayanpatel.flagon.platform.workers` runs a catalog program on another core and passes it messages. See [Threads](#threads). |
 | Sockets, HTTP | WebSocket | Through the socket proxy. See [Networking](#networking). |
 | `java.net.http` | `fetch` | The page's CORS rules apply. See [Networking](#networking). |
-| Graphics | WebGL 2 | Desktop GL 1.1 to 3.3. See [OpenGL](#opengl). |
+| Graphics | WebGL 2, or WebGPU as an option | Desktop GL 1.1 to 3.3. See [OpenGL](#opengl) and [WebGPU](#webgpu). |
 | Audio | Web Audio | OpenAL 1.1. See [Audio](#audio). |
 | Input | DOM events, Pointer Lock | Keyboard, mouse, wheel and one touch point. |
 | Web APIs | WebCodecs, WebTransport, WebRTC, Web Bluetooth, WebUSB, IndexedDB | Bindings in `platform/web`. Firefox has no Web Bluetooth or WebUSB, so `get()` returns null there. See the [API reference](api.md#web-api-bindings). |
@@ -290,6 +290,24 @@ GL ES 2.0 and 3.0 through LWJGL 3's `GLES20` and `GLES30`. WebGL 2 is GL ES 3.0,
 - No shader or program binaries: `glShaderBinary` and `glProgramBinary` raise `GL_INVALID_ENUM`.
 - Use GL ES or desktop GL in a program, not both.
 
+## WebGPU
+
+A bundle built with `webgpu = true` draws with WebGPU where the browser has it, and with WebGL 2 where it does not. The page can force WebGL 2 with `?gpu=webgl`. WebGPU runs the same GL ES 3.0 contract as WebGL 2, so desktop GL and GL ES programs need no change.
+
+- GLSL ES 1.00 and 3.00 compile to WGSL in Java, at `glCompileShader` and `glLinkProgram`. Compile and link errors go to the info logs as on WebGL.
+- Triangle fans, line loops, byte indices, wide points and unsupported vertex formats work: a draw that needs them reads its vertices from storage buffers in the vertex shader.
+- Transform feedback runs as a compute pass. Occlusion queries use WebGPU occlusion query sets.
+- Integer textures, shadow samplers, texture arrays, 3D textures, multiple render targets, `glBlitFramebuffer`, `glCopyTexImage2D` and `glGenerateMipmap` work.
+- Reads such as `glReadPixels`, `glGetBufferSubData` and `GL_QUERY_RESULT` let the page run until the GPU answers, as on WebGL.
+
+Gaps:
+
+- `textureLod` and `textureGrad` on shadow samplers sample level 0 or use the implicit level.
+- Primitive restart is not applied in strips that read their vertices from storage buffers.
+- At most 10 uniform blocks per stage.
+- A struct that holds a sampler cannot be a function parameter.
+- `glCopyTexImage2D` cannot write snorm or `GL_RGB9_E5` textures.
+
 ## Vulkan
 
 Browsers have no Vulkan. `org.lwjgl.vulkan` acts as a Vulkan loader with no driver, so a program falls back to OpenGL.
@@ -303,9 +321,15 @@ Browsers have no Vulkan. `org.lwjgl.vulkan` acts as a Vulkan loader with no driv
 
 `org.lwjgl.util.freetype` renders fonts in Java, so a program can draw text without native FreeType.
 
-- `FT_New_Memory_Face` and `FT_New_Face` open TrueType and OpenType fonts and collections, with `glyf`, `CFF ` or `CFF2` outlines. CID-keyed CFF works. `CFF2` fonts use their default instance. Bitmap fonts return `FT_Err_Unknown_File_Format`.
-- Sizes, metrics, kerning and charmaps follow FreeType 2.13: scaled, then rounded to whole pixels unless `FT_LOAD_NO_HINTING` is set. The `kern` table gives kerning. `GPOS` does not.
-- Gray glyphs match desktop FreeType bit for bit when both are unhinted. Mono glyphs can differ by a few pixels. Outlines are not hinted, so small sizes look softer than in desktop FreeType. LCD and SDF modes return `FT_Err_Cannot_Render_Glyph`.
+- `FT_New_Memory_Face` and `FT_New_Face` open TrueType and OpenType fonts and collections, with `glyf`, `CFF ` or `CFF2` outlines. CID-keyed CFF works. `CFF2` fonts use their default instance. They also open BDF and PCF fonts, gzipped or not.
+- Embedded bitmaps load from `EBLC`/`EBDT`, `CBLC`/`CBDT`, `sbix` and Apple `bloc`/`bdat` tables. `FT_Set_Pixel_Sizes` picks a strike of the same size, and `FT_Select_Size` picks one by index. Color glyphs need `FT_LOAD_COLOR` and give premultiplied BGRA. Without it, they give gray. PNG images decode. JPEG and TIFF images return `FT_Err_Unknown_File_Format`, as in FreeType.
+- `FT_Get_BDF_Charset_ID` and `FT_Get_BDF_Property` read BDF and PCF properties.
+- `FT_Get_Glyph_Name` and `FT_Get_Name_Index` read `post` table and CFF charset names.
+- Sizes, metrics, kerning and charmaps follow FreeType 2.14: scaled, then rounded to whole pixels unless `FT_LOAD_NO_HINTING` is set. The `kern` table gives kerning. `GPOS` does not.
+- TrueType bytecode runs as in FreeType 2.14. The interpreter is v40 by default. The `truetype` module's `interpreter-version` property selects v35. Fonts on the tricky list are always hinted.
+- FreeType uses its autohinter for `FT_LOAD_TARGET_LIGHT`, `FT_LOAD_FORCE_AUTOHINT` and TrueType fonts without bytecode. Flagon loads those glyphs unhinted, with grid-fitted metrics. CFF glyphs are also unhinted.
+- Gray and mono glyphs match desktop FreeType bit for bit, hinted and unhinted. Mono glyphs keep the dropout control that the bytecode sets. LCD modes return `FT_Err_Cannot_Render_Glyph`.
+- `FT_RENDER_MODE_SDF` renders signed distance fields from outlines and from bitmaps, as FreeType's `sdf` and `bsdf` modules do. `FT_Property_Set` and `FT_Property_Get` take their `spread`, `flip_sign`, `flip_y` and `overlaps` properties.
 - `FT_GlyphSlot.outline()` gives the points, tags and contours. `FT_Outline_Decompose`, strokers and caches are absent.
 
 ## Audio

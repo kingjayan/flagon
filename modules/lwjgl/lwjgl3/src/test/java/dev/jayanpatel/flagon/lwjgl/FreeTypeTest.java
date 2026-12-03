@@ -3,6 +3,7 @@ package dev.jayanpatel.flagon.lwjgl;
 import static dev.jayanpatel.flagon.lwjgl.FontBuilder.RING;
 import static dev.jayanpatel.flagon.lwjgl.FontBuilder.SQUARE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.system.MemoryUtil.NULL;
@@ -10,6 +11,7 @@ import static org.lwjgl.util.freetype.FreeType.*;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -157,6 +159,120 @@ class FreeTypeTest {
     }
 
     @Test
+    void namesGlyphs() {
+        ByteBuffer name = MemoryUtil.memCalloc(16);
+        assertFalse(FT_HAS_GLYPH_NAMES(face));
+        assertEquals(FT_Err_Invalid_Argument, FT_Get_Glyph_Name(face, 1, name));
+
+        ByteBuffer post = ByteBuffer.allocate(48);
+        post.putInt(0x00020000).position(32);
+        post.putShort((short) 3).putShort((short) 0).putShort((short) 36).putShort((short) 258);
+        post.put((byte) 6).put("flagon".getBytes(StandardCharsets.US_ASCII));
+        FontBuilder named = new FontBuilder(1000, 800, -200, 0);
+        named.glyph(500);
+        named.glyph(500);
+        FT_Face truetype = open(named.table("post", post.array()).build());
+        assertTrue(FT_HAS_GLYPH_NAMES(truetype));
+        assertEquals(FT_Err_Ok, FT_Get_Glyph_Name(truetype, 1, name));
+        assertEquals("A", MemoryUtil.memASCII(MemoryUtil.memAddress(name)));
+        assertEquals(2, FT_Get_Name_Index(truetype, "flagon"));
+        assertEquals(0, FT_Has_PS_Glyph_Names(truetype));
+        ByteBuffer small = MemoryUtil.memCalloc(4);
+        assertEquals(FT_Err_Ok, FT_Get_Glyph_Name(truetype, 2, small));
+        assertEquals("fla", MemoryUtil.memASCII(MemoryUtil.memAddress(small)));
+        assertEquals(FT_Err_Invalid_Glyph_Index, FT_Get_Glyph_Name(truetype, 3, name));
+        FT_Done_Face(truetype);
+
+        FontBuilder compact = new FontBuilder(1000, 800, -200, 0).cff("CFF ",
+                new CffBuilder().glyph("endchar").glyph("endchar", 34).build());
+        compact.glyph(500);
+        FT_Face cff = open(compact.build());
+        assertEquals(FT_Err_Ok, FT_Get_Glyph_Name(cff, 1, name));
+        assertEquals("A", MemoryUtil.memASCII(MemoryUtil.memAddress(name)));
+        assertEquals(1, FT_Get_Name_Index(cff, "A"));
+        assertEquals(1, FT_Has_PS_Glyph_Names(cff));
+        FT_Done_Face(cff);
+    }
+
+    @Test
+    void rendersDistanceField() {
+        FT_Set_Pixel_Sizes(face, 0, 10);
+        assertEquals(FT_Err_Ok, FT_Load_Char(face, 'H', FT_LOAD_DEFAULT));
+        FT_GlyphSlot slot = face.glyph();
+        assertEquals(FT_Err_Ok, FT_Render_Glyph(slot, FT_RENDER_MODE_SDF));
+        FT_Bitmap bitmap = slot.bitmap();
+
+        assertEquals(21, bitmap.width());
+        assertEquals(23, bitmap.rows());
+        assertEquals(255, bitmap.num_grays());
+        assertEquals(-7, slot.bitmap_left());
+        assertEquals(15, slot.bitmap_top());
+        ByteBuffer middle = bitmap.buffer(bitmap.rows() * bitmap.pitch());
+        int row = 11 * bitmap.pitch();
+        assertEquals(0x08, middle.get(row) & 0xFF);
+        assertEquals(0x78, middle.get(row + 7) & 0xFF);
+        assertEquals(0x88, middle.get(row + 8) & 0xFF);
+        assertEquals(0xA8, middle.get(row + 10) & 0xFF);
+    }
+
+    @Test
+    void setsDistanceProperties() {
+        ByteBuffer value = MemoryUtil.memAlloc(4).order(java.nio.ByteOrder.nativeOrder());
+        value.putInt(0, 4);
+        assertEquals(FT_Err_Ok, FT_Property_Set(library, "sdf", "spread", value));
+        value.putInt(0, 1);
+        assertEquals(FT_Err_Ok, FT_Property_Set(library, "sdf", "flip_sign", value));
+        FT_Set_Pixel_Sizes(face, 0, 10);
+        FT_Load_Char(face, 'H', FT_LOAD_RENDER | FT_RENDER_MODE_SDF << 16);
+        FT_Bitmap bitmap = face.glyph().bitmap();
+
+        assertEquals(13, bitmap.width());
+        assertEquals(0x70, bitmap.buffer(bitmap.pitch() * bitmap.rows())
+                .get(7 * bitmap.pitch() + 4) & 0xFF);
+        value.putInt(0, 0);
+        assertEquals(FT_Err_Ok, FT_Property_Get(library, "sdf", "spread", value));
+        assertEquals(4, value.getInt(0));
+        assertEquals(FT_Err_Invalid_Argument, FT_Property_Set(library, "sdf", "spread",
+                value.putInt(0, 1)));
+        assertEquals(FT_Err_Missing_Property, FT_Property_Set(library, "sdf", "size", value));
+        assertEquals(FT_Err_Missing_Module, FT_Property_Set(library, "lcd", "spread", value));
+    }
+
+    @Test
+    void rendersBitmapDistanceField() {
+        FT_Set_Pixel_Sizes(face, 0, 10);
+        FT_Load_Char(face, 'H', FT_LOAD_RENDER);
+        FT_GlyphSlot slot = face.glyph();
+        assertEquals(FT_Err_Ok, FT_Render_Glyph(slot, FT_RENDER_MODE_SDF));
+        FT_Bitmap bitmap = slot.bitmap();
+
+        assertEquals(21, bitmap.width());
+        assertEquals(-7, slot.bitmap_left());
+        ByteBuffer pixels = bitmap.buffer(bitmap.rows() * bitmap.pitch());
+        int row = 11 * bitmap.pitch();
+        assertTrue((pixels.get(row + 2) & 0xFF) < (pixels.get(row + 6) & 0xFF));
+        assertTrue((pixels.get(row + 7) & 0xFF) < 128);
+        assertTrue((pixels.get(row + 10) & 0xFF) > 128);
+    }
+
+    @Test
+    void separatesOverlappingContours() {
+        ByteBuffer value = MemoryUtil.memAlloc(1);
+        value.put(0, (byte) 1);
+        assertEquals(FT_Err_Ok, FT_Property_Set(library, "sdf", "overlaps", value));
+        FT_Set_Pixel_Sizes(face, 0, 10);
+        FT_Load_Char(face, 'O', FT_LOAD_DEFAULT);
+        FT_Render_Glyph(face.glyph(), FT_RENDER_MODE_SDF);
+        FT_Bitmap bitmap = face.glyph().bitmap();
+        ByteBuffer pixels = bitmap.buffer(bitmap.rows() * bitmap.pitch());
+        int middle = (bitmap.rows() / 2) * bitmap.pitch();
+
+        assertTrue((pixels.get(middle + bitmap.width() / 2) & 0xFF) < 128);
+        assertTrue((pixels.get(middle + 9) & 0xFF) > 128);
+        assertTrue((pixels.get(middle) & 0xFF) < 128);
+    }
+
+    @Test
     void leavesSpaceEmpty() {
         FT_Set_Pixel_Sizes(face, 0, 10);
         assertEquals(FT_Err_Ok, FT_Load_Char(face, ' ', FT_LOAD_RENDER));
@@ -225,7 +341,13 @@ class FreeTypeTest {
         FT_Library_Version(library, major, minor, null);
 
         assertEquals(2, major.get(0));
-        assertEquals(13, minor.get(0));
+        assertEquals(14, minor.get(0));
+    }
+
+    private FT_Face open(byte[] font) {
+        PointerBuffer handle = PointerBuffer.allocateDirect(1);
+        assertEquals(FT_Err_Ok, FT_New_Memory_Face(library, bytes(font), 0, handle));
+        return FT_Face.create(handle.get(0));
     }
 
     private static ByteBuffer bytes(byte[] font) {

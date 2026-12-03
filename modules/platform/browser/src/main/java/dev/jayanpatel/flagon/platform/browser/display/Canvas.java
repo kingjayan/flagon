@@ -71,6 +71,13 @@ final class Canvas {
         return askForContext(canvas, wanted);
     }
 
+    @JSBody(script = "return new URLSearchParams(location.search).get('gpu') === 'webgl';")
+    static native boolean forcesWebGL();
+
+    // the browser tests read which backend drew
+    @JSBody(params = "name", script = "self.__flagonGraphics = name;")
+    static native void announce(String name);
+
     @JSBody(script = "return new URLSearchParams(location.search).has('preserve');")
     private static native boolean wantsPreserved();
 

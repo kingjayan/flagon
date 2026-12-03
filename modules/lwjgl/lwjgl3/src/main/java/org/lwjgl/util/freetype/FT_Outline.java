@@ -44,6 +44,6 @@ public class FT_Outline {
     }
 
     public int flags() {
-        return FreeType.FT_OUTLINE_NONE;
+        return face.outlineFlags;
     }
 }

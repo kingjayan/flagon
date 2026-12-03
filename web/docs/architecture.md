@@ -16,12 +16,13 @@ lwjgl/core                        GL and AL state, fixed-function pipeline, GLSL
 platform/api                      host contracts: graphics, audio, files, input, network, clock
         │
 platform/browser                  WebGL 2, Web Audio, OPFS, DOM events, WebSocket tunnel
+platform/webgpu                   optional WebGPU graphics, GLSL to WGSL
 platform/wasi                     headless: WASI preview 1 files, clocks, args and stdio
 ```
 
 ### Rules
 
-1. **Host isolation.** Only `platform/browser` uses browser APIs, and only `platform/wasi` uses WASI. No other module names `window`, `document` or WebGL.
+1. **Host isolation.** Only `platform/browser`, and its optional `platform/webgpu`, use browser APIs, and only `platform/wasi` uses WASI. No other module names `window`, `document` or WebGL.
 2. **JVM tests.** `lwjgl/core` and the compat layers use only `platform/api`. Their tests run on a desktop JVM with recording and in-memory devices: `RecordingGraphicsDevice`, `SilentAudioDevice`, `MemoryFileStore` and `MemoryNetwork`.
 3. **Static access.** LWJGL calls are static, such as `Display.create()` and `GL11.glClear()`. The runtime installs the active `Platform` in `Platforms` at boot, and static code reads it from there.
 
@@ -35,6 +36,7 @@ The Gradle modules live in `modules/`. The project `:platform:api` is the direct
 | --- | --- |
 | `platform/api` | Host contracts: `Platform`, `GraphicsDevice`, `EsContext`, `DisplaySurface`, `AudioDevice`, `FileStore`, `InputSource`, `Network`, `Clock`, `RuntimeHost`. Also the JDK reroute targets. |
 | `platform/browser` | Implements `platform/api` in the browser. |
+| `platform/webgpu` | An optional WebGPU `EsContext` and its GLSL ES to WGSL compiler. See [WebGPU](compatibility.md#webgpu). |
 | `platform/wasi` | Implements `platform/api` headless, over WASI, for a [WASI component](packaging.md#wasi). |
 | `runtime` | Boots a platform, picks a program, runs it, and reports to the host. Installs `System.out`, URL handlers and shutdown hooks. |
 | `lwjgl/core` | GL and AL state machines, immediate mode, display lists, the fixed-function shader generator, the GLSL translator and the TrueType rasterizer. No `org.lwjgl` classes. |
@@ -130,6 +132,7 @@ Browser APIs are asynchronous, and Java code expects blocking calls. TeaVM finds
 - `FixedFunctionPipeline` generates a shader for each combination of lighting, texturing, fog and alpha test in use.
 - `GlslTranslator` parses desktop GLSL 1.10 to 3.30 and writes GLSL ES 1.00 or 3.00.
 - GL ES calls skip `GLState`. They go to the device's `EsContext`, which the browser runs on the same WebGL 2 context.
+- `platform/webgpu` is an optional second `EsContext` on WebGPU. A Java compiler turns GLSL ES into WGSL, and the context records each frame's passes into one command encoder. A bundle with `webgpu = true` links it in through a TeaVM plugin. The page tries it first and falls back to WebGL 2.
 
 ### Threads
 

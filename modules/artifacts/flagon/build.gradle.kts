@@ -9,6 +9,7 @@ dependencies {
     merged(project(":platform:browser"))
     merged(project(":platform:wasi"))
     merged(project(":platform:web"))
+    merged(project(":platform:webgpu"))
     merged(project(":runtime"))
     merged(project(":lwjgl:core"))
     merged(project(":lwjgl:lwjgl2"))

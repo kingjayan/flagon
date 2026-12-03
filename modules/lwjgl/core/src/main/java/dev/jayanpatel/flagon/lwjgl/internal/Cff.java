@@ -40,6 +40,8 @@ final class Cff {
     private final int[] regionCounts;
     final int glyphCount;
     final boolean cidKeyed;
+    private final int[] sids;
+    private final Index strings;
 
     private final float[] stack = new float[MAX_STACK];
     private final float[] transients = new float[TRANSIENTS];
@@ -63,10 +65,11 @@ final class Cff {
             int length = u16(at + 3);
             topDict = new Dict(at + header, at + header + length);
             afterTop = at + header + length;
+            strings = null;
         } else {
             Index names = new Index(at + header);
             Index tops = new Index(names.end);
-            Index strings = new Index(tops.end);
+            strings = new Index(tops.end);
             topDict = new Dict(tops.start(0), tops.start(1));
             afterTop = strings.end;
         }
@@ -96,6 +99,95 @@ final class Cff {
             fdSelect = -1;
         }
         charsetAt = charset > 2 ? at + charset : -1;
+        sids = cff2 ? null : sids(at, topDict.integer(CHARSET, 0));
+    }
+
+    // cff_charset_load
+    private int[] sids(int at, int offset) {
+        int[] out = new int[glyphCount];
+        switch (offset) {
+            case 0, 1, 2 -> {
+                int[] predefined = offset == 1 ? GlyphNames.EXPERT
+                        : offset == 2 ? GlyphNames.EXPERT_SUBSET : null;
+                int limit = predefined == null ? 229 : predefined.length;
+                if (glyphCount > limit) {
+                    throw new IllegalStateException("implicit charset too small");
+                }
+                for (int glyph = 0; glyph < glyphCount; glyph++) {
+                    out[glyph] = predefined == null ? glyph : predefined[glyph];
+                }
+                return out;
+            }
+            default -> {
+            }
+        }
+        int cursor = at + offset;
+        int format = u8(cursor++);
+        if (format == 0) {
+            for (int glyph = 1; glyph < glyphCount; glyph++, cursor += 2) {
+                out[glyph] = u16(cursor);
+            }
+        } else if (format == 1 || format == 2) {
+            int glyph = 1;
+            while (glyph < glyphCount) {
+                int sid = u16(cursor);
+                int left = format == 2 ? u16(cursor + 2) : u8(cursor + 2);
+                cursor += format == 2 ? 4 : 3;
+                left = Math.min(left, 0xFFFF - sid);
+                for (int index = 0; glyph < glyphCount && index <= left; index++, glyph++) {
+                    out[glyph] = sid++;
+                }
+            }
+        } else {
+            throw new IllegalStateException("charset format " + format);
+        }
+        return out;
+    }
+
+    boolean hasNames() {
+        return sids != null && !cidKeyed;
+    }
+
+    boolean isCff2() {
+        return cff2;
+    }
+
+    // cff_get_glyph_name: null when the string is missing
+    String glyphName(int glyph) {
+        return glyph < 0 || glyph >= glyphCount ? null : sidString(sids[glyph]);
+    }
+
+    // cff_get_name_index
+    int nameIndex(String name) {
+        for (int glyph = 0; glyph < glyphCount; glyph++) {
+            if (name.equals(sidString(sids[glyph]))) {
+                return glyph;
+            }
+        }
+        return 0;
+    }
+
+    // cff_index_get_sid_string, up to the first nul as freetype copies it
+    private String sidString(int sid) {
+        if (sid == 0xFFFF) {
+            return null;
+        }
+        if (sid <= 390) {
+            return GlyphNames.STANDARD[sid];
+        }
+        int element = sid - 391;
+        if (element >= strings.count) {
+            return null;
+        }
+        StringBuilder out = new StringBuilder();
+        for (int at = strings.start(element); at < strings.start(element + 1); at++) {
+            int value = u8(at);
+            if (value == 0) {
+                break;
+            }
+            out.append((char) value);
+        }
+        return out.toString();
     }
 
     void outline(int glyph, TrueType.Outline into) {

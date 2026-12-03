@@ -173,6 +173,7 @@ public final class BrowserCatalog {
 | `apartFrom` | 0 | Resources this size in bytes or larger load beside the pack. 0 keeps all of them in it. |
 | `apart` | empty | Globs of resources that load beside the pack at any size. The app bundle reads `vendor/apart.txt`. |
 | `html` | `-Pflagon.html` | Also writes each build as one HTML file. |
+| `webgpu` | false | Draws with [WebGPU](compatibility.md#webgpu) where the browser has it, else WebGL 2. Adds the backend to the bundle. |
 | `preserve` | `-Pflagon.preserve` | Globs of classes that only a classpath scan names. The app bundle reads `vendor/preserve.txt`. |
 | `wasmOpt` | `-Pflagon.wasmOpt`, then the `PATH` | The binaryen `wasm-opt` that release builds run. In this repository, the one in `web/node_modules`. |
 | `shrinkCoroutineWasm` | true | Runs `wasm-opt` on the coroutine WebAssembly in release builds. |

@@ -32,14 +32,14 @@ public class FT_CharMap {
     }
 
     public int encoding() {
-        return Face.encodingOf(face.font.charmaps.get(index));
+        return Face.encodingOf(face.maps.get(index));
     }
 
     public short platform_id() {
-        return (short) face.font.charmaps.get(index).platform;
+        return (short) face.maps.get(index).platform;
     }
 
     public short encoding_id() {
-        return (short) face.font.charmaps.get(index).encoding;
+        return (short) face.maps.get(index).encoding;
     }
 }

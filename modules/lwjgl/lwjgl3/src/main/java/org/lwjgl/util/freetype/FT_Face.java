@@ -29,7 +29,7 @@ public class FT_Face {
     }
 
     public long num_faces() {
-        return face.font.faceCount;
+        return face.numFaces;
     }
 
     public long face_index() {
@@ -45,7 +45,7 @@ public class FT_Face {
     }
 
     public long num_glyphs() {
-        return face.font.glyphCount;
+        return face.numGlyphs;
     }
 
     public ByteBuffer family_name() {
@@ -53,7 +53,7 @@ public class FT_Face {
     }
 
     public String family_nameString() {
-        return face.font.family;
+        return face.family;
     }
 
     public ByteBuffer style_name() {
@@ -61,11 +61,15 @@ public class FT_Face {
     }
 
     public String style_nameString() {
-        return face.font.style;
+        return face.style;
     }
 
     public int num_fixed_sizes() {
-        return 0;
+        return face.sizes.length;
+    }
+
+    public FT_Bitmap_Size.Buffer available_sizes() {
+        return face.sizes.length == 0 ? null : new FT_Bitmap_Size.Buffer(face.sizes);
     }
 
     public int num_charmaps() {
@@ -84,19 +88,19 @@ public class FT_Face {
     }
 
     public FT_BBox bbox() {
-        return new FT_BBox(face.font.xMin, face.font.yMin, face.font.xMax, face.font.yMax);
+        return new FT_BBox(face.box[0], face.box[1], face.box[2], face.box[3]);
     }
 
     public short units_per_EM() {
-        return (short) face.font.unitsPerEm;
+        return face.unitsPerEm;
     }
 
     public short ascender() {
-        return (short) face.font.ascender;
+        return face.unitsAscender;
     }
 
     public short descender() {
-        return (short) face.font.descender;
+        return face.unitsDescender;
     }
 
     public short height() {
@@ -104,19 +108,19 @@ public class FT_Face {
     }
 
     public short max_advance_width() {
-        return (short) face.font.advanceWidthMax;
+        return face.maxAdvanceWidth;
     }
 
     public short max_advance_height() {
-        return (short) face.font.advanceHeightMax;
+        return face.maxAdvanceHeight;
     }
 
     public short underline_position() {
-        return (short) (face.font.underlinePosition - face.font.underlineThickness / 2);
+        return face.underlinePosition;
     }
 
     public short underline_thickness() {
-        return (short) face.font.underlineThickness;
+        return face.underlineThickness;
     }
 
     public FT_GlyphSlot glyph() {
