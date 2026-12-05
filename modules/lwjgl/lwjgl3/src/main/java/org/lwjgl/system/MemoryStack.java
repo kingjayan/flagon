@@ -210,6 +210,24 @@ public final class MemoryStack implements AutoCloseable, Pointer {
         return block;
     }
 
+    public PointerBuffer pointers(Pointer... values) {
+        PointerBuffer block = mallocPointer(values.length);
+        for (Pointer value : values) {
+            block.put(value.address());
+        }
+        block.flip();
+        return block;
+    }
+
+    public PointerBuffer pointers(java.nio.Buffer... values) {
+        PointerBuffer block = mallocPointer(values.length);
+        for (java.nio.Buffer value : values) {
+            block.put(Addresses.of(value));
+        }
+        block.flip();
+        return block;
+    }
+
     public ByteBuffer UTF8(CharSequence text) {
         return UTF8(text, true);
     }

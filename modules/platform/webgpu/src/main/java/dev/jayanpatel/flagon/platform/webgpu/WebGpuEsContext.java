@@ -232,6 +232,14 @@ public final class WebGpuEsContext implements EsContext {
         commands.flush();
     }
 
+    // a vulkan swapchain image, top row first, drawn over the back buffer
+    void show(JSObject view) {
+        commands.endPass();
+        blitter.blit(Blitter.SOURCE_FLOAT, view, screenColor.format.gpu, screenColor.view, -1,
+                new double[] {-1, 1, 1, -1}, new double[] {0, 1, 1, 0}, 0, true, true,
+                Blitter.SPREAD_NONE, null);
+    }
+
     // a copy of the back buffer for the browser tests, delivered when the map completes
     private void captureFrame() {
         int width = screenColor.width;

@@ -194,6 +194,7 @@ interface Platform
     default Fetch fetch(); // how java.net.http sends requests; refuses them by default.
     default Drawing drawing(); // the 2d canvas java.awt draws on; refuses by default.
     default Workers workers(); // bundle workers; refuses by default.
+    default WebGpu webgpu(); // the WebGPU device Vulkan runs on; null by default.
     boolean hasDisplay();
     DisplaySurface display(int width, int height, String title); // opens the window or returns current.
 ```
@@ -1474,6 +1475,51 @@ enum TextureWrap
     static final TextureWrap MIRRORED_REPEAT;
 ```
 
+### WebGpu
+
+The host's WebGPU device, for code that speaks WebGPU, such as the Vulkan driver in `lwjgl/lwjgl3`. Handles are opaque. Descriptors follow the WebGPU spec as maps, lists, strings, numbers, booleans and handles. `waitIdle` and `read` pause only the calling green thread.
+
+```java
+interface WebGpu
+    String canvasFormat();
+    boolean hasFeature(String name);
+    double limit(String name);
+    String adapterInfo(String name); // vendor, architecture, device or description
+    Object create(String kind, Map<String, ?> descriptor); // device.create<kind>, such as "Buffer"
+    Object createView(Object texture, Map<String, ?> descriptor);
+    void destroy(Object handle);
+    void writeBuffer(Object buffer, long offset, byte[] data, int start, int size);
+    void writeTexture(Map<String, ?> destination, byte[] data, int start, int size, Map<String, ?> layout, int width, int height, int depth);
+    Object createEncoder();
+    Object beginRenderPass(Object encoder, Map<String, ?> descriptor);
+    Object beginComputePass(Object encoder);
+    void end(Object pass);
+    void submit(Object encoder); // finishes the encoder and submits it
+    void copyBufferToBuffer(Object encoder, Object source, long sourceOffset, Object target, long targetOffset, long size);
+    void copy(Object encoder, String kind, Map<String, ?> source, Map<String, ?> target, int width, int height, int depth); // kind is BufferToTexture, TextureToBuffer or TextureToTexture
+    void clearBuffer(Object encoder, Object buffer, long offset, long size);
+    void resolveQuerySet(Object encoder, Object set, int first, int count, Object buffer, long offset);
+    void setPipeline(Object pass, Object pipeline);
+    void setBindGroup(Object pass, int index, Object group, int[] dynamicOffsets);
+    void setVertexBuffer(Object pass, int slot, Object buffer, long offset, long size); // a negative size binds the rest
+    void setIndexBuffer(Object pass, Object buffer, String format, long offset, long size);
+    void draw(Object pass, int vertices, int instances, int firstVertex, int firstInstance);
+    void drawIndexed(Object pass, int indices, int instances, int firstIndex, int baseVertex, int firstInstance);
+    void drawIndirect(Object pass, Object buffer, long offset, boolean indexed);
+    void dispatch(Object pass, int x, int y, int z);
+    void dispatchIndirect(Object pass, Object buffer, long offset);
+    void setViewport(Object pass, float x, float y, float width, float height, float near, float far);
+    void setScissor(Object pass, int x, int y, int width, int height);
+    void setBlendConstant(Object pass, double red, double green, double blue, double alpha);
+    void setStencilReference(Object pass, int reference);
+    void beginOcclusionQuery(Object pass, int index);
+    void endOcclusionQuery(Object pass);
+    void whenDone(Runnable done); // runs when the work submitted so far finishes
+    void waitIdle(); // pauses until the work submitted so far finishes
+    byte[] read(Object buffer, int size); // pauses; the buffer has MAP_READ usage
+    void present(Object view); // draws this view on the canvas at the display's next present
+```
+
 ### Winding
 
 The vertex order of a front face.
@@ -1895,6 +1941,7 @@ The `DisplaySurface` on the page's canvas.
 class CanvasSurface implements DisplaySurface
     static final String CANVAS_ID;
     static CanvasSurface open(int width, int height, String title, Clock clock);
+    static WebGpu webgpu(); // the device a canvas would draw with; null without WebGPU or with ?gpu=webgl
     boolean isDestroyed();
 ```
 
@@ -1935,6 +1982,7 @@ An optional graphics backend for a canvas that has no context yet. `open` return
 ```java
 interface GpuBackend
     ScreenDevice open(JSObject canvas);
+    WebGpu webgpu(); // the same device as the platform's WebGpu, or null
 ```
 
 ### GpuBackends

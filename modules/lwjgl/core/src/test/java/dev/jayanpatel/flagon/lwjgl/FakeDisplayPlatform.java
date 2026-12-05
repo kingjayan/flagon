@@ -10,6 +10,7 @@ import dev.jayanpatel.flagon.platform.display.DisplaySurface;
 import dev.jayanpatel.flagon.platform.fs.FileStore;
 import dev.jayanpatel.flagon.platform.fs.MemoryFileStore;
 import dev.jayanpatel.flagon.platform.graphics.GraphicsDevice;
+import dev.jayanpatel.flagon.platform.graphics.WebGpu;
 import dev.jayanpatel.flagon.platform.input.InputSource;
 import dev.jayanpatel.flagon.platform.net.Network;
 import dev.jayanpatel.flagon.platform.net.UnavailableNetwork;
@@ -19,6 +20,8 @@ final class FakeDisplayPlatform implements Platform, Clock, ConsoleSink, Runtime
     long frameNanos = 1_000_000_000L / 144;
 
     long clockGrain = 1L;
+
+    WebGpu webgpu;
 
     private final FileStore files = new MemoryFileStore();
     private final AudioDevice audio = new SilentAudioDevice(this);
@@ -84,6 +87,11 @@ final class FakeDisplayPlatform implements Platform, Clock, ConsoleSink, Runtime
     @Override
     public Network network() {
         return network;
+    }
+
+    @Override
+    public WebGpu webgpu() {
+        return webgpu;
     }
 
     @Override

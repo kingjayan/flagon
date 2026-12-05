@@ -1,11 +1,18 @@
 package org.lwjgl.system;
 
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.function.Function;
 import java.util.function.IntFunction;
 
-public abstract class StructBuffer<T, SELF extends StructBuffer<T, SELF>> implements Iterable<T> {
+public abstract class StructBuffer<T, SELF extends StructBuffer<T, SELF>>
+        implements Iterable<T>, Pointer, NativeResource {
     private final Object[] elements;
+    private final ByteBuffer container;
+    private final int stride;
+    private final Function<ByteBuffer, T> view;
     private int position;
     private int limit;
 
@@ -13,6 +20,26 @@ public abstract class StructBuffer<T, SELF extends StructBuffer<T, SELF>> implem
         elements = new Object[capacity];
         Arrays.setAll(elements, element::apply);
         limit = capacity;
+        container = null;
+        stride = 0;
+        view = null;
+    }
+
+    // structs laid out back to back from the container's position, made when first read
+    protected StructBuffer(ByteBuffer container, int stride, Function<ByteBuffer, T> view) {
+        int capacity = container.remaining() / stride;
+        this.container = Addresses.slice(container, container.position(),
+                capacity * stride);
+        this.stride = stride;
+        this.view = view;
+        elements = new Object[capacity];
+        limit = capacity;
+    }
+
+    @Override
+    public long address() {
+        return container == null ? MemoryUtil.NULL
+                : Addresses.of(container, 0) + (long) position * stride;
     }
 
     public int capacity() {
@@ -81,9 +108,15 @@ public abstract class StructBuffer<T, SELF extends StructBuffer<T, SELF>> implem
         if (index < 0 || index >= limit) {
             throw new IndexOutOfBoundsException(index);
         }
-        return (T) elements[index];
+        Object element = elements[index];
+        if (element == null) {
+            element = view.apply(Addresses.slice(container, index * stride, stride));
+            elements[index] = element;
+        }
+        return (T) element;
     }
 
+    @Override
     public void free() {
     }
 

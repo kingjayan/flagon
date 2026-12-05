@@ -14,27 +14,28 @@
 </div>
 
 ##
-Flagon compiles desktop Java bytecode into browser-native WebAssembly GC and JavaScript using TeaVM, reimplementing LWJGL 2 & 3, OpenGL, OpenAL, OPFS filesystem persistence, and socket networking over browser APIs.
+Flagon compiles desktop Java bytecode into browser-native WebAssembly GC and JavaScript using TeaVM, reimplementing LWJGL 2 & 3, OpenGL, Vulkan, OpenAL, OPFS filesystem persistence, and socket networking over browser APIs.
 
 ## Status
 
 Try the demos and the Java playground at [flagon-nu.vercel.app](https://flagon-nu.vercel.app). The playground compiles with javac and TeaVM in the browser; build it with `make playground`. The [docs](https://flagon-nu.vercel.app/docs/) are on the same site.
 
-Current target is full Minecraft 1.8.9, right now it loads singleplayer worlds in Chromium and Firefox, but is slow and gameplay is untested.
+Current target is full Minecraft 1.8.9, right now it loads singleplayer worlds in Chromium and Firefox, but is slow and gameplay is pre-beta.
 
-Java threads share one core. CPU work on threads, such as chunk building, stalls the page, and the shell logs a warning when it does. See [Threads](https://flagon-nu.vercel.app/docs/?page=compatibility#threads).
+Java threads work on one core so CPU work on threads (such as chunk building) stalls, but gets logged; see [Threads](https://flagon-nu.vercel.app/docs/?page=compatibility#threads).
 
 >[!IMPORTANT]
 >Flagon is not affiliated with or endorsed by Mojang Studios or Microsoft. It does not distribute Minecraft or any proprietary third-party content. Users must independently supply their own JAR files and assets, and are responsible for ensuring they have the necessary rights to use them. Flagon is not intended to facilitate software piracy or copyright infringement.
 
-**Roadmap**, in order:
-1. Playable 1.8.9 performance
-2. Equal functionality across 1.8.9, 1.12.x, 1.20.x, and modern versions
-3. Native modded Minecraft (packaged into bundle, FabricMC)
-4. Flagon CLI on Homebrew/MacPorts
-5. **WebGPU** (WGSL) option
-6. 3.0: **Vulkan** on WebGPU, shaderc, spvc, **stb**, **assimp** support
-7. Native C->Executable backend
+**Future**:
+- Playable 1.8.9 performance
+- Equal functionality across 1.8.9, 1.12.x, 1.20.x, and modern versions
+- Native modded Minecraft (packaged into bundle, FabricMC) by runtime classloading
+- Flagon CLI on Homebrew/MacPorts
+- **WebGPU** (WGSL) option
+- 3.0: shaderc, spvc, **stb**, **assimp** support
+- Native C backend with executable outputs (jpackage wrapper instead of TeaVM?)
+- extended support to other TeaVM gaps(true OS threads and locks, java.util.concurrent, JNI, FFM, AWT, Swing, JavaFX, ImageIO)
 
 ## Quickstart
 
@@ -64,7 +65,7 @@ make check     # Full CI run
 | Project | Target Input | Graphics Pipeline | Sockets & Filesystem | License |
 | --- | --- | --- | --- | --- |
 | **Flagon** | Unmodified JAR | Reimplemented on WebGL2 (LWJGL 2 & 3) | OPFS persistence + Proxied TCP | MIT |
-| **TeaVM** | Source / Bytecode | None (core classlib only) | In-memory only | Apache 2.0 |
+| **TeaVM** |  Unmodified Bytecode | None (core classlib only) | In-memory only | Apache 2.0 |
 | **CheerpJ** | Unmodified JAR | JVM virtualization (no desktop LWJGL) | Emulated virtual FS | Proprietary |
 | **Eaglercraft** | Forked 1.8/1.12 Source | Custom WebGL port (Minecraft only) | IndexedDB / Local | Contested |
 

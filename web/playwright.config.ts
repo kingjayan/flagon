@@ -93,6 +93,7 @@ export default defineConfig({
                 '**/texture.spec.ts',
                 '**/core-profile.spec.ts',
                 '**/lwjgl3.spec.ts',
+                '**/vulkan.spec.ts',
             ],
             // ci's software adapter stalls long-running animated demos; real gpus run them
             testIgnore: process.env.CI

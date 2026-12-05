@@ -278,6 +278,21 @@ public final class Addresses {
         return window(slot, offset, offset + capacity);
     }
 
+    // bytes [offset, offset + size) of a buffer, addressed inside it, little endian
+    public static ByteBuffer slice(ByteBuffer root, int offset, int size) {
+        ByteBuffer copy = root.duplicate();
+        copy.limit(copy.capacity());
+        copy.position(offset);
+        copy.limit(offset + size);
+        return derive(copy.slice().order(java.nio.ByteOrder.LITTLE_ENDIAN), root, offset);
+    }
+
+    // the same window, whose own address is the one asked for
+    public static ByteBuffer view(long address, int capacity) {
+        ByteBuffer window = bytes(address, capacity);
+        return derive(window, byteSlot(address), (int) address);
+    }
+
     public static ByteBuffer bytesToEnd(long address) {
         ByteBuffer slot = byteSlot(address);
         return window(slot, (int) address, slot.capacity());

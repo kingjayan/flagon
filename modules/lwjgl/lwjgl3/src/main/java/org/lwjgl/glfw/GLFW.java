@@ -733,6 +733,10 @@ public final class GLFW {
         }
     }
 
+    static DisplaySurface window(long handle) {
+        return handle == 0 ? null : surface;
+    }
+
     private static DisplaySurface required(long handle) {
         if (surface == null) {
             throw new IllegalStateException("no glfw window is open");

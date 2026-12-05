@@ -9,6 +9,7 @@ import dev.jayanpatel.flagon.platform.browser.graphics.WebGL2;
 import dev.jayanpatel.flagon.platform.browser.graphics.WebGLGraphicsDevice;
 import dev.jayanpatel.flagon.platform.display.DisplaySurface;
 import dev.jayanpatel.flagon.platform.graphics.GraphicsDevice;
+import dev.jayanpatel.flagon.platform.graphics.WebGpu;
 import dev.jayanpatel.flagon.platform.input.InputSource;
 import org.teavm.jso.JSObject;
 
@@ -52,6 +53,12 @@ public final class CanvasSurface implements DisplaySurface {
     private static ScreenDevice webgpu(JSObject canvas) {
         GpuBackend backend = GpuBackends.webgpu();
         return backend == null || Canvas.forcesWebGL() ? null : backend.open(canvas);
+    }
+
+    // the device a canvas would draw with, for vulkan
+    public static WebGpu webgpu() {
+        GpuBackend backend = GpuBackends.webgpu();
+        return backend == null || Canvas.forcesWebGL() ? null : backend.webgpu();
     }
 
     @Override

@@ -1,6 +1,8 @@
 examples/** linguist-generated=true
-modules/teavm/core/** linguist-generated=true
-modules/teavm/jso/** linguist-generated=true
-gradle/wrapper/gradle-wrapper.jar binary linguist-vendored
+modules/teavm/core/** linguist-vendored
+modules/teavm/jso/** linguist-vendored
+modules/platform/api/test/** linguist-vendored
+gradle/** linguist-vendored
+**.jar binary linguist-vendored
 gradlew text eol=lf
 gradlew.bat text eol=crlf

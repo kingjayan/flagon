@@ -125,6 +125,32 @@ export interface GpuHelper {
         height: number,
         depth: number,
     ): void;
+    create(device: Gpu, kind: string, descriptor: Gpu): Gpu;
+    release(object: Gpu): void;
+    writeTextureRange(
+        queue: Gpu,
+        destination: Gpu,
+        data: Int8Array,
+        start: number,
+        size: number,
+        layout: Gpu,
+        width: number,
+        height: number,
+        depth: number,
+    ): void;
+    copyRegion(
+        encoder: Gpu,
+        kind: string,
+        source: Gpu,
+        target: Gpu,
+        width: number,
+        height: number,
+        depth: number,
+    ): void;
+    setBindGroupOffsets(pass: Gpu, index: number, group: Gpu, offsets: Uint32Array): void;
+    setVertexRange(pass: Gpu, slot: number, buffer: Gpu, offset: number, size: number): void;
+    setIndexRange(pass: Gpu, buffer: Gpu, format: string, offset: number, size: number): void;
+    drawFrom(pass: Gpu, buffer: Gpu, offset: number, indexed: boolean): void;
     whenDone(queue: Gpu, done: () => void): void;
     read(buffer: Gpu, size: number, done: Done): void;
     wantsFrame(): boolean;
@@ -359,6 +385,45 @@ function helper(): GpuHelper {
                 { texture, mipLevel: level, origin: [x, y, z], aspect },
                 [w, h, d],
             );
+        },
+        // the calls vulkan's driver makes beyond plain property access
+        create: (device, kind, descriptor) => device[`create${kind}`](descriptor),
+        release(object) {
+            object.destroy?.();
+        },
+        writeTextureRange(queue, destination, data, start, size, layout, width, height, depth) {
+            queue.writeTexture(destination, data.subarray(start, start + size), layout, [
+                width,
+                height,
+                depth,
+            ]);
+        },
+        copyRegion(encoder, kind, source, target, width, height, depth) {
+            encoder[`copy${kind}`](source, target, [width, height, depth]);
+        },
+        setBindGroupOffsets(pass, index, group, offsets) {
+            pass.setBindGroup(index, group, offsets, 0, offsets.length);
+        },
+        setVertexRange(pass, slot, buffer, offset, size) {
+            if (size < 0) {
+                pass.setVertexBuffer(slot, buffer, offset);
+            } else {
+                pass.setVertexBuffer(slot, buffer, offset, size);
+            }
+        },
+        setIndexRange(pass, buffer, format, offset, size) {
+            if (size < 0) {
+                pass.setIndexBuffer(buffer, format, offset);
+            } else {
+                pass.setIndexBuffer(buffer, format, offset, size);
+            }
+        },
+        drawFrom(pass, buffer, offset, indexed) {
+            if (indexed) {
+                pass.drawIndexedIndirect(buffer, offset);
+            } else {
+                pass.drawIndirect(buffer, offset);
+            }
         },
         whenDone(queue, done) {
             queue.onSubmittedWorkDone().then(done);
