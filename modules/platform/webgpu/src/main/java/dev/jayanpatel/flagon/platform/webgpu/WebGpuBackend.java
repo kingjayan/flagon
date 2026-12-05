@@ -2,6 +2,7 @@ package dev.jayanpatel.flagon.platform.webgpu;
 
 import dev.jayanpatel.flagon.platform.browser.graphics.GpuBackend;
 import dev.jayanpatel.flagon.platform.browser.graphics.ScreenDevice;
+import dev.jayanpatel.flagon.platform.graphics.WebGpu;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSObject;
 
@@ -17,12 +18,27 @@ public final class WebGpuBackend implements GpuBackend {
     @JSBody(params = "canvas", script = "return canvas.height;")
     private static native int height(JSObject canvas);
 
+    // one device for the canvas and for vulkan, so their textures mix
+    private static JSObject device;
+    private static boolean requested;
+
+    private static JSObject device() {
+        if (!requested) {
+            requested = true;
+            device = Gpu.available() ? Gpu.requestDevice(FEATURES) : null;
+        }
+        return device;
+    }
+
+    @Override
+    public WebGpu webgpu() {
+        JSObject shared = device();
+        return shared == null ? null : new WebGpuApi(shared);
+    }
+
     @Override
     public ScreenDevice open(JSObject canvas) {
-        if (!Gpu.available()) {
-            return null;
-        }
-        JSObject device = Gpu.requestDevice(FEATURES);
+        JSObject device = device();
         if (device == null) {
             return null;
         }
@@ -33,6 +49,7 @@ public final class WebGpuBackend implements GpuBackend {
         String format = Gpu.preferredFormat();
         Gpu.configure(context, device, format, false);
         WebGpuEsContext es = new WebGpuEsContext(device, width(canvas), height(canvas));
+        WebGpuApi.screen = es;
         return new WebGpuGraphicsDevice(es, canvas, context, format);
     }
 }

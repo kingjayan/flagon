@@ -15,6 +15,10 @@ public class VkPhysicalDevice implements Pointer {
         return instance;
     }
 
+    public VKCapabilitiesInstance getCapabilities() {
+        return instance.getCapabilities();
+    }
+
     @Override
     public long address() {
         return handle;

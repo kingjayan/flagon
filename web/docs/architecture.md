@@ -16,7 +16,7 @@ lwjgl/core                        GL and AL state, fixed-function pipeline, GLSL
 platform/api                      host contracts: graphics, audio, files, input, network, clock
         │
 platform/browser                  WebGL 2, Web Audio, OPFS, DOM events, WebSocket tunnel
-platform/webgpu                   optional WebGPU graphics, GLSL to WGSL
+platform/webgpu                   optional WebGPU graphics, GLSL to WGSL, the device Vulkan uses
 platform/wasi                     headless: WASI preview 1 files, clocks, args and stdio
 ```
 
@@ -36,12 +36,12 @@ The Gradle modules live in `modules/`. The project `:platform:api` is the direct
 | --- | --- |
 | `platform/api` | Host contracts: `Platform`, `GraphicsDevice`, `EsContext`, `DisplaySurface`, `AudioDevice`, `FileStore`, `InputSource`, `Network`, `Clock`, `RuntimeHost`. Also the JDK reroute targets. |
 | `platform/browser` | Implements `platform/api` in the browser. |
-| `platform/webgpu` | An optional WebGPU `EsContext` and its GLSL ES to WGSL compiler. See [WebGPU](compatibility.md#webgpu). |
+| `platform/webgpu` | An optional WebGPU `EsContext` and its GLSL ES to WGSL compiler. It also gives `lwjgl/lwjgl3` the same device as a `WebGpu`. See [WebGPU](compatibility.md#webgpu). |
 | `platform/wasi` | Implements `platform/api` headless, over WASI, for a [WASI component](packaging.md#wasi). |
 | `runtime` | Boots a platform, picks a program, runs it, and reports to the host. Installs `System.out`, URL handlers and shutdown hooks. |
 | `lwjgl/core` | GL and AL state machines, immediate mode, display lists, the fixed-function shader generator, the GLSL translator and the TrueType rasterizer. No `org.lwjgl` classes. |
 | `lwjgl/lwjgl2` | The LWJGL 2 API. |
-| `lwjgl/lwjgl3` | The LWJGL 3 API. |
+| `lwjgl/lwjgl3` | The LWJGL 3 API, and the Vulkan driver over `WebGpu` with its SPIR-V to WGSL compiler. A build step writes `org.lwjgl.vulkan` from the real LWJGL jar. |
 
 ### Class libraries
 
@@ -133,6 +133,7 @@ Browser APIs are asynchronous, and Java code expects blocking calls. TeaVM finds
 - `GlslTranslator` parses desktop GLSL 1.10 to 3.30 and writes GLSL ES 1.00 or 3.00.
 - GL ES calls skip `GLState`. They go to the device's `EsContext`, which the browser runs on the same WebGL 2 context.
 - `platform/webgpu` is an optional second `EsContext` on WebGPU. A Java compiler turns GLSL ES into WGSL, and the context records each frame's passes into one command encoder. A bundle with `webgpu = true` links it in through a TeaVM plugin. The page tries it first and falls back to WebGL 2.
+- Vulkan runs in `lwjgl/lwjgl3` on the `WebGpu` that `Platform.webgpu()` returns, the same device the canvas draws with. Command buffers record in Java and play back into one encoder per submit. Pipelines compile their SPIR-V to WGSL for their layout, and keep one WebGPU pipeline per combination of dynamic state. `vkQueuePresentKHR` draws the swapchain image into the canvas's back buffer.
 
 ### Threads
 

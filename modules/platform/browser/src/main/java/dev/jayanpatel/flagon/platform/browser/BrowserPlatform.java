@@ -15,6 +15,7 @@ import dev.jayanpatel.flagon.platform.browser.net.BrowserFetch;
 import dev.jayanpatel.flagon.platform.browser.net.ProxyNetwork;
 import dev.jayanpatel.flagon.platform.browser.workers.BrowserWorkers;
 import dev.jayanpatel.flagon.platform.display.DisplaySurface;
+import dev.jayanpatel.flagon.platform.graphics.WebGpu;
 import dev.jayanpatel.flagon.platform.fs.FileStore;
 import dev.jayanpatel.flagon.platform.fs.MemoryFileStore;
 import dev.jayanpatel.flagon.platform.fs.StoreFileSystem;
@@ -153,6 +154,11 @@ public final class BrowserPlatform implements Platform {
     @Override
     public Workers workers() {
         return workers;
+    }
+
+    @Override
+    public WebGpu webgpu() {
+        return inWorker() ? null : CanvasSurface.webgpu();
     }
 
     @Override

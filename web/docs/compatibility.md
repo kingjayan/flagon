@@ -26,7 +26,7 @@ All bundles compile with TeaVM's strict mode, so a null dereference throws `Null
 | Bundle workers | Web Workers | `dev.jayanpatel.flagon.platform.workers` runs a catalog program on another core and passes it messages. See [Threads](#threads). |
 | Sockets, HTTP | WebSocket | Through the socket proxy. See [Networking](#networking). |
 | `java.net.http` | `fetch` | The page's CORS rules apply. See [Networking](#networking). |
-| Graphics | WebGL 2, or WebGPU as an option | Desktop GL 1.1 to 3.3. See [OpenGL](#opengl) and [WebGPU](#webgpu). |
+| Graphics | WebGL 2, or WebGPU as an option | Desktop GL 1.1 to 3.3, and Vulkan 1.3 on WebGPU. See [OpenGL](#opengl), [WebGPU](#webgpu) and [Vulkan](#vulkan). |
 | Audio | Web Audio | OpenAL 1.1. See [Audio](#audio). |
 | Input | DOM events, Pointer Lock | Keyboard, mouse, wheel and one touch point. |
 | Web APIs | WebCodecs, WebTransport, WebRTC, Web Bluetooth, WebUSB, IndexedDB | Bindings in `platform/web`. Firefox has no Web Bluetooth or WebUSB, so `get()` returns null there. See the [API reference](api.md#web-api-bindings). |
@@ -230,7 +230,7 @@ A [WASI component](packaging.md#wasi) runs headless in a WASI preview 2 host. wa
 | Module | Supplies |
 | --- | --- |
 | `lwjgl/lwjgl2` | `Display`, `GL11` to `GL21` and `GL11C` to `GL21C`, the common ARB and EXT extensions, `Keyboard`, `Mouse`, OpenAL, `BufferUtils`, `GLU`, `util.vector` and `WaveData`. |
-| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack`, `PointerBuffer`, FreeType, and the Vulkan instance calls with `GLFWVulkan`. |
+| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack`, `PointerBuffer`, FreeType, and Vulkan 1.3 with `KHRSurface`, `KHRSwapchain` and `GLFWVulkan`. |
 
 `lwjgl/lwjgl3` brings `lwjgl/lwjgl2`. A class that LWJGL 2 and LWJGL 3 both name is in `lwjgl/lwjgl2` and has both forms. For example, `ALC10` takes an `ALCdevice` or a `long` handle, and `GL20` has `glUniformMatrix4` and `glUniformMatrix4fv`.
 
@@ -312,12 +312,25 @@ Gaps:
 
 ## Vulkan
 
-Browsers have no Vulkan. `org.lwjgl.vulkan` acts as a Vulkan loader with no driver, so a program falls back to OpenGL.
+A bundle built with `webgpu = true` runs Vulkan 1.3 on WebGPU. Without a WebGPU device, or with `?gpu=webgl`, `org.lwjgl.vulkan` acts as a loader with no driver: `glfwVulkanSupported()` returns false and `vkCreateInstance` returns `VK_ERROR_INCOMPATIBLE_DRIVER`, so a program falls back to OpenGL.
 
-- `glfwVulkanSupported()` returns false. `glfwGetRequiredInstanceExtensions()` returns null and `glfwCreateWindowSurface` returns `VK_ERROR_INITIALIZATION_FAILED`. Both report `GLFW_API_UNAVAILABLE`.
-- `vkCreateInstance` returns `VK_ERROR_INCOMPATIBLE_DRIVER`.
-- `vkEnumerateInstanceExtensionProperties` and `vkEnumerateInstanceLayerProperties` list nothing. The instance version is 1.0.
-- `VK10` to `VK13` have every core constant. Other Vulkan classes are absent: a call into one fails only when it runs.
+- `VK10` to `VK13`, `KHRSurface`, `KHRSwapchain` and their structs match LWJGL 3.3.3. The build writes them from the real jar. Structs keep the C layout in memory, so `pNext` chains, `create(address)` and `SIZEOF` work.
+- One physical device with one queue: graphics, compute and transfer. Instance extensions: `VK_KHR_surface`, `VK_KHR_get_physical_device_properties2` and `VK_KHR_portability_enumeration`. Device extension: `VK_KHR_swapchain`. No layers.
+- `glfwCreateWindowSurface` makes a surface on the page's canvas. The swapchain has 2 or 3 images and FIFO presentation. `vkQueuePresentKHR` shows the image at the next animation frame. It returns `VK_SUBOPTIMAL_KHR` after the canvas changes size.
+- SPIR-V compiles to WGSL in Java when a pipeline is made: vertex, fragment and compute shaders, `GLSL.std.450`, push constants, specialization constants, atomics and input attachments.
+- Command buffers record in Java and play back into WebGPU at `vkQueueSubmit`. Render passes with subpasses and resolve attachments, dynamic rendering, dynamic state, copies, blits, clears, occlusion queries, secondary command buffers, fences, events and timeline semaphores work. Barriers and image layouts do nothing.
+- Memory type 0 is device-local. Types 1 to 3 are host-visible and coherent. Host writes to mapped memory reach the GPU at the next submit. GPU writes to host-visible buffers come back when a fence, `vkQueueWaitIdle` or `vkDeviceWaitIdle` reports the work done.
+- `vkWaitForFences`, `vkQueueWaitIdle` and `VK_QUERY_RESULT_WAIT_BIT` let the page run until the GPU answers.
+
+Gaps:
+
+- No geometry or tessellation shaders, sparse resources, texel buffers, descriptor arrays, wide lines, non-fill polygon modes, depth bounds, triangle fans or pipeline statistics. `VkPhysicalDeviceFeatures` reports them as false.
+- Push constants take a bind group of their own, so a pipeline layout has at most `maxBindGroups` minus 1 sets, usually 3.
+- Image views do not swizzle components. A view with a swizzle logs a warning once.
+- A depth image read through `sampler2D`, without compare, fails.
+- Timestamps read 0. `vkCmdDispatchBase` starts at group 0. `vkCmdDrawIndirectCount` reads its count from host memory.
+- Clip and cull distances, `gl_PointSize`, `gl_BaseVertex` and `gl_DrawID` have no effect.
+- `vkGetInstanceProcAddr` and `vkGetDeviceProcAddr` return `NULL`.
 
 ## FreeType
 
