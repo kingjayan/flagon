@@ -38,7 +38,7 @@ bundle {
     reflectClasses.set("dev.jayanpatel.flagon.sandbox.ReflectedBy*")
     reflectProxies.set("dev.jayanpatel.flagon.sandbox.Proxied")
     reflectConverted.set("java.lang.Integer")
-    apartFrom.set(256)
+    apart.set("dev/jayanpatel/flagon/sandbox/apart.txt")
 }
 
 tasks.named<Test>("test") {
