@@ -60,11 +60,8 @@ app: ## build each program in vendor/<name>/ as the bundle <name> (APP=name for 
 	@echo "Built $(or $(APP),$(PROGRAMS)) into $(BUNDLES)/"
 	@echo "Run 'make dev' and open http://localhost:5273/"
 
-minecraft: ## download a Minecraft version from Mojang into vendor/<version>/ (MINECRAFT=1.8.9)
-	@if git config -f .gitmodules --get submodule.vendor/$(MINECRAFT).path > /dev/null; then \
-		git submodule update --init vendor/$(MINECRAFT); \
-	fi
-	cd $(WEB) && bun vendor-minecraft.ts $(MINECRAFT)
+minecraft: ## download Minecraft versions from Mojang into vendor/<version>/ (MINECRAFT="1.8.9 1.12.2")
+	cd $(WEB) && for version in $(MINECRAFT); do bun vendor-minecraft.ts $$version || exit 1; done
 
 verify-bundles: ## verify generated bundles contain compiled output
 	@for bundle in $(BUNDLES)/js/*.js $(BUNDLES)/wasm/*.wasm $(BUNDLES)/jspi/*.wasm; do \

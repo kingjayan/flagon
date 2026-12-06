@@ -40,20 +40,6 @@ The build:
 
 `APP` limits the build to one program, so the site lists only that one.
 
-### Shared programs
-
-A program that contributors test together lives in its own repository, added as a Git submodule at `vendor/<name>`. Its repository holds the glob files and a `.gitignore`. A program whose files cannot be shared, such as Minecraft, has a download step that fills in the rest.
-
-```bash
-git submodule update --init vendor/1.8.9
-```
-
-To share a new program:
-
-```bash
-git submodule add https://github.com/<owner>/<repo>.git vendor/<name>
-```
-
 ### Files beside the JARs
 
 Folders in `vendor/<name>/` other than `deps/` ship with the bundle. The program reads their files by path from the working directory `/`. They are read-only. See [Shipped files](compatibility.md#shipped-files).
@@ -98,10 +84,10 @@ A class found only by a name built at run time needs a line in `reflect.txt`. `m
 
 ### Minecraft
 
-`make minecraft` downloads a version from Mojang into `vendor/<version>/`: the game, the libraries that run in a browser into `deps/`, and the assets in the launcher's layout. It checks each file's SHA-1 and skips files it already has. For a version with a submodule, it first checks out the submodule, which holds the glob files. Otherwise it writes them. Languages other than English and the world preset images load after the game starts.
+`make minecraft` downloads any client version Mojang lists into `vendor/<version>/`: the client JAR, the libraries that run in a browser into `deps/`, and the assets in the launcher's layout. It leaves out LWJGL, JInput and platform natives, which Flagon replaces. It checks each file's SHA-1 and skips files it already has, so a rerun only fetches what is missing, and removes JARs the version no longer lists. It writes the three glob files when the folder has none. Languages other than English and the world preset images load after the game starts.
 
 ```bash
-make minecraft MINECRAFT=1.8.9
+make minecraft MINECRAFT="1.8.9 1.12.2"
 make app APP=1.8.9
 ```
 

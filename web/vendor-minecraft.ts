@@ -30,6 +30,7 @@ const PARALLEL = 16;
 // flagon brings lwjgl and input; realms needs tls sockets; netty patches jndi
 const SKIPPED = [
     'org.lwjgl.',
+    'org.lwjgl:',
     'net.java.jinput:',
     'net.java.jutils:',
     'com.mojang:realms:',
