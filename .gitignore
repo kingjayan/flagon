@@ -21,3 +21,4 @@ build/
 !build-logic/src/**
 .kotlin/
 target/
+bin/
