@@ -34,6 +34,7 @@ public final class WriteResourcePack {
     static final int SHIPPED = 2;
 
     private static final int BUFFER = 1 << 16;
+    private static final String DEPS = "deps";
 
     record Item(Path source, String entry, boolean shipped) {
     }
@@ -197,17 +198,33 @@ public final class WriteResourcePack {
             for (Path entry : listing.sorted().toList()) {
                 if (entry.toString().endsWith(".jar")) {
                     jars.add(entry);
-                } else if (Files.isDirectory(entry)) {
+                } else if (Files.isDirectory(entry)
+                        && shipsFolder(entry.getFileName().toString())) {
                     folders.add(entry);
                 }
             }
         }
+        jars.addAll(jarsIn(given.resolve(DEPS)));
         if (jars.isEmpty()) {
             return List.of(given);
         }
         // loose folders after jars so jar names win
         jars.addAll(folders);
         return jars;
+    }
+
+    // deps are jars; dot folders are git's and the os's
+    private static boolean shipsFolder(String name) {
+        return !name.equals(DEPS) && !name.startsWith(".");
+    }
+
+    private static List<Path> jarsIn(Path folder) throws IOException {
+        if (!Files.isDirectory(folder)) {
+            return List.of();
+        }
+        try (var listing = Files.list(folder)) {
+            return listing.filter(entry -> entry.toString().endsWith(".jar")).sorted().toList();
+        }
     }
 
     private static void readJar(Path jar, Map<String, Item> files) throws IOException {

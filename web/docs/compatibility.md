@@ -52,7 +52,7 @@ The compiler removes every member that code does not call directly. By default:
 Opt a class in to keep its fields, methods and constructors:
 
 - Annotate it with `@Reflectable` from `toolchain/reflect-policy`.
-- Or name it in `reflectClasses` (bundle module) or `vendor/reflect.txt`.
+- Or name it in `reflectClasses` (bundle module) or the program's `reflect.txt` in `vendor/<name>/`.
 
 An opted-in class also keeps:
 
@@ -68,7 +68,7 @@ Other settings:
 | --- | --- |
 | `reflectProxies` | A proxy class for each matching interface, for `Proxy.newProxyInstance`. |
 | `reflectConverted` | `valueOf(String)` and the `(String)` constructor, which option parsers call. |
-| `flagon.preserve`, `vendor/preserve.txt` | Classes that only a classpath scan names. |
+| `flagon.preserve`, `vendor/<name>/preserve.txt` | Classes that only a classpath scan names. |
 
 A reflective call to a removed member logs which class to opt in.
 
@@ -88,7 +88,7 @@ The build puts every non-class file of the JARs into `<bundle>.pack`, gzipped. T
 - `getResourceAsStream` reads from the pack. `Class.getResourceAsStream` resolves a relative name beside the class.
 - `getResource` returns a `flagon:` URL for a file in the pack, and `null` for other names. `openStream` on the URL reads the file.
 - `getResources` returns at most one URL. A bundle holds one copy of each name, so a `META-INF/services` scan finds one file.
-- Files of `apartFrom` size or larger, or named in `vendor/apart.txt`, load in the background after the program starts, smallest first. A read of one before it arrives throws `IOException`. Reads never wait, because the reader can hold a lock. On a later visit, the files already in the browser cache are in before the program starts.
+- Files of `apartFrom` size or larger, or named in `vendor/<name>/apart.txt`, load in the background after the program starts, smallest first. A read of one before it arrives throws `IOException`. Reads never wait, because the reader can hold a lock. On a later visit, the files already in the browser cache are in before the program starts.
 
 ### JDK shims
 
@@ -138,7 +138,7 @@ These JDK calls act differently in a browser:
 
 ### Shipped files
 
-Folders beside the JARs, such as `vendor/assets/`, ship as read-only files under `/`.
+Folders beside the JARs, such as `vendor/<name>/assets/`, ship as read-only files under `/`.
 
 - Reads never touch OPFS.
 - A program can add files to a shipped folder, but cannot replace a shipped file.

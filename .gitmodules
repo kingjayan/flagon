@@ -1,0 +1,3 @@
+[submodule "vendor/1.8.9"]
+	path = vendor/1.8.9
+	url = https://github.com/kingjayan/flagon-vendor-1.8.9.git

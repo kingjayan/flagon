@@ -56,8 +56,25 @@ listOf(
     "artifacts:toolchain",
 ).forEach(::module)
 
-if (file("vendor").listFiles()?.any { it.name.endsWith(".jar") } == true) {
-    module("bundles:app")
+// each vendor/<name>/ holding a jar is a program, bundled as <name>
+val chosenApp = providers.gradleProperty("flagon.app").orNull
+val programs = file("vendor").listFiles().orEmpty()
+    .filter { folder -> folder.isDirectory && folder.list().orEmpty().any { it.endsWith(".jar") } }
+    .map { it.name }
+    .sorted()
+require(chosenApp == null || chosenApp in programs) {
+    "no jar in vendor/$chosenApp/; the programs are ${programs.ifEmpty { listOf("none") }.joinToString()}"
+}
+val reservedNames = setOf("sandbox", "pausing", "example", "wasi")
+programs.filter { chosenApp == null || it == chosenApp }.forEach { name ->
+    require(Regex("[A-Za-z0-9][A-Za-z0-9._-]*").matches(name) && name !in reservedNames) {
+        "vendor/$name/: name a program with letters, digits, '.', '_' and '-', other than $reservedNames"
+    }
+    include(":vendor:$name")
+    project(":vendor:$name").apply {
+        projectDir = file("vendor/$name")
+        buildFileName = file("modules/bundles/app/program.gradle.kts").relativeTo(projectDir).path
+    }
 }
 
 includeBuild("modules/teavm")

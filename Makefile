@@ -6,11 +6,12 @@ BUNDLES := $(WEB)/public/flagon
 
 ARGS ?=
 MINECRAFT ?= 1.8.9
-LAUNCHER ?=
+APP ?=
 N ?= 3
 ENGINES ?= chromium firefox
 
-VENDOR_JARS := $(wildcard vendor/*.jar)
+PROGRAMS := $(sort $(patsubst vendor/%/,%,$(dir $(wildcard vendor/*/*.jar))))
+APP_FLAG := $(if $(APP),-Pflagon.app=$(APP))
 
 
 .PHONY: help setup deps browsers fast bundles app verify-bundles \
@@ -49,18 +50,21 @@ playground: ## compile javac and TeaVM to wasm for the in-browser playground
 	mkdir -p $(BUNDLES)
 	cp -R web/playground/compiler/build/dist $(BUNDLES)/playground
 
-app: ## build the JARs in vendor/ as runnable app bundles
-	@test -n "$(VENDOR_JARS)" || { \
-		echo "no JARs found in vendor/"; \
+app: ## build each program in vendor/<name>/ as the bundle <name> (APP=name for one)
+	@test -n "$(PROGRAMS)" || { \
+		echo "no programs in vendor/; put each one's JARs in vendor/<name>/"; \
 		exit 1; \
 	}
-	$(GRADLE) bundles
+	$(GRADLE) $(APP_FLAG) bundles
 	@$(MAKE) verify-bundles
-	@echo "App bundles are available in $(BUNDLES)/"
+	@echo "Built $(or $(APP),$(PROGRAMS)) into $(BUNDLES)/"
 	@echo "Run 'make dev' and open http://localhost:5273/"
 
-minecraft: ## fill vendor/ from a local launcher install (MINECRAFT=1.8.9 LAUNCHER=path)
-	cd $(WEB) && bun vendor-minecraft.ts $(MINECRAFT) $(LAUNCHER)
+minecraft: ## download a Minecraft version from Mojang into vendor/<version>/ (MINECRAFT=1.8.9)
+	@if git config -f .gitmodules --get submodule.vendor/$(MINECRAFT).path > /dev/null; then \
+		git submodule update --init vendor/$(MINECRAFT); \
+	fi
+	cd $(WEB) && bun vendor-minecraft.ts $(MINECRAFT)
 
 verify-bundles: ## verify generated bundles contain compiled output
 	@for bundle in $(BUNDLES)/js/*.js $(BUNDLES)/wasm/*.wasm $(BUNDLES)/jspi/*.wasm; do \
@@ -153,8 +157,8 @@ shaders: ## validate the fixed-function shaders under every feature define
 build-site: ## build the web application for deployment
 	cd $(WEB) && bun run build
 
-deploy-private: ## deploy the public site plus a release app bundle behind Vercel login
-	@test -n "$(VENDOR_JARS)" || { echo "no JARs found in vendor/"; exit 1; }
+deploy-private: ## deploy the public site plus release program bundles behind Vercel login (APP=name for one)
+	@test -n "$(PROGRAMS)" || { echo "no programs in vendor/"; exit 1; }
 	git fetch -q origin site
 	@site=$$(git log -1 --format=%s origin/site | sed -n 's/^site \([0-9a-f]\{40\}\)$$/\1/p'); \
 	test "$$(git rev-parse HEAD)" = "$$site" || { \
@@ -162,11 +166,14 @@ deploy-private: ## deploy the public site plus a release app bundle behind Verce
 		exit 1; \
 	}; \
 	git diff --quiet HEAD || { echo "commit or stash your changes so the app matches the site"; exit 1; }
-	$(GRADLE) -Pflagon.release :bundles:app:bundle
+	$(GRADLE) -Pflagon.release $(APP_FLAG) listApps $(foreach program,$(or $(APP),$(PROGRAMS)),:vendor:$(program):bundle)
 	rm -rf build/private
 	mkdir -p build/private
 	git archive origin/site | tar -x -C build/private
-	cp -R modules/bundles/app/build/flagon/. build/private/flagon/
+	for program in $(or $(APP),$(PROGRAMS)); do \
+		cp -R modules/bundles/app/build/$$program/flagon/. build/private/flagon/ || exit 1; \
+	done
+	cp build/apps/apps.json build/private/flagon/
 	cd build/private && vercel link --yes --project flagon > /dev/null && vercel deploy --yes
 
 dev: ## start the development server on port 5273

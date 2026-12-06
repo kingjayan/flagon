@@ -35,21 +35,21 @@ for (const backend of BACKENDS) {
 }
 
 test('explains missing app', async ({ page }) => {
-    await page.route('**/flagon/*/app.*', (route) => route.fulfill({ status: 404 }));
+    await page.route('**/flagon/apps.json', (route) => route.fulfill({ json: [] }));
     await page.goto('/play/');
 
     await expect(page.getByTestId('headline')).toHaveText('Nothing to run', { timeout: 30_000 });
-    await expect(page.getByTestId('detail')).toContainText('Put a jar in vendor/');
+    await expect(page.getByTestId('detail')).toContainText('vendor/<name>/');
 });
 
 test('runs vendor jar', async ({ page, request }) => {
-    // unknown paths get html, not a bundle
-    const built = await request.head('/flagon/js/app.js');
-    const html = built.headers()['content-type']?.includes('text/html') ?? false;
-    const empty = built.headers()['content-length'] === '0';
+    // unknown paths get html, not a list
+    const listed = await request.get('/flagon/apps.json');
+    const json = listed.headers()['content-type']?.includes('json') ?? false;
+    const apps: unknown = listed.ok() && json ? await listed.json() : [];
     test.skip(
-        !built.ok() || html || empty,
-        "no app bundle — put a jar in vendor/ and run 'make app'",
+        !Array.isArray(apps) || apps.length === 0,
+        "no app bundle — put a program in vendor/<name>/ and run 'make app'",
     );
 
     const logged: string[] = [];
@@ -64,7 +64,7 @@ test('lists bundles on unknown', async ({ page }) => {
     await page.goto('/play/?bundle=nonesuch');
 
     await expect(page.getByTestId('headline')).toHaveText('Nothing to run');
-    await expect(page.getByTestId('detail')).toContainText('sandbox, example, app');
+    await expect(page.getByTestId('detail')).toContainText('sandbox, example');
 });
 
 test('rejects unknown backend', async ({ page }) => {

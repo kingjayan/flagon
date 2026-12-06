@@ -4,12 +4,13 @@ plugins {
     alias(libs.plugins.teavm) apply false
 }
 
+val programs = findProject(":vendor")?.childProjects?.keys.orEmpty().sorted()
+
 val bundleProjects = listOf(
     ":bundles:sandbox",
     ":bundles:pausing",
     ":bundle-example",
-    ":bundles:app",
-).filter { findProject(it) != null }
+).filter { findProject(it) != null } + programs.map { ":vendor:$it" }
 
 val bundleFull = configurations.dependencyScope("bundleFull")
 val bundleFast = configurations.dependencyScope("bundleFast")
@@ -23,9 +24,22 @@ dependencies {
     }
 }
 
+// the page lists the programs from this
+val listApps = tasks.register("listApps") {
+    description = "write the names of the program bundles"
+    val out = layout.buildDirectory.file("apps/apps.json")
+    val names = programs
+    inputs.property("apps", names)
+    outputs.file(out)
+    doLast {
+        out.get().asFile.writeText(names.joinToString(",", "[", "]\n") { "\"$it\"" })
+    }
+}
+
 fun Sync.intoWeb(bundles: Provider<ResolvableConfiguration>) {
     group = "flagon"
     from(bundles)
+    from(listApps)
     from("modules/teavm/core/src/main/resources/org/teavm/backend/wasm/wasm-gc-module-runtime.js") {
         into("wasm")
     }

@@ -83,6 +83,18 @@ class WriteAppEntryTest {
     }
 
     @Test
+    void readsDeps() throws Exception {
+        Path vendor = Files.createDirectories(directory.resolve("vendor"));
+        Files.move(jar("real.Entry", "real.Entry"), vendor.resolve("app.jar"));
+        Files.createDirectories(vendor.resolve("deps"));
+        Files.move(jar("library.Tool", "library.Tool"), vendor.resolve("deps/library.jar"));
+
+        String written = entryFor(vendor);
+        assertTrue(written.contains("real.Entry.main(arguments)"));
+        assertTrue(written.contains("library.Tool.main(arguments)"));
+    }
+
+    @Test
     void namesDupClasses() throws Exception {
         Path vendor = Files.createDirectories(directory.resolve("vendor"));
         Files.move(jar("shared.Thing", null), vendor.resolve("a-library.jar"));

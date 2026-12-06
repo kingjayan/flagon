@@ -65,7 +65,7 @@ Each adds JDK classes that TeaVM lacks.
 | --- | --- |
 | `toolchain/jdk-shims` | TeaVM class transformers. They reroute JDK calls that TeaVM lacks to `platform/api`, and write the class-file facts TeaVM drops (generic signatures, record components, parameter names, default `serialVersionUID`) into each reflectable class. |
 | `toolchain/reflect-policy` | `@Reflectable` and the compiler plugin that decides which classes keep their members. |
-| `toolchain/app-entry` | Reads the JARs in `vendor/` and writes the `app` bundle's entry point. |
+| `toolchain/app-entry` | Reads the JARs of a program in `vendor/<name>/` and writes its bundle's entry point. |
 | `toolchain/classfile` | A constant-pool reader. It tells whether a classpath has every class and method a class names. |
 | `toolchain/resource-pack` | Writes `<bundle>.pack` and `<bundle>.files/`, and re-encodes Vorbis. |
 | `toolchain/js-types` | Writes `js/<bundle>.d.ts` from the class files of a bundle's `@JSExport` methods and the JSO types they name. |
@@ -86,7 +86,7 @@ Each adds JDK classes that TeaVM lacks.
 | `examples/app`, `examples/thirdparty` | Sample LWJGL 2 programs and LWJGL's own LWJGL 3 sample, built against the real LWJGL. |
 | `examples/bundle` | The `example` bundle of those programs. |
 | `examples/standalone` | A build of its own that applies `dev.jayanpatel.flagon.bundle` from the local Maven repository. `make standalone` builds it. |
-| `bundles/app` | The `app` bundle from `vendor/`. Present when `vendor/` has JARs. |
+| `bundles/app` | The build of each program in `vendor/<name>/`, as the project `:vendor:<name>`. |
 | `web/playground` | A separate build. Compiles javac and TeaVM 0.17 to WebAssembly for the playground. |
 | `web` | The site, the bundle loader, the socket proxy and the Playwright tests. |
 
@@ -163,10 +163,10 @@ The compiler removes members nothing calls by name. These settings keep them:
 | --- | --- | --- |
 | Class identity | none | `getClass`, `isInstance`, `cast`, `forName` for kept classes. |
 | Members of a class | `@Reflectable`, `flagon.reflect.classes` | Fields, methods, constructors and their metadata. |
-| Members in `vendor/` | `vendor/reflect.txt` | Adds its globs to `flagon.reflect.classes`. |
+| Members in `vendor/` | `vendor/<name>/reflect.txt` | Adds its globs to `flagon.reflect.classes`. |
 | Proxies | `flagon.reflect.proxies` | A proxy class made at compile time. |
 | Constructors in `vendor/` | `META-INF/flagon/constructed.txt` | Constructors of the classes the JARs name by a literal, a string, a resource or a field type. `-Pflagon.app.reflect` narrows them. |
-| Classpath scans | `flagon.preserve`, `vendor/preserve.txt` | Classes that only a scan names. |
+| Classpath scans | `flagon.preserve`, `vendor/<name>/preserve.txt` | Classes that only a scan names. |
 | Serialization | `Serializable` | Fields, the serial methods and a constructor that skips the serializable ones. An enum keeps none, since it goes by name. |
 
 There is no bytecode in the page. Transform the JARs before the build.

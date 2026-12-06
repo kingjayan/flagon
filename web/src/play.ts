@@ -2,7 +2,9 @@ import {
     argvOf,
     bundleUrlOf,
     describeUnknown,
+    loadApps,
     MissingBundle,
+    NO_APPS,
     readRequest,
     runBundle,
     supportsWasmGc,
@@ -33,7 +35,8 @@ const ui = {
 };
 
 const log = new Log(ui.log);
-const request = readRequest('app');
+const apps = await loadApps();
+const request = readRequest(apps[0] ?? '');
 let running = false;
 let frames: Frames | undefined;
 let stalls: Stalls | undefined;
@@ -135,14 +138,15 @@ const host: HostBridge = {
     },
 };
 
-function missingMessage(url: string): string {
-    return request.bundle === 'app'
-        ? 'No application has been built yet. Put a jar in vendor/ -- any jar -- and run make app. ' +
-              'See /docs/?page=packaging.'
-        : `The bundle at ${url} is not being served. Run make bundles.`;
-}
-
 async function start(): Promise<void> {
+    if (!request.bundle) {
+        showVeil(
+            'failed',
+            'Nothing to run',
+            `No application has been built yet: ${NO_APPS}. See /docs/?page=packaging.`,
+        );
+        return;
+    }
     const url = bundleUrlOf(request.bundle, request.backend);
     if (!url) {
         showVeil('failed', 'Nothing to run', describeUnknown(request.bundle, request.backend));
@@ -166,7 +170,11 @@ async function start(): Promise<void> {
         if (!(failure instanceof MissingBundle)) {
             throw failure;
         }
-        showVeil('failed', 'Nothing to run', missingMessage(url));
+        showVeil(
+            'failed',
+            'Nothing to run',
+            `The bundle at ${url} is not being served. Run make bundles.`,
+        );
     }
 }
 

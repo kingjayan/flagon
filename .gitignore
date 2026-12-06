@@ -9,7 +9,6 @@ web/playwright-report/
 web/blob-report/
 
 vendor/*
-!vendor/.gitkeep
 
 .todo.md
 .vscode/
@@ -18,7 +17,6 @@ vendor/*
 
 .gradle/
 build/
-# source package, not output
 !build-logic/src/**
 .kotlin/
 target/

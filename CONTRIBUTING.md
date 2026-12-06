@@ -48,7 +48,7 @@ Notes:
 - Run `make bundles-release` before you change a class library, a shim or the sandbox
 - Failing size budgets block the site deploy
 - Time Firefox with `FIREFOX=installed make browser`. It runs the installed Firefox: Playwright's Firefox has no optimizing WebAssembly compiler, so its timings are 5-9x too slow
-- Never commit `vendor/`
+- Never commit `vendor/` files. Shared programs are submodules: run `make minecraft` to test Minecraft 1.8.9
 
 ## Commits and PRs
 
