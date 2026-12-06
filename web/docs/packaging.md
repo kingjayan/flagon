@@ -21,6 +21,8 @@ vendor/
     preserve.txt
     reflect.txt
     apart.txt
+    serial.txt
+    bundle.properties
   my-tool/
     my-tool.jar      a program without libraries
 ```
@@ -44,7 +46,7 @@ The build:
 
 Folders in `vendor/<name>/` other than `deps/` ship with the bundle. The program reads their files by path from the working directory `/`. They are read-only. See [Shipped files](compatibility.md#shipped-files).
 
-### preserve.txt, reflect.txt and apart.txt
+### Glob lists
 
 These files sit in the program's folder.
 
@@ -54,7 +56,11 @@ A library that calls methods or reads fields by name needs its classes in `refle
 
 `apart.txt` lists resources that load after the program starts, outside the pack. A glob matches a resource name, or the name a launcher asset index gives an object. Use it for files the program does not read at startup.
 
-The three files take one glob per line. `*` stops at a package boundary and `**` does not. A line that starts with `#` is a comment.
+`serial.txt` lists the `Serializable` classes that `ObjectOutputStream` and `ObjectInputStream` handle. Without the file, the build keeps the fields of every `Serializable` class, which can exhaust the compiler's memory on a large program. An empty file keeps none. `make minecraft` writes an empty one.
+
+The files take one glob per line. `*` stops at a package boundary and `**` does not. A line that starts with `#` is a comment.
+
+`bundle.properties` sets `compilerMemory` and `fastAnalysis` for the program, one `key=value` per line. `make minecraft` sets `fastAnalysis=true` for versions that need Java 17 or later.
 
 ```text
 # vendor/my-tool/reflect.txt
@@ -201,7 +207,9 @@ public final class BrowserCatalog {
 | `reflectClasses` | empty | Globs of classes that keep their members. Same as `flagon.reflect.classes`. |
 | `reflectProxies` | empty | Globs of interfaces that `Proxy.newProxyInstance` implements. |
 | `reflectConverted` | empty | Classes that keep `valueOf(String)` and their `(String)` constructor, for option parsers. |
-| `compilerMemory` | 1024 | The TeaVM heap in MB. |
+| `reflectSerializable` | `**` | Globs of the `Serializable` classes that Java serialization handles. A program in `vendor/` reads its `serial.txt`. |
+| `compilerMemory` | 1024 | The TeaVM heap in MB. A program in `vendor/` gets 4096. |
+| `fastAnalysis` | false | Uses TeaVM's coarse call graph, which fits large programs. Release builds then optimize less. |
 | `vorbisQuality` | unset | Re-encodes Ogg Vorbis at this quality. Unset keeps the files. |
 | `apartFrom` | 0 | Resources this size in bytes or larger load beside the pack. 0 keeps all of them in it. |
 | `apart` | empty | Globs of resources that load beside the pack at any size. A program in `vendor/` reads its `apart.txt`. |

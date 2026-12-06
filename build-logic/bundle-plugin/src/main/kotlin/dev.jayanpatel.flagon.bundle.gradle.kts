@@ -41,7 +41,9 @@ bundle.resourcesFrom.convention(
 bundle.reflectClasses.convention("")
 bundle.reflectProxies.convention("")
 bundle.reflectConverted.convention("")
+bundle.reflectSerializable.convention("**")
 bundle.compilerMemory.convention(1024)
+bundle.fastAnalysis.convention(false)
 bundle.shrinkCoroutineWasm.convention(true)
 bundle.apartFrom.convention(0)
 bundle.apart.convention("")
@@ -118,6 +120,7 @@ val reflectionProperties = provider {
         "flagon.reflect.classes" to bundle.reflectClasses.get(),
         "flagon.reflect.proxies" to bundle.reflectProxies.get(),
         "flagon.reflect.converted" to bundle.reflectConverted.get(),
+        "flagon.reflect.serializable" to bundle.reflectSerializable.get(),
         "flagon.preserve" to bundle.preserve.get(),
         "flagon.webgpu" to bundle.webgpu.get().toString(),
     )
@@ -188,6 +191,7 @@ val generateWasmJspi = tasks.register<GenerateWasmGCTask>("generateWasmJspi") {
 tasks.withType<TeaVMTask>().configureEach {
     outOfProcess.set(true)
     processMemory.set(bundle.compilerMemory)
+    fastGlobalAnalysis.set(bundle.fastAnalysis)
     daemonClasspath.setFrom(teavmCompiler)
     outputs.cacheIf { true }
     val rest = classpath.from.toTypedArray()

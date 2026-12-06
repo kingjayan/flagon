@@ -20,6 +20,7 @@ interface Version {
     downloads: { client: Download };
     libraries: Library[];
     assetIndex: Download & { id: string };
+    javaVersion?: { majorVersion: number };
 }
 
 const VERSIONS = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
@@ -46,6 +47,8 @@ const LISTS: Record<string, string> = {
     'reflect.txt': 'paulscode.sound.libraries.*\n',
     // load after start
     'apart.txt': 'minecraft/lang/*.lang\nassets/minecraft/textures/gui/presets/*\n',
+    // no java serialization
+    'serial.txt': '',
 };
 
 const version = process.argv[2] ?? '1.8.9';
@@ -64,6 +67,13 @@ for (const [name, globs] of Object.entries(LISTS)) {
     if (!existsSync(join(program, name))) {
         writeFileSync(join(program, name), globs);
     }
+}
+// java 17 versions outgrow teavm's precise analysis
+if (
+    (manifest.javaVersion?.majorVersion ?? 8) >= 17 &&
+    !existsSync(join(program, 'bundle.properties'))
+) {
+    writeFileSync(join(program, 'bundle.properties'), 'fastAnalysis=true\n');
 }
 
 const wanted = new Map<string, Download>();
@@ -105,7 +115,7 @@ for (const { hash } of Object.values(index.objects)) {
 await fetchAll(objects);
 
 console.log(
-    `vendor/${version}/ holds the game, ${wanted.size - 2} libraries and ${objects.size} assets`,
+    `${version} downloaded to vendor/${version}/ with ${wanted.size - 2} libraries and ${objects.size} assets`,
 );
 
 async function fetchAll(files: Map<string, Download>): Promise<void> {

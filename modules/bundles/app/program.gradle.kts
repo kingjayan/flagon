@@ -1,4 +1,5 @@
 import dev.jayanpatel.flagon.build.UntrackedArguments
+import java.util.Properties
 
 // the build of every program in vendor/<name>/, named by settings.gradle.kts
 plugins {
@@ -82,24 +83,32 @@ val writeAppEntry = tasks.register<JavaExec>("writeAppEntry") {
 sourceSets["main"].java.srcDir(writeAppEntry.map { generatedSources })
 sourceSets["main"].resources.srcDir(writeAppEntry.map { generatedResources })
 
+// key=value lines
+fun vendorSetting(key: String): Provider<String> =
+    providers.fileContents(vendorDir.file("bundle.properties")).asText.map { text ->
+        Properties().apply { load(text.reader()) }.getProperty(key) ?: ""
+    }.filter { it.isNotEmpty() }
+
 // one glob per line
-fun vendorGlobs(name: String): Provider<String> =
+fun vendorGlobs(name: String, absent: String = ""): Provider<String> =
     providers.fileContents(vendorDir.file(name)).asText
         .map { text ->
             text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
                 .joinToString(",")
-        }.orElse("")
+        }.orElse(absent)
 
 bundle {
     mainClass.set("dev.jayanpatel.flagon.app.AppMain")
     catalogClass.set("dev.jayanpatel.flagon.app.AppCatalog")
     resourcesFrom.set(vendorDir)
-    compilerMemory.set(4096)
+    compilerMemory.set(vendorSetting("compilerMemory").map(String::toInt).orElse(4096))
+    fastAnalysis.set(vendorSetting("fastAnalysis").map(String::toBoolean).orElse(false))
     shrinkCoroutineWasm.set(false)
     vorbisQuality.set(0)
     apartFrom.set(256 * 1024)
     apart.set(vendorGlobs("apart.txt"))
     reflectClasses.set(vendorGlobs("reflect.txt"))
+    reflectSerializable.set(vendorGlobs("serial.txt", absent = "**"))
     preserve.set(providers.gradleProperty("flagon.preserve").orElse(vendorGlobs("preserve.txt")))
     reflectConverted.set(
         "java.lang.Boolean, java.lang.Byte, java.lang.Short, java.lang.Integer, "

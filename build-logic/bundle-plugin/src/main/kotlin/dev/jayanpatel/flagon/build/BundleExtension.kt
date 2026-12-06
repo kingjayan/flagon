@@ -22,7 +22,13 @@ interface BundleExtension {
 
     val reflectConverted: Property<String>
 
+    /** globs of classes java serialization reads and writes; defaults to all */
+    val reflectSerializable: Property<String>
+
     val compilerMemory: Property<Int>
+
+    /** teavm's coarse analysis; fits large programs, release builds optimize less */
+    val fastAnalysis: Property<Boolean>
 
     /** vorbis re-encode quality via ffmpeg; unset keeps originals */
     val vorbisQuality: Property<Int>

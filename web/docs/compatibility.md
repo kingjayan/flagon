@@ -76,7 +76,7 @@ A reflective call to a removed member logs which class to opt in.
 
 `ObjectOutputStream` and `ObjectInputStream` use the JVM's stream format, protocol version 2. The browser writes the same bytes as the JVM for the same objects, and reads streams the JVM wrote.
 
-- **Your classes:** every `Serializable` class is kept and found by name. The build computes the default `serialVersionUID` from the class file.
+- **Your classes:** every `Serializable` class is kept and found by name. `reflectSerializable` or `vendor/<name>/serial.txt` narrows this. Leave out only classes that no stream holds. The build computes the default `serialVersionUID` from the class file.
 - **Features:** `writeObject`, `readObject`, `readObjectNoData`, `writeReplace`, `readResolve`, `Externalizable`, records, enums, arrays, `serialPersistentFields`, `putFields`, `readFields` and `registerValidation`.
 - **JDK classes:** boxed primitives, `String`, `ArrayList`, `LinkedList`, `ArrayDeque`, `HashMap`, `LinkedHashMap`, `HashSet`, `LinkedHashSet`, `TreeMap`, `TreeSet`, `Date`, `UUID`, `List.of`, `Set.of`, `Map.of`, the `Collections` empty, singleton and unmodifiable wrappers, `StackTraceElement`, and `Throwable` with its common subclasses. Other JDK classes throw `NotSerializableException`.
 - **Limits:** no proxy classes. `HashMap` writes a bucket count from its size, not its history. A `LinkedHashMap` in access order reads back in insertion order.

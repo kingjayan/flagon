@@ -167,7 +167,7 @@ The compiler removes members nothing calls by name. These settings keep them:
 | Proxies | `flagon.reflect.proxies` | A proxy class made at compile time. |
 | Constructors in `vendor/` | `META-INF/flagon/constructed.txt` | Constructors of the classes the JARs name by a literal, a string, a resource or a field type. `-Pflagon.app.reflect` narrows them. |
 | Classpath scans | `flagon.preserve`, `vendor/<name>/preserve.txt` | Classes that only a scan names. |
-| Serialization | `Serializable` | Fields, the serial methods and a constructor that skips the serializable ones. An enum keeps none, since it goes by name. |
+| Serialization | `Serializable`, `flagon.reflect.serializable`, `vendor/<name>/serial.txt` | Fields, the serial methods and a constructor that skips the serializable ones. An enum keeps none, since it goes by name. |
 
 There is no bytecode in the page. Transform the JARs before the build.
 
