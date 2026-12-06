@@ -14,7 +14,7 @@ PROGRAMS := $(sort $(patsubst vendor/%/,%,$(dir $(wildcard vendor/*/*.jar))))
 APP_FLAG := $(if $(APP),-Pflagon.app=$(APP))
 
 
-.PHONY: help setup deps browsers fast bundles app verify-bundles \
+.PHONY: help setup deps browsers fast bundles app vendor verify-bundles \
         playground minecraft bundles-release size test wasi browser flake typecheck lint shaders build-site \
         deploy-private dev serve check report merge-reports watch version release publish standalone clean
 
@@ -60,8 +60,16 @@ app: ## build each program in vendor/<name>/ as the bundle <name> (APP=name for 
 	@echo "Built $(or $(APP),$(PROGRAMS)) into $(BUNDLES)/"
 	@echo "Run 'make dev' and open http://localhost:5273/"
 
+vendor: ## fetch the programs shared as submodules in .gitmodules
+	git submodule update --init -- vendor
+
 minecraft: ## download Minecraft versions from Mojang into vendor/<version>/ (MINECRAFT="1.8.9 1.12.2")
-	cd $(WEB) && for version in $(MINECRAFT); do bun vendor-minecraft.ts $$version || exit 1; done
+	@for version in $(MINECRAFT); do \
+		if git config -f .gitmodules --get submodule.vendor/$$version.path > /dev/null; then \
+			git submodule update --init vendor/$$version || exit 1; \
+		fi; \
+		(cd $(WEB) && bun vendor-minecraft.ts $$version) || exit 1; \
+	done
 
 verify-bundles: ## verify generated bundles contain compiled output
 	@for bundle in $(BUNDLES)/js/*.js $(BUNDLES)/wasm/*.wasm $(BUNDLES)/jspi/*.wasm; do \

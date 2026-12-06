@@ -91,6 +91,18 @@ make minecraft MINECRAFT="1.8.9 1.12.2"
 make app APP=1.8.9
 ```
 
+If `.gitmodules` lists `vendor/<version>`, `make minecraft` fetches that submodule first, so its glob files win.
+
+### Sharing a program
+
+A program other contributors test with is a Git submodule in `vendor/<name>/`. Its repository holds the program's folder: the JAR, `deps/` and the glob files. `vendor/` is ignored, so add it with `-f`:
+
+```bash
+git submodule add -f https://example.com/my-tool.git vendor/my-tool
+```
+
+Run `make vendor` to fetch every shared program, then `make app`. Share a program only if its license allows redistribution. Minecraft is not shared this way: each contributor downloads it from Mojang.
+
 ## Bundle modules
 
 A bundle module is a Gradle module that applies `flagon.bundle`. `examples/bundle` is a complete example.
