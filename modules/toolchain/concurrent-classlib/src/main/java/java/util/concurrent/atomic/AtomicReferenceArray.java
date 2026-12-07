@@ -44,6 +44,15 @@ public class AtomicReferenceArray<E> {
         return true;
     }
 
+    @SuppressWarnings("unchecked")
+    public E compareAndExchange(int index, E expected, E value) {
+        E old = (E) slots[index];
+        if (old == expected) {
+            slots[index] = value;
+        }
+        return old;
+    }
+
     public boolean weakCompareAndSet(int index, E expected, E value) {
         return compareAndSet(index, expected, value);
     }

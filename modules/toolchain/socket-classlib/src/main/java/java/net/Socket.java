@@ -118,6 +118,12 @@ public class Socket implements java.io.Closeable {
         return socket.getSoTimeout();
     }
 
+    public void setOOBInline(boolean on) throws SocketException {
+    }
+
+    public void setPerformancePreferences(int connection, int latency, int bandwidth) {
+    }
+
     public void setTcpNoDelay(boolean on) throws SocketException {
     }
 

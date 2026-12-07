@@ -10,6 +10,10 @@ import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -18,7 +22,25 @@ import org.lwjgl.system.Struct;
 
 // what the generated vulkan structs read and write memory with
 public final class Memory {
+    // callbacks a struct holds, by handle; 0 is none
+    private static final List<Object> CALLBACKS = new ArrayList<>();
+    private static final Map<Object, Long> HANDLES = new IdentityHashMap<>();
+
     private Memory() {
+    }
+
+    public static long callback(Object callback) {
+        if (callback == null) {
+            return 0;
+        }
+        return HANDLES.computeIfAbsent(callback, key -> {
+            CALLBACKS.add(key);
+            return (long) CALLBACKS.size();
+        });
+    }
+
+    public static Object callback(long handle) {
+        return handle <= 0 || handle > CALLBACKS.size() ? null : CALLBACKS.get((int) handle - 1);
     }
 
     public static ByteBuffer allocate(int size) {

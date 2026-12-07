@@ -1,7 +1,16 @@
 package org.lwjgl.vulkan;
 
+import dev.jayanpatel.flagon.lwjgl.system.PageLibrary;
+import org.lwjgl.system.FunctionProvider;
+
 public final class VK {
+    private static final FunctionProvider PROVIDER = new PageLibrary("webgpu");
+
     private VK() {
+    }
+
+    public static FunctionProvider getFunctionProvider() {
+        return PROVIDER;
     }
 
     public static void create() {

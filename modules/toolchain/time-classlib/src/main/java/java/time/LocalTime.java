@@ -421,8 +421,8 @@ public final class LocalTime implements Temporal, TemporalAdjuster, Comparable<L
         return LocalDateTime.of(date, this);
     }
 
-    public OffsetDateTime atOffset(ZoneOffset offset) {
-        return OffsetDateTime.of(LocalDate.EPOCH, this, offset);
+    public OffsetTime atOffset(ZoneOffset offset) {
+        return OffsetTime.of(this, offset);
     }
 
     public int toSecondOfDay() {

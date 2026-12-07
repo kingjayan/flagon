@@ -218,6 +218,8 @@ public final class WriteAppEntry {
         return !entry.isDirectory() && name.startsWith("META-INF/")
                 && !name.equals("META-INF/MANIFEST.MF")
                 && !name.startsWith("META-INF/maven/")
+                // javac loads these; a page never does
+                && !name.equals("META-INF/services/javax.annotation.processing.Processor")
                 && entry.getSize() <= RESOURCE_LIMIT;
     }
 
@@ -349,10 +351,16 @@ public final class WriteAppEntry {
         if (Files.isRegularFile(given)) {
             return List.of(given);
         }
-        if (!Files.isDirectory(given)) {
+        List<Path> jars = new ArrayList<>(jarsDirectlyIn(given));
+        jars.addAll(jarsDirectlyIn(given.resolve("deps")));
+        return jars;
+    }
+
+    private static List<Path> jarsDirectlyIn(Path folder) throws IOException {
+        if (!Files.isDirectory(folder)) {
             return List.of();
         }
-        try (Stream<Path> listed = Files.list(given)) {
+        try (Stream<Path> listed = Files.list(folder)) {
             return listed.filter(found -> found.getFileName().toString().endsWith(".jar"))
                     .sorted()
                     .toList();

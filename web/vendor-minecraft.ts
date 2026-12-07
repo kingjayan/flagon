@@ -1,26 +1,37 @@
-// fills vendor/ from a local launcher install
-import {
-    copyFileSync,
-    existsSync,
-    mkdirSync,
-    readdirSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from 'node:fs';
-import { homedir, platform } from 'node:os';
+// downloads a minecraft version from mojang into vendor/<version>/
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+
+interface Download {
+    url: string;
+    sha1: string;
+    path?: string;
+}
 
 interface Library {
     name: string;
     natives?: unknown;
     rules?: unknown;
-    downloads?: { artifact?: { path: string } };
+    downloads?: { artifact?: Download };
 }
+
+interface Version {
+    downloads: { client: Download };
+    libraries: Library[];
+    assetIndex: Download & { id: string };
+    javaVersion?: { majorVersion: number };
+}
+
+const VERSIONS = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
+const LIBRARIES = 'https://libraries.minecraft.net/';
+const OBJECTS = 'https://resources.download.minecraft.net/';
+const PARALLEL = 16;
 
 // flagon brings lwjgl and input; realms needs tls sockets; netty patches jndi
 const SKIPPED = [
     'org.lwjgl.',
+    'org.lwjgl:',
     'net.java.jinput:',
     'net.java.jutils:',
     'com.mojang:realms:',
@@ -28,73 +39,128 @@ const SKIPPED = [
     'org.apache.httpcomponents:',
     'commons-logging:',
 ];
-// log4j scans these for plugins
-const PRESERVED = 'org.apache.logging.log4j.core.pattern.*\n';
-// paulscode calls its sound libraries by name
-const REFLECTED = 'paulscode.sound.libraries.*\n';
-// load after start
-const APART = 'minecraft/lang/*.lang\nassets/minecraft/textures/gui/presets/*\n';
+// written only when the folder has none, so a checked-in list wins
+const LISTS: Record<string, string> = {
+    // log4j scans these for plugins
+    'preserve.txt': 'org.apache.logging.log4j.core.pattern.*\n',
+    // paulscode calls its sound libraries by name
+    'reflect.txt': 'paulscode.sound.libraries.*\n',
+    // load after start
+    'apart.txt': 'minecraft/lang/*.lang\nassets/minecraft/textures/gui/presets/*\n',
+    // no java serialization
+    'serial.txt': '',
+};
 
 const version = process.argv[2] ?? '1.8.9';
-const launcher = resolve(process.argv[3] ?? defaultLauncher());
-const vendor = resolve(import.meta.dir, '..', 'vendor');
+const program = resolve(import.meta.dir, '..', 'vendor', version);
 
-const manifestPath = join(launcher, 'versions', version, `${version}.json`);
-if (!existsSync(manifestPath)) {
-    console.error(`no ${manifestPath}; start ${version} once in the launcher, or pass its folder`);
+const listed = (await json(VERSIONS)) as { versions: (Download & { id: string })[] };
+const entry = listed.versions.find((candidate) => candidate.id === version);
+if (!entry) {
+    console.error(`mojang lists no version ${version}`);
     process.exit(1);
 }
-const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+const manifest = JSON.parse(new TextDecoder().decode(await fetched(entry))) as Version;
 
-// vendor/ holds one program
-mkdirSync(vendor, { recursive: true });
-for (const entry of readdirSync(vendor)) {
-    if (entry.endsWith('.jar') || entry === 'assets') {
-        rmSync(join(vendor, entry), { recursive: true });
+mkdirSync(join(program, 'deps'), { recursive: true });
+for (const [name, globs] of Object.entries(LISTS)) {
+    if (!existsSync(join(program, name))) {
+        writeFileSync(join(program, name), globs);
     }
 }
-writeFileSync(join(vendor, 'preserve.txt'), PRESERVED);
-writeFileSync(join(vendor, 'reflect.txt'), REFLECTED);
-writeFileSync(join(vendor, 'apart.txt'), APART);
-copyFileSync(join(launcher, 'versions', version, `${version}.jar`), join(vendor, `${version}.jar`));
+// java 17 versions outgrow teavm's precise analysis and its default heap
+if (
+    (manifest.javaVersion?.majorVersion ?? 8) >= 17 &&
+    !existsSync(join(program, 'bundle.properties'))
+) {
+    writeFileSync(join(program, 'bundle.properties'), 'fastAnalysis=true\ncompilerMemory=11264\n');
+}
 
-let libraries = 0;
-for (const library of manifest.libraries as Library[]) {
+const wanted = new Map<string, Download>();
+wanted.set(`${version}.jar`, manifest.downloads.client);
+for (const library of manifest.libraries) {
     if (library.natives || library.rules || SKIPPED.some((name) => library.name.startsWith(name))) {
         continue;
     }
-    const path = library.downloads?.artifact?.path ?? mavenPath(library.name);
-    copyFileSync(join(launcher, 'libraries', path), join(vendor, path.split('/').pop()!));
-    libraries++;
+    const artifact = library.downloads?.artifact;
+    const path = artifact?.path ?? mavenPath(library.name);
+    wanted.set(
+        join('deps', path.split('/').pop()!),
+        artifact ?? { url: LIBRARIES + path, sha1: '' },
+    );
 }
+const indexPath = join('assets', 'indexes', `${manifest.assetIndex.id}.json`);
+wanted.set(indexPath, manifest.assetIndex);
+
+// jars of another version would join the classpath
+for (const folder of ['.', 'deps']) {
+    for (const name of readdirSync(join(program, folder))) {
+        const path = join(folder, name);
+        if (name.endsWith('.jar') && !wanted.has(path)) {
+            rmSync(join(program, path));
+        }
+    }
+}
+await fetchAll(wanted);
 
 // launcher layout; the game reads them via the index
-const assets = join(launcher, 'assets');
-const indexName = join('indexes', `${manifest.assetIndex.id}.json`);
-mkdirSync(join(vendor, 'assets', 'indexes'), { recursive: true });
-copyFileSync(join(assets, indexName), join(vendor, 'assets', indexName));
-const index = JSON.parse(readFileSync(join(assets, indexName), 'utf8'));
-let objects = 0;
-for (const { hash } of Object.values(index.objects as Record<string, { hash: string }>)) {
-    const object = join('objects', hash.slice(0, 2), hash);
-    mkdirSync(dirname(join(vendor, 'assets', object)), { recursive: true });
-    copyFileSync(join(assets, object), join(vendor, 'assets', object));
-    objects++;
+const index = JSON.parse(readFileSync(join(program, indexPath), 'utf8')) as {
+    objects: Record<string, { hash: string }>;
+};
+const objects = new Map<string, Download>();
+for (const { hash } of Object.values(index.objects)) {
+    const object = `${hash.slice(0, 2)}/${hash}`;
+    objects.set(join('assets', 'objects', object), { url: OBJECTS + object, sha1: hash });
+}
+await fetchAll(objects);
+
+console.log(
+    `${version} downloaded to vendor/${version}/ with ${wanted.size - 2} libraries and ${objects.size} assets`,
+);
+
+async function fetchAll(files: Map<string, Download>): Promise<void> {
+    const queue = [...files].filter(([path, download]) => !holds(path, download.sha1));
+    const workers = Array.from({ length: PARALLEL }, async () => {
+        for (let next = queue.shift(); next; next = queue.shift()) {
+            const [path, download] = next;
+            mkdirSync(dirname(join(program, path)), { recursive: true });
+            // oxlint-disable-next-line no-await-in-loop -- one fetch per worker at a time
+            writeFileSync(join(program, path), await fetched(download));
+        }
+    });
+    await Promise.all(workers);
 }
 
-console.log(`vendor/ holds ${version}, ${libraries} libraries and ${objects} assets`);
+function holds(path: string, sha1: string): boolean {
+    const file = join(program, path);
+    return existsSync(file) && (!sha1 || sha1Of(readFileSync(file)) === sha1);
+}
+
+async function fetched(download: Download): Promise<Uint8Array> {
+    const response = await fetch(download.url);
+    if (!response.ok) {
+        throw new Error(`${download.url}: ${response.status}`);
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (download.sha1 && sha1Of(bytes) !== download.sha1) {
+        throw new Error(`${download.url}: sha1 differs from ${download.sha1}`);
+    }
+    return bytes;
+}
+
+async function json(url: string): Promise<unknown> {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`${url}: ${response.status}`);
+    }
+    return response.json();
+}
+
+function sha1Of(bytes: Uint8Array): string {
+    return createHash('sha1').update(bytes).digest('hex');
+}
 
 function mavenPath(coordinate: string): string {
     const [group, artifact, release] = coordinate.split(':');
     return `${group.replaceAll('.', '/')}/${artifact}/${release}/${artifact}-${release}.jar`;
-}
-
-function defaultLauncher(): string {
-    if (platform() === 'darwin') {
-        return join(homedir(), 'Library', 'Application Support', 'minecraft');
-    }
-    if (platform() === 'win32') {
-        return join(process.env.APPDATA ?? homedir(), '.minecraft');
-    }
-    return join(homedir(), '.minecraft');
 }

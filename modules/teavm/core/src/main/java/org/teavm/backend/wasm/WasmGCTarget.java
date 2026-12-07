@@ -305,8 +305,39 @@ public class WasmGCTarget implements TeaVMTarget, TeaVMWasmGCHost {
         intrinsicContributors.add(contributor);
     }
 
+    // emitting walks nested blocks recursively; a large program's switches outgrow a default stack
+    private static final long EMIT_STACK = 1L << 30;
+
     @Override
     public void emit(ListableClassHolderSource classes, BuildTarget buildTarget, String outputName) throws IOException {
+        var failure = new Throwable[1];
+        var thread = new Thread(null, () -> {
+            try {
+                emitOnThread(classes, buildTarget, outputName);
+            } catch (Throwable e) {
+                failure[0] = e;
+            }
+        }, "teavm-emit", EMIT_STACK);
+        thread.start();
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException(e);
+        }
+        if (failure[0] instanceof IOException e) {
+            throw e;
+        } else if (failure[0] instanceof RuntimeException e) {
+            throw e;
+        } else if (failure[0] instanceof Error e) {
+            throw e;
+        } else if (failure[0] != null) {
+            throw new IOException(failure[0]);
+        }
+    }
+
+    private void emitOnThread(ListableClassHolderSource classes, BuildTarget buildTarget, String outputName)
+            throws IOException {
         var module = new WasmModule();
         if (wasi) {
             module.memoryExportName = "memory";

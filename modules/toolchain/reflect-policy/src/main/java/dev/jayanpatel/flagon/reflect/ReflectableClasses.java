@@ -29,6 +29,7 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
     public static final String PROXIES = "flagon.reflect.proxies";
     public static final String CONSTRUCTED = "META-INF/flagon/constructed.txt";
     public static final String CONVERTED = "flagon.reflect.converted";
+    public static final String SERIALIZED = "flagon.reflect.serializable";
     public static final String PRESERVED = "META-INF/flagon/preserved.txt";
     public static final String SCANNED = "flagon.preserve";
 
@@ -71,9 +72,11 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
 
         IntrospectClass<?> serializable = environment().findClass("java.io.Serializable");
         externalizable = environment().findClass("java.io.Externalizable");
-        if (serializable != null) {
+        List<String> serialized = serialized(environment().property(SERIALIZED));
+        if (serializable != null && !serialized.isEmpty()) {
             selectClasses(present(type -> !type.isInterface() && !jdk(type.name())
-                    && serializable.isAssignableFrom(type)))
+                    && serializable.isAssignableFrom(type)
+                    && serialized.stream().anyMatch(glob -> GlobMatch.match(glob, type.name()))))
                     .foundByName()
                     .reflectableMembers(this::serializes);
         }
@@ -140,8 +143,16 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
     }
 
     private List<String> patterns(String property) {
+        return globs(environment().property(property));
+    }
+
+    // unset serializes every class
+    private static List<String> serialized(String listed) {
+        return listed == null ? List.of("**") : globs(listed);
+    }
+
+    private static List<String> globs(String listed) {
         List<String> patterns = new ArrayList<>();
-        String listed = environment().property(property);
         if (listed == null) {
             return patterns;
         }

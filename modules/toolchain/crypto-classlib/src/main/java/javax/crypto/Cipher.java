@@ -1,12 +1,14 @@
 package javax.crypto;
 
 import java.math.BigInteger;
+import java.security.AlgorithmParameters;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.Key;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.security.spec.AlgorithmParameterSpec;
+import java.security.spec.InvalidParameterSpecException;
 import java.util.Locale;
 
 import javax.crypto.spec.IvParameterSpec;
@@ -118,6 +120,24 @@ public class Cipher {
         }
         feedback = new byte[16];
         System.arraycopy(start, 0, feedback, 0, 16);
+    }
+
+    public final void init(int mode, Key key, AlgorithmParameters parameters)
+            throws InvalidKeyException, InvalidAlgorithmParameterException {
+        AlgorithmParameterSpec spec = null;
+        if (parameters != null) {
+            try {
+                spec = parameters.getParameterSpec(AlgorithmParameterSpec.class);
+            } catch (InvalidParameterSpecException empty) {
+                throw new InvalidAlgorithmParameterException(empty.getMessage());
+            }
+        }
+        init(mode, key, spec);
+    }
+
+    public final void init(int mode, Key key, AlgorithmParameters parameters, SecureRandom random)
+            throws InvalidKeyException, InvalidAlgorithmParameterException {
+        init(mode, key, parameters);
     }
 
     public final void init(int mode, Key key, AlgorithmParameterSpec parameters,

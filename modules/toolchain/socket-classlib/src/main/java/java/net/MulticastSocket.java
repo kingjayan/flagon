@@ -27,6 +27,30 @@ public class MulticastSocket extends DatagramSocket {
     public void setTimeToLive(int hops) throws IOException {
     }
 
+    public int getTimeToLive() throws IOException {
+        return 1;
+    }
+
+    public boolean getLoopbackMode() throws SocketException {
+        return false;
+    }
+
+    public void setInterface(InetAddress address) throws SocketException {
+        throw refuseWith();
+    }
+
+    public InetAddress getInterface() throws SocketException {
+        throw refuseWith();
+    }
+
+    public void setNetworkInterface(NetworkInterface network) throws SocketException {
+        throw refuseWith();
+    }
+
+    public NetworkInterface getNetworkInterface() throws SocketException {
+        throw refuseWith();
+    }
+
     public void setLoopbackMode(boolean off) throws SocketException {
     }
 }

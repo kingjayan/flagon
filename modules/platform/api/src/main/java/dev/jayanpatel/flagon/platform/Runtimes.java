@@ -1,5 +1,7 @@
 package dev.jayanpatel.flagon.platform;
 
+import java.io.File;
+
 public final class Runtimes {
 
     private static final long CEILING = 512L * 1024L * 1024L;
@@ -16,6 +18,24 @@ public final class Runtimes {
     }
 
     public static Process exec(Runtime runtime, String[] command) {
+        throw refuse();
+    }
+
+    public static Process exec(Runtime runtime, String command, String[] environment) {
+        throw refuse();
+    }
+
+    public static Process exec(Runtime runtime, String[] command, String[] environment) {
+        throw refuse();
+    }
+
+    public static Process exec(Runtime runtime, String command, String[] environment,
+                               File directory) {
+        throw refuse();
+    }
+
+    public static Process exec(Runtime runtime, String[] command, String[] environment,
+                               File directory) {
         throw refuse();
     }
 

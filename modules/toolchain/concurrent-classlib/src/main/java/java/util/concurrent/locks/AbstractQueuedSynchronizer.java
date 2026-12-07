@@ -2,7 +2,7 @@ package java.util.concurrent.locks;
 
 import java.util.concurrent.TimeUnit;
 
-public abstract class AbstractQueuedSynchronizer {
+public abstract class AbstractQueuedSynchronizer extends AbstractOwnableSynchronizer {
     private final Object monitor = new Object();
 
     private volatile int state;

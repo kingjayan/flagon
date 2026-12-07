@@ -4,39 +4,66 @@ A browser cannot load a JAR at run time. The build links the application, its li
 
 There are three ways to make a bundle:
 
-- **`vendor/`**: put the JARs in a folder and run `make app`. No build files.
+- **`vendor/`**: put each program's JARs in a folder under `vendor/` and run `make app`. No build files.
 - **A bundle module**: a Gradle module in this repository that applies the `flagon.bundle` plugin. Use it for several programs, your own entry point or custom settings.
 - **Your own project**: a Gradle build outside this repository that applies the published `dev.jayanpatel.flagon.bundle` plugin. See [From your own project](#from-your-own-project).
 
 ## From vendor/
 
-1. Put the application JAR and its runtime dependencies in `vendor/`. Leave out the desktop LWJGL JARs and natives: Flagon supplies `org.lwjgl.*`.
-2. Run `make app`.
-3. Run `make dev` and open `/play/`.
+Each folder under `vendor/` that holds a JAR is a program. The folder name is the bundle name:
+
+```text
+vendor/
+  1.8.9/
+    1.8.9.jar        the program
+    deps/            its libraries
+    assets/          files it reads by path
+    preserve.txt
+    reflect.txt
+    apart.txt
+    serial.txt
+    bundle.properties
+  my-tool/
+    my-tool.jar      a program without libraries
+```
+
+1. Put the program's JAR in `vendor/<name>/` and its runtime libraries in `vendor/<name>/deps/`. Leave out the desktop LWJGL JARs and natives: Flagon supplies `org.lwjgl.*`.
+2. Run `make app` to build every program, or `make app APP=<name>` to build one.
+3. Run `make dev` and open `/play/?bundle=<name>`.
+
+A name uses letters, digits, `.`, `_` and `-`, and is not `sandbox`, `pausing`, `example` or `wasi`.
 
 The build:
 
-1. Merges the JARs in file name order. For a duplicate class, the first JAR wins.
+1. Merges the program's JARs in file name order, then the JARs in `deps/`. For a duplicate class, the first JAR wins.
 2. Finds the entry point from the `Main-Class` manifest header, or from a class with a `main` method.
 3. Writes a direct entry point, so the call graph survives tree shaking.
-4. Compiles the `app` bundle for every backend.
+4. Compiles the `<name>` bundle for every backend and lists it in `/flagon/apps.json`.
+
+`APP` limits the build to one program, so the site lists only that one.
 
 ### Files beside the JARs
 
-Folders in `vendor/` ship with the bundle. The program reads their files by path from the working directory `/`. They are read-only. See [Shipped files](compatibility.md#shipped-files).
+Folders in `vendor/<name>/` other than `deps/` ship with the bundle. The program reads their files by path from the working directory `/`. They are read-only. See [Shipped files](compatibility.md#shipped-files).
 
-### vendor/preserve.txt, vendor/reflect.txt and vendor/apart.txt
+### Glob lists
 
-Some libraries find their own classes by scanning the classpath. Log4j 2 finds its pattern converters this way. List the packages such a library scans in `vendor/preserve.txt`.
+These files sit in the program's folder.
 
-A library that calls methods or reads fields by name needs its classes in `vendor/reflect.txt`.
+Some libraries find their own classes by scanning the classpath. Log4j 2 finds its pattern converters this way. List the packages such a library scans in `preserve.txt`.
 
-`vendor/apart.txt` lists resources that load after the program starts, outside the pack. A glob matches a resource name, or the name a launcher asset index gives an object. Use it for files the program does not read at startup.
+A library that calls methods or reads fields by name needs its classes in `reflect.txt`.
 
-The three files take one glob per line. `*` stops at a package boundary and `**` does not. A line that starts with `#` is a comment.
+`apart.txt` lists resources that load after the program starts, outside the pack. A glob matches a resource name, or the name a launcher asset index gives an object. Use it for files the program does not read at startup.
+
+`serial.txt` lists the `Serializable` classes that `ObjectOutputStream` and `ObjectInputStream` handle. Without the file, the build keeps the fields of every `Serializable` class, which can exhaust the compiler's memory on a large program. An empty file keeps none. `make minecraft` writes an empty one.
+
+The files take one glob per line. `*` stops at a package boundary and `**` does not. A line that starts with `#` is a comment.
+
+`bundle.properties` sets `compilerMemory` and `fastAnalysis` for the program, one `key=value` per line. `make minecraft` sets `fastAnalysis=true` and `compilerMemory=11264` for versions that need Java 17 or later.
 
 ```text
-# vendor/reflect.txt
+# vendor/my-tool/reflect.txt
 com.example.config.*
 com.example.model.**
 ```
@@ -51,7 +78,7 @@ com.example.model.**
 - a type argument in a class's generic signature, as a Gson `TypeToken` subclass has;
 - a field type of a class above, which Gson constructs.
 
-A class found only by a name built at run time needs a line in `vendor/reflect.txt`. `make app` logs the count. It warns past 10,000 constructors and stops past 50,000. Narrow it to your packages:
+A class found only by a name built at run time needs a line in `reflect.txt`. `make app` logs the count. It warns past 10,000 constructors and stops past 50,000. Narrow it to your packages:
 
 ```bash
 ./gradlew bundles "-Pflagon.app.reflect=com.example.**"
@@ -63,12 +90,24 @@ A class found only by a name built at run time needs a line in `vendor/reflect.t
 
 ### Minecraft
 
-`make minecraft` fills `vendor/` from a local launcher install: the game, the libraries that run in a browser, the assets in the launcher's layout, and the three glob files. Languages other than English and the world preset images load after the game starts.
+`make minecraft` downloads any client version Mojang lists into `vendor/<version>/`: the client JAR, the libraries that run in a browser into `deps/`, and the assets in the launcher's layout. It leaves out LWJGL, JInput and platform natives, which Flagon replaces. It checks each file's SHA-1 and skips files it already has, so a rerun only fetches what is missing, and removes JARs the version no longer lists. It writes the three glob files when the folder has none. Languages other than English and the world preset images load after the game starts.
 
 ```bash
-make minecraft MINECRAFT=1.8.9 LAUNCHER=~/.minecraft
-make app
+make minecraft MINECRAFT="1.8.9 1.12.2"
+make app APP=1.8.9
 ```
+
+If `.gitmodules` lists `vendor/<version>`, `make minecraft` fetches that submodule first, so its glob files win.
+
+### Sharing a program
+
+A program other contributors test with is a Git submodule in `vendor/<name>/`. Its repository holds the program's folder: the JAR, `deps/` and the glob files. `vendor/` is ignored, so add it with `-f`:
+
+```bash
+git submodule add -f https://example.com/my-tool.git vendor/my-tool
+```
+
+Run `make vendor` to fetch every shared program, then `make app`. Share a program only if its license allows redistribution. Minecraft is not shared this way: each contributor downloads it from Mojang.
 
 ## Bundle modules
 
@@ -168,13 +207,15 @@ public final class BrowserCatalog {
 | `reflectClasses` | empty | Globs of classes that keep their members. Same as `flagon.reflect.classes`. |
 | `reflectProxies` | empty | Globs of interfaces that `Proxy.newProxyInstance` implements. |
 | `reflectConverted` | empty | Classes that keep `valueOf(String)` and their `(String)` constructor, for option parsers. |
-| `compilerMemory` | 1024 | The TeaVM heap in MB. |
+| `reflectSerializable` | `**` | Globs of the `Serializable` classes that Java serialization handles. A program in `vendor/` reads its `serial.txt`. |
+| `compilerMemory` | 1024 | The TeaVM heap in MB. A program in `vendor/` gets 4096. |
+| `fastAnalysis` | false | Uses TeaVM's coarse call graph, which fits large programs. Release builds then optimize less. |
 | `vorbisQuality` | unset | Re-encodes Ogg Vorbis at this quality. Unset keeps the files. |
 | `apartFrom` | 0 | Resources this size in bytes or larger load beside the pack. 0 keeps all of them in it. |
-| `apart` | empty | Globs of resources that load beside the pack at any size. The app bundle reads `vendor/apart.txt`. |
+| `apart` | empty | Globs of resources that load beside the pack at any size. A program in `vendor/` reads its `apart.txt`. |
 | `html` | `-Pflagon.html` | Also writes each build as one HTML file. |
 | `webgpu` | false | Draws with [WebGPU](compatibility.md#webgpu) where the browser has it, else WebGL 2, and runs [Vulkan](compatibility.md#vulkan) on WebGPU. Adds the backend to the bundle. |
-| `preserve` | `-Pflagon.preserve` | Globs of classes that only a classpath scan names. The app bundle reads `vendor/preserve.txt`. |
+| `preserve` | `-Pflagon.preserve` | Globs of classes that only a classpath scan names. A program in `vendor/` reads its `preserve.txt`. |
 | `wasmOpt` | `-Pflagon.wasmOpt`, then the `PATH` | The binaryen `wasm-opt` that release builds run. In this repository, the one in `web/node_modules`. |
 | `shrinkCoroutineWasm` | true | Runs `wasm-opt` on the coroutine WebAssembly in release builds. |
 | `wasiMainClass` | `mainClass` | The entry point of the [WASI component](#wasi). |
@@ -186,7 +227,7 @@ public final class BrowserCatalog {
 | `-Pflagon.release` | Release build: optimized, obfuscated, shrunk with `wasm-opt`. |
 | `-Pflagon.debug` | WebAssembly keeps its names and gets a source map and the Java sources. Skips `wasm-opt`. |
 | `-Pflagon.html` | Also writes each build as one HTML file. |
-| `-Pflagon.preserve=globs` | Classes that only a classpath scan names. Defaults to `vendor/preserve.txt` in the app bundle. |
+| `-Pflagon.preserve=globs` | Classes that only a classpath scan names. Defaults to `preserve.txt` for a program in `vendor/`. |
 | `-Pflagon.app.reflect=globs` | Narrows the constructors `make app` keeps. |
 | `-Pflagon.wasmOpt=path` | The `wasm-opt` that release builds run. Defaults to the one on `PATH`. |
 | `-Pflagon.wasmTools=path` | The `wasm-tools` the `wasi` task runs. Defaults to the one on `PATH`. |
@@ -254,7 +295,7 @@ Each bundle writes these files to `build/flagon/`. `make bundles` copies them to
 | `wasm/<name>.wasm.map`, `wasm/src/` | The source map and the Java sources it points to, in `-Pflagon.debug` builds. The same for `jspi/`. |
 | `js/<name>.js` | JavaScript, for browsers without WebAssembly GC. |
 | `<name>.pack` | The resource pack: every non-class file, gzipped. |
-| `<name>.files/` | Resources of `apartFrom` size or larger, or named in `vendor/apart.txt`, by SHA-256. |
+| `<name>.files/` | Resources of `apartFrom` size or larger, or named in `apart.txt`, by SHA-256. |
 | `html/<name>.<backend>.html` | One file with the loader, the code and the resources, with `html` set. The backend is `js`, `wasm` or `jspi`. Opens without a server. `?program=<id>` picks the program. No workers or TCP. |
 | `<name>.catalog.json` | The program list, when `catalogClass` is set. |
 

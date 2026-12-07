@@ -147,6 +147,58 @@ public final class Unsafe {
         throw refuse();
     }
 
+    public long reallocateMemory(long address, long bytes) {
+        throw refuse();
+    }
+
+    public byte getByte(Object holder, long offset) {
+        throw refuse();
+    }
+
+    public void putByte(Object holder, long offset, byte value) {
+        throw refuse();
+    }
+
+    public short getShort(Object holder, long offset) {
+        throw refuse();
+    }
+
+    public void putShort(Object holder, long offset, short value) {
+        throw refuse();
+    }
+
+    public char getChar(Object holder, long offset) {
+        throw refuse();
+    }
+
+    public float getFloat(Object holder, long offset) {
+        throw refuse();
+    }
+
+    public void putFloat(Object holder, long offset, float value) {
+        throw refuse();
+    }
+
+    public int getAndAddInt(Object holder, long offset, int delta) {
+        throw refuse();
+    }
+
+    public Object getAndSetObject(Object holder, long offset, Object value) {
+        throw refuse();
+    }
+
+    public void storeFence() {
+        throw refuse();
+    }
+
+    public void setMemory(long address, long bytes, byte value) {
+        throw refuse();
+    }
+
+    public void setMemory(Object holder, long offset, long bytes, byte value) {
+        throw refuse();
+    }
+
     public void park(boolean absolute, long time) {
         throw refuse();
     }

@@ -13,6 +13,7 @@ import java.time.temporal.TemporalAccessor;
 import java.time.temporal.TemporalField;
 import java.time.temporal.TemporalQueries;
 import java.time.temporal.TemporalQuery;
+import java.time.temporal.UnsupportedTemporalTypeException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -100,6 +101,45 @@ public final class DateTimeFormatter {
             }
         }
         return all.toArray(new Element[0]);
+    }
+
+    // parts for DateTimeFormatterBuilder
+    static Object patternPart(String pattern) {
+        return compile(pattern);
+    }
+
+    static Object literalPart(String text) {
+        return new Literal(text, false);
+    }
+
+    static Object valuePart(TemporalField field, int min, int max, SignStyle style) {
+        if (!(field instanceof ChronoField chrono)) {
+            throw new UnsupportedTemporalTypeException("Unsupported field: " + field);
+        }
+        int sign = switch (style) {
+            case NOT_NEGATIVE, NEVER -> NOT_NEGATIVE;
+            case EXCEEDS_PAD, ALWAYS -> EXCEEDS_PAD;
+            case NORMAL -> NORMAL;
+        };
+        return new Value(chrono, min, max, sign);
+    }
+
+    static Object defaultPart(TemporalField field, long value) {
+        return new Element() {
+            @Override
+            public void format(Context context, StringBuilder out) {
+            }
+
+            @Override
+            public int parse(Parsed parsed, Locale locale, CharSequence text, int position) {
+                parsed.fields.putIfAbsent(field, value);
+                return position;
+            }
+        };
+    }
+
+    static DateTimeFormatter built(String description, List<Object> parts, Locale locale) {
+        return new DateTimeFormatter(description, join(parts.toArray()), locale, null, null, null);
     }
 
     public static DateTimeFormatter ofPattern(String pattern) {

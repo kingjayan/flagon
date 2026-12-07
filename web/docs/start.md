@@ -27,7 +27,7 @@ The site has three pages:
 
 ## Run your own JAR
 
-1. Put the application JAR and its runtime dependencies in `vendor/`.
+1. Put the application JAR in `vendor/<name>/` and its runtime libraries in `vendor/<name>/deps/`.
 2. Run `make app`.
 3. Run `make dev` and open `/play/`.
 
@@ -39,7 +39,7 @@ The Demos page and `/play/` read these query parameters:
 
 | Parameter | Value | Default |
 | --- | --- | --- |
-| `bundle` | `sandbox`, `example` or `app` | `app` on `/play/`; on Demos, `sandbox` on a local host, else the first demo |
+| `bundle` | `sandbox`, `example` or a program in `vendor/` | the first program on `/play/`; on Demos, `sandbox` on a local host, else the first demo |
 | `backend` | `wasm` or `js` | `wasm` when the browser has WebAssembly GC |
 | `program` | a program id from the bundle's catalog | the first program |
 | `arg` | one program argument; repeat for more | none |
@@ -57,8 +57,9 @@ The `wasm` backend loads the JSPI build when the browser has `WebAssembly.Suspen
 | `make fast` | Compiles only the WebAssembly bundles, for quicker development builds. |
 | `make debug` | Compiles every bundle with WebAssembly source maps, so browser devtools step through the Java sources. |
 | `make bundles-release` | Compiles release bundles and checks their size budgets. |
-| `make app` | Compiles the JARs in `vendor/` into the `app` bundle. |
-| `make minecraft` | Fills `vendor/` from a local launcher install. Set `MINECRAFT` and `LAUNCHER` to change the version or install. |
+| `make app` | Compiles each program in `vendor/<name>/` into the bundle `<name>`. Set `APP` to build one. |
+| `make vendor` | Fetches the programs shared as submodules in `.gitmodules`. |
+| `make minecraft` | Downloads Minecraft versions from Mojang into `vendor/<version>/`. Set `MINECRAFT` to one or more versions. |
 | `make playground` | Compiles javac and TeaVM to WebAssembly for the playground. |
 | `make dev` | Starts the development server on port 5273. |
 | `make serve` | Serves the built site with the socket proxy. |

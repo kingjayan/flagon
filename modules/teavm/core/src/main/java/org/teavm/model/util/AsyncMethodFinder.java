@@ -16,8 +16,10 @@
 // flagon: collect paused methods before monitor checks, so held monitors wait instead of throwing
 package org.teavm.model.util;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -72,7 +74,7 @@ public class AsyncMethodFinder {
                     continue;
                 }
                 if (method.getAnnotations().get(Async.class.getName()) != null) {
-                    add(method.getReference(), new CallStack(method.getReference(), null));
+                    add(new CallStack(method.getReference(), null));
                 }
             }
         }
@@ -86,7 +88,7 @@ public class AsyncMethodFinder {
                         continue;
                     }
                     if (hasMonitor(method)) {
-                        add(method.getReference(), new CallStack(method.getReference(), null));
+                        add(new CallStack(method.getReference(), null));
                     }
                 }
             }
@@ -145,35 +147,42 @@ public class AsyncMethodFinder {
         return false;
     }
 
-    private void add(MethodReference methodRef, CallStack stack) {
-        if (methodRef.getClassName().equals(Fiber.class.getName())) {
-            return;
-        }
+    // a worklist over callers: recursion overflows on deep call chains in large programs
+    private void add(CallStack root) {
+        Deque<CallStack> pending = new ArrayDeque<>();
+        pending.push(root);
+        while (!pending.isEmpty()) {
+            CallStack stack = pending.pop();
+            MethodReference methodRef = stack.method;
+            if (methodRef.getClassName().equals(Fiber.class.getName())) {
+                continue;
+            }
 
-        if (!asyncMethods.add(methodRef)) {
-            return;
-        }
-        CallGraphNode node = callGraph.getNode(methodRef);
-        if (node == null) {
-            return;
-        }
-        ClassReader cls = classSource.get(methodRef.getClassName());
-        if (cls == null) {
-            return;
-        }
-        MethodReader method = cls.getMethod(methodRef.getDescriptor());
-        if (method == null) {
-            return;
-        }
+            if (!asyncMethods.add(methodRef)) {
+                continue;
+            }
+            CallGraphNode node = callGraph.getNode(methodRef);
+            if (node == null) {
+                continue;
+            }
+            ClassReader cls = classSource.get(methodRef.getClassName());
+            if (cls == null) {
+                continue;
+            }
+            MethodReader method = cls.getMethod(methodRef.getDescriptor());
+            if (method == null) {
+                continue;
+            }
 
-        if (!hasAsyncMethods && methodRef.getClassName().equals("java.lang.Object")
-                && (methodRef.getName().equals("monitorEnter") || methodRef.getName().equals("monitorExit"))
-                && methodRef.parameterCount() == 1) {
-            return;
-        }
-        for (CallSite callSite : node.getCallerCallSites()) {
-            for (CallGraphNode caller : callSite.getCallers()) {
-                add(caller.getMethod(), new CallStack(caller.getMethod(), stack));
+            if (!hasAsyncMethods && methodRef.getClassName().equals("java.lang.Object")
+                    && (methodRef.getName().equals("monitorEnter") || methodRef.getName().equals("monitorExit"))
+                    && methodRef.parameterCount() == 1) {
+                continue;
+            }
+            for (CallSite callSite : node.getCallerCallSites()) {
+                for (CallGraphNode caller : callSite.getCallers()) {
+                    pending.push(new CallStack(caller.getMethod(), stack));
+                }
             }
         }
     }

@@ -18,7 +18,6 @@ vendor/*
 
 .gradle/
 build/
-# source package, not output
 !build-logic/src/**
 .kotlin/
 target/

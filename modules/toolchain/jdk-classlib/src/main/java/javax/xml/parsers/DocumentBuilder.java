@@ -35,6 +35,10 @@ public class DocumentBuilder {
         return new XmlParser(text).document();
     }
 
+    public Document newDocument() {
+        return new Dom.DocumentNode();
+    }
+
     public boolean isNamespaceAware() {
         return false;
     }

@@ -37,6 +37,7 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
 
     private static final String REFLECTABLE = "dev.jayanpatel.flagon.reflect.Reflectable";
     private static final String PATTERNS = "flagon.reflect.classes";
+    private static final String SERIALIZED = "flagon.reflect.serializable";
     private static final String[] NOT_OURS = {"java.", "javax.", "jdk.", "sun.", "org.teavm.",
         "dev.jayanpatel.flagon.platform.", "dev.jayanpatel.flagon.runtime."};
     private static final MethodDescriptor DESCRIPTOR = new MethodDescriptor(METHOD,
@@ -46,17 +47,15 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     private static final String EXTERNALIZABLE = "java.io.Externalizable";
 
     private final List<String> patterns = new ArrayList<>();
+    private final List<String> serialized = new ArrayList<>();
     private ClassLoader loader;
 
     @Override
     public void install(TeaVMHost host) {
         loader = BuildClasspath.of(host);
-        String listed = host.getProperties().getProperty(PATTERNS, "");
-        for (String pattern : listed.split("[,\\s]+")) {
-            if (!pattern.isEmpty()) {
-                patterns.add(pattern);
-            }
-        }
+        globs(host.getProperties().getProperty(PATTERNS, ""), patterns);
+        // unset serializes every class
+        globs(host.getProperties().getProperty(SERIALIZED, "**"), serialized);
         host.add(this);
     }
 
@@ -69,6 +68,7 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
         boolean full = reflectable(type);
         ClassHierarchy hierarchy = context.getHierarchy();
         boolean serial = !type.hasModifier(ElementModifier.INTERFACE)
+                && matches(serialized, name)
                 && hierarchy.isSuperType(SERIALIZABLE, name, false);
         if (!full && !serial) {
             return;
@@ -128,15 +128,24 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     }
 
     private boolean reflectable(ClassHolder type) {
-        if (type.getAnnotations().get(REFLECTABLE) != null) {
-            return true;
-        }
-        for (String pattern : patterns) {
-            if (GlobMatch.match(pattern, type.getName())) {
+        return type.getAnnotations().get(REFLECTABLE) != null || matches(patterns, type.getName());
+    }
+
+    private static boolean matches(List<String> globs, String name) {
+        for (String glob : globs) {
+            if (GlobMatch.match(glob, name)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static void globs(String listed, List<String> into) {
+        for (String glob : listed.split("[,\\s]+")) {
+            if (!glob.isEmpty()) {
+                into.add(glob);
+            }
+        }
     }
 
     private static MethodHolder method(String data, Set<String> classes,

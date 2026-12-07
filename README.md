@@ -47,7 +47,7 @@ make bundles # Compile and output bundles
 make dev     # Start dev server at http://127.0.0.1:5273
 ```
 
-To test a standalone JAR without setup, drop it into `vendor/` and run `make app` (see [Packaging](https://flagon-nu.vercel.app/docs/?page=packaging#from-vendor)).
+To test a standalone JAR without setup, put it in `vendor/<name>/` and run `make app` (see [Packaging](https://flagon-nu.vercel.app/docs/?page=packaging#from-vendor)).
 
 >[!NOTE]
 >**Networking (`make serve`):** host static build with the WSS-to-TCP bridge (see [Socket proxy](https://flagon-nu.vercel.app/docs/?page=packaging#socket-proxy)).

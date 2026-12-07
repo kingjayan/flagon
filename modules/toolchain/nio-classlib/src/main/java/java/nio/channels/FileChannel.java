@@ -3,8 +3,12 @@ package java.nio.channels;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.MappedByteBuffer;
+import java.nio.file.OpenOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileAttribute;
+import java.util.Set;
 
-public abstract class FileChannel implements ByteChannel, GatheringByteChannel,
+public abstract class FileChannel implements SeekableByteChannel, GatheringByteChannel,
         ScatteringByteChannel {
     public static class MapMode {
         public static final MapMode READ_ONLY = new MapMode("READ_ONLY");
@@ -22,6 +26,25 @@ public abstract class FileChannel implements ByteChannel, GatheringByteChannel,
             return name;
         }
     }
+
+    public static FileChannel open(Path path, OpenOption... options) throws IOException {
+        throw refuse();
+    }
+
+    public static FileChannel open(Path path, Set<? extends OpenOption> options,
+            FileAttribute<?>... attributes) throws IOException {
+        throw refuse();
+    }
+
+    private static UnsupportedOperationException refuse() {
+        return new UnsupportedOperationException(
+                "a page has no file handle to seek over: read the file as a stream instead. see"
+                        + " flagon-nu.vercel.app/docs");
+    }
+
+    public abstract int read(ByteBuffer into, long at) throws IOException;
+
+    public abstract int write(ByteBuffer from, long at) throws IOException;
 
     public abstract long position() throws IOException;
 

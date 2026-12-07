@@ -1,6 +1,11 @@
 package org.lwjgl.openal;
 
+import dev.jayanpatel.flagon.lwjgl.system.PageLibrary;
+import org.lwjgl.system.FunctionProviderLocal;
+
 public final class ALC {
+    private static final FunctionProviderLocal PROVIDER = new PageLibrary("openal");
+
     private static ALCCapabilities capabilities;
 
     private ALC() {
@@ -14,6 +19,10 @@ public final class ALC {
 
     public static void destroy() {
         capabilities = null;
+    }
+
+    public static FunctionProviderLocal getFunctionProvider() {
+        return PROVIDER;
     }
 
     public static ALCCapabilities createCapabilities(long device) {

@@ -22,6 +22,23 @@ public final class Inet6Address extends InetAddress {
         return address.clone();
     }
 
+    public static Inet6Address getByAddress(String host, byte[] address, int scope)
+            throws UnknownHostException {
+        if (address == null || address.length != 16) {
+            throw new UnknownHostException("an ipv6 address has 16 bytes");
+        }
+        return new Inet6Address(address);
+    }
+
+    public static Inet6Address getByAddress(String host, byte[] address, NetworkInterface network)
+            throws UnknownHostException {
+        return getByAddress(host, address, 0);
+    }
+
+    public NetworkInterface getScopedInterface() {
+        return null;
+    }
+
     public int getScopeId() {
         return 0;
     }

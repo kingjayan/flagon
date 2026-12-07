@@ -64,6 +64,19 @@ final class Dom {
             return !children.list.isEmpty();
         }
 
+        @Override
+        public Node appendChild(Node child) {
+            if (!(child instanceof Base node)) {
+                throw new DOMException(
+                        DOMException.WRONG_DOCUMENT_ERR, "the node is from another document");
+            }
+            if (node.parent != null) {
+                node.parent.children.list.remove(node);
+            }
+            add(node);
+            return node;
+        }
+
         void add(Base child) {
             child.parent = this;
             children.list.add(child);
@@ -91,6 +104,11 @@ final class Dom {
         @Override
         public String getNodeName() {
             return "#document";
+        }
+
+        @Override
+        public Element createElement(String tagName) {
+            return new ElementNode(tagName);
         }
 
         @Override
@@ -150,6 +168,12 @@ final class Dom {
         @Override
         public boolean hasAttribute(String attribute) {
             return attributes.getNamedItem(attribute) != null;
+        }
+
+        @Override
+        public void setAttribute(String attribute, String value) {
+            attributes.list.removeIf(existing -> existing.name.equals(attribute));
+            attributes.list.add(new AttrNode(attribute, value));
         }
 
         @Override

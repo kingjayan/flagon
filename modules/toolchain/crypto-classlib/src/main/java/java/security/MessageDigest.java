@@ -1,5 +1,6 @@
 package java.security;
 
+import java.nio.ByteBuffer;
 import java.util.Locale;
 
 public abstract class MessageDigest {
@@ -41,6 +42,18 @@ public abstract class MessageDigest {
 
     public final void update(byte[] bytes) {
         update(bytes, 0, bytes.length);
+    }
+
+    public final void update(ByteBuffer input) {
+        if (input.hasArray()) {
+            int at = input.position();
+            update(input.array(), input.arrayOffset() + at, input.limit() - at);
+            input.position(input.limit());
+        } else {
+            byte[] bytes = new byte[input.remaining()];
+            input.get(bytes);
+            update(bytes, 0, bytes.length);
+        }
     }
 
     public abstract byte[] digest();

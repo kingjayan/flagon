@@ -4,6 +4,7 @@ import static org.lwjgl.system.MemoryUtil.NULL;
 
 import dev.jayanpatel.flagon.lwjgl.internal.BitmapFont;
 import dev.jayanpatel.flagon.lwjgl.internal.TrueType;
+import dev.jayanpatel.flagon.lwjgl.system.PageLibrary;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.system.SharedLibrary;
 
 // sfnt, bdf and pcf faces on a java rasterizer, without hinting
 public class FreeType {
@@ -94,8 +96,8 @@ public class FreeType {
     public static final int FT_FSTYPE_NO_SUBSETTING = 0x100;
     public static final int FT_FSTYPE_BITMAP_EMBEDDING_ONLY = 0x200;
     public static final int FREETYPE_MAJOR = 2;
-    public static final int FREETYPE_MINOR = 13;
-    public static final int FREETYPE_PATCH = 2;
+    public static final int FREETYPE_MINOR = 14;
+    public static final int FREETYPE_PATCH = 3;
     public static final int FT_ADVANCE_FLAG_FAST_ONLY = 0x20000000;
     public static final int BDF_PROPERTY_TYPE_NONE = 0;
     public static final int BDF_PROPERTY_TYPE_ATOM = 1;
@@ -1028,12 +1030,11 @@ public class FreeType {
     public static final int FT_ENCODING_OLD_LATIN_2 = FT_ENC_TAG('l', 'a', 't', '2');
     public static final int FT_ENCODING_APPLE_ROMAN = FT_ENC_TAG('a', 'r', 'm', 'n');
 
-    // lwjgl 3.3.3 names these with a doubled prefix
-    public static final int FT_FT_LOAD_TARGET_NORMAL = FT_LOAD_TARGET_(FT_RENDER_MODE_NORMAL);
-    public static final int FT_FT_LOAD_TARGET_LIGHT = FT_LOAD_TARGET_(FT_RENDER_MODE_LIGHT);
-    public static final int FT_FT_LOAD_TARGET_MONO = FT_LOAD_TARGET_(FT_RENDER_MODE_MONO);
-    public static final int FT_FT_LOAD_TARGET_LCD = FT_LOAD_TARGET_(FT_RENDER_MODE_LCD);
-    public static final int FT_FT_LOAD_TARGET_LCD_V = FT_LOAD_TARGET_(FT_RENDER_MODE_LCD_V);
+    public static final int FT_LOAD_TARGET_NORMAL = FT_LOAD_TARGET_(FT_RENDER_MODE_NORMAL);
+    public static final int FT_LOAD_TARGET_LIGHT = FT_LOAD_TARGET_(FT_RENDER_MODE_LIGHT);
+    public static final int FT_LOAD_TARGET_MONO = FT_LOAD_TARGET_(FT_RENDER_MODE_MONO);
+    public static final int FT_LOAD_TARGET_LCD = FT_LOAD_TARGET_(FT_RENDER_MODE_LCD);
+    public static final int FT_LOAD_TARGET_LCD_V = FT_LOAD_TARGET_(FT_RENDER_MODE_LCD_V);
 
     public static final int FT_GLYPH_FORMAT_NONE = FT_IMAGE_TAG(0, 0, 0, 0);
     public static final int FT_GLYPH_FORMAT_COMPOSITE = FT_IMAGE_TAG('c', 'o', 'm', 'p');
@@ -1042,6 +1043,7 @@ public class FreeType {
     public static final int FT_GLYPH_FORMAT_PLOTTER = FT_IMAGE_TAG('p', 'l', 'o', 't');
     public static final int FT_GLYPH_FORMAT_SVG = FT_IMAGE_TAG('S', 'V', 'G', ' ');
 
+    private static final SharedLibrary LIBRARY = new PageLibrary("freetype");
     private static final List<Long> LIBRARIES = new ArrayList<>();
     private static final List<Face> FACES = new ArrayList<>();
 
@@ -1054,6 +1056,32 @@ public class FreeType {
         LIBRARIES.add(library);
         alibrary.put(alibrary.position(), library);
         return FT_Err_Ok;
+    }
+
+    public static SharedLibrary getLibrary() {
+        return LIBRARY;
+    }
+
+    public static void FT_Set_Transform(FT_Face face, FT_Matrix matrix, FT_Vector delta) {
+        face.face.transform(matrix == null ? new long[] {0x10000, 0, 0, 0x10000}
+                        : new long[] {matrix.xx(), matrix.xy(), matrix.yx(), matrix.yy()},
+                delta == null ? 0 : delta.x(), delta == null ? 0 : delta.y());
+    }
+
+    public static String FT_Error_String(int error_code) {
+        return null;
+    }
+
+    public static String FT_Get_Font_Format(FT_Face face) {
+        Face real = face.face;
+        if (real.font == null) {
+            return real.bitmaps.format;
+        }
+        return real.font.isCff() ? "CFF" : "TrueType";
+    }
+
+    public static int FT_Done_Library(long library) {
+        return FT_Done_FreeType(library);
     }
 
     public static int FT_Done_FreeType(long library) {

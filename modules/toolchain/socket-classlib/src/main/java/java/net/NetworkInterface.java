@@ -22,6 +22,18 @@ public final class NetworkInterface {
         return address != null && address.isLoopbackAddress() ? LOOPBACK : null;
     }
 
+    public static NetworkInterface getByIndex(int index) throws SocketException {
+        return index == 1 ? LOOPBACK : null;
+    }
+
+    public int getIndex() {
+        return 1;
+    }
+
+    public boolean isVirtual() {
+        return false;
+    }
+
     public String getName() {
         return "lo";
     }

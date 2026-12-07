@@ -98,6 +98,10 @@ final class Face {
     int outlineFlags;
     int subglyphs;
     long[] x = new long[0];
+    // FT_Set_Transform's 16.16 matrix and 26.6 delta
+    private long[] matrix = {0x10000, 0, 0, 0x10000};
+    private long deltaX;
+    private long deltaY;
     long[] y = new long[0];
     byte[] tags = new byte[0];
     short[] ends = new short[0];
@@ -503,6 +507,9 @@ final class Face {
             advance.set(horiAdvance, 0);
         }
         linear(flags);
+        if (!unscaled) {
+            transformed();
+        }
         if (unscaled || format != FT_GLYPH_FORMAT_OUTLINE) {
             return FT_Err_Ok;
         }
@@ -895,6 +902,35 @@ final class Face {
     }
 
     // cff points are whole font units before scaling, as freetype keeps them
+    void transform(long[] matrix, long deltaX, long deltaY) {
+        this.matrix = matrix;
+        this.deltaX = deltaX;
+        this.deltaY = deltaY;
+    }
+
+    // FT_Load_Glyph moves a scaled outline and turns its advance; metrics stay as loaded
+    private void transformed() {
+        boolean turned = matrix[0] != 0x10000 || matrix[1] != 0 || matrix[2] != 0
+                || matrix[3] != 0x10000;
+        boolean outline = format == FT_GLYPH_FORMAT_OUTLINE;
+        for (int point = 0; outline && point < points; point++) {
+            long px = x[point];
+            long py = y[point];
+            if (turned) {
+                px = mulFix(x[point], matrix[0]) + mulFix(y[point], matrix[1]);
+                py = mulFix(x[point], matrix[2]) + mulFix(y[point], matrix[3]);
+            }
+            x[point] = px + deltaX;
+            y[point] = py + deltaY;
+        }
+        if (turned) {
+            long ax = advance.x();
+            long ay = advance.y();
+            advance.set(mulFix(ax, matrix[0]) + mulFix(ay, matrix[1]),
+                    mulFix(ax, matrix[2]) + mulFix(ay, matrix[3]));
+        }
+    }
+
     private void copy(TrueType.Outline outline, long sx, long sy, boolean floor) {
         points = outline.size;
         contours = outline.contours;

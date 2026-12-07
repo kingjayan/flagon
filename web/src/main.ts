@@ -1,8 +1,9 @@
 import {
     argvOf,
-    BUNDLES,
+    bundles,
     bundleUrlOf,
     describeUnknown,
+    loadApps,
     readRequest,
     runBundle,
     supportsWasmGc,
@@ -46,7 +47,8 @@ const ui = {
 };
 
 const log = new Log(element<HTMLPreElement>('#log'));
-const workbench = await isWorkbench();
+const apps = await loadApps();
+const workbench = isWorkbench(apps.length > 0);
 let frames: Frames | undefined;
 let stalls: Stalls | undefined;
 
@@ -116,7 +118,7 @@ function addPhase(phase: string, detail: string): void {
 const programsKey = (bundle: string): string => `flagon:programs:${bundle}`;
 
 async function fetchCatalog(bundle: string): Promise<Entry[]> {
-    if (!BUNDLES.includes(bundle)) {
+    if (!bundles().includes(bundle)) {
         return [];
     }
     try {
@@ -284,6 +286,9 @@ function start(): void {
 
 ui.app.dataset.view = workbench ? 'workbench' : 'demos';
 ui.programLabel.textContent = workbench ? 'Program' : 'Demo';
+for (const app of apps) {
+    ui.bundle.add(new Option(`${app} (make app)`, app));
+}
 ui.bundle.value = request.bundle;
 ui.backend.value = request.backend;
 ui.args.value = request.args.join(' ');

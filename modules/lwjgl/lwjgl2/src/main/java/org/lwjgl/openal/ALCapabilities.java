@@ -46,6 +46,10 @@ public final class ALCapabilities {
     public final boolean AL_SOFT_UHJ;
     public final boolean AL_SOFT_UHJ_ex;
     public final boolean AL_SOFTX_hold_on_disconnect;
+    public final boolean AL_EXT_32bit_formats;
+    public final boolean AL_EXT_debug;
+    public final boolean AL_EXT_direct_context;
+    public final boolean AL_SOFT_bformat_hoa;
 
     ALCapabilities() {
         this.OpenAL10 = true;
@@ -93,5 +97,9 @@ public final class ALCapabilities {
         this.AL_SOFT_UHJ = false;
         this.AL_SOFT_UHJ_ex = false;
         this.AL_SOFTX_hold_on_disconnect = false;
+        this.AL_EXT_32bit_formats = false;
+        this.AL_EXT_debug = false;
+        this.AL_EXT_direct_context = false;
+        this.AL_SOFT_bformat_hoa = false;
     }
 }

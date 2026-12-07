@@ -80,6 +80,10 @@ public final class ClassLoaders {
         return getResource(null, name);
     }
 
+    public static Enumeration<URL> getSystemResources(String name) {
+        return getResources(null, name);
+    }
+
     private static void say(String warning) {
         try {
             Platforms.get().console().warn("flagon: " + warning);

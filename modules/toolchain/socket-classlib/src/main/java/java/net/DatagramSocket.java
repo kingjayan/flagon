@@ -45,6 +45,54 @@ public class DatagramSocket implements java.io.Closeable {
     public void setBroadcast(boolean on) throws SocketException {
     }
 
+    public boolean getBroadcast() throws SocketException {
+        return false;
+    }
+
+    public void setReuseAddress(boolean on) throws SocketException {
+    }
+
+    public boolean getReuseAddress() throws SocketException {
+        return false;
+    }
+
+    public void setSendBufferSize(int size) throws SocketException {
+    }
+
+    public int getSendBufferSize() throws SocketException {
+        return 0;
+    }
+
+    public void setReceiveBufferSize(int size) throws SocketException {
+    }
+
+    public int getReceiveBufferSize() throws SocketException {
+        return 0;
+    }
+
+    public void setTrafficClass(int value) throws SocketException {
+    }
+
+    public int getTrafficClass() throws SocketException {
+        return 0;
+    }
+
+    public boolean isBound() {
+        return false;
+    }
+
+    public SocketAddress getRemoteSocketAddress() {
+        return null;
+    }
+
+    public InetAddress getLocalAddress() {
+        return null;
+    }
+
+    public SocketAddress getLocalSocketAddress() {
+        return null;
+    }
+
     public int getLocalPort() {
         return -1;
     }

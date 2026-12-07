@@ -36,7 +36,27 @@ declare global {
     }
 }
 
-export const BUNDLES = ['sandbox', 'example', 'app'];
+const BUILT_IN = ['sandbox', 'example'];
+
+// the programs make app built, one bundle each
+let apps: string[] = [];
+
+export async function loadApps(): Promise<string[]> {
+    try {
+        const response = await fetch('/flagon/apps.json');
+        const read: unknown = isServed(response) ? await response.json() : [];
+        apps = Array.isArray(read) ? read.filter((name) => typeof name === 'string') : [];
+    } catch {
+        apps = [];
+    }
+    return apps;
+}
+
+export function bundles(): string[] {
+    return [...BUILT_IN, ...apps];
+}
+
+export const NO_APPS = "put a program's JARs in vendor/<name>/ and run 'make app'";
 
 export type Backend = 'js' | 'wasm';
 
@@ -95,7 +115,7 @@ export function argvOf(request: Request): string[] {
 }
 
 export function bundleUrlOf(bundle: string, backend: string): string | undefined {
-    if (!BUNDLES.includes(bundle) || !isBackend(backend)) {
+    if (!bundles().includes(bundle) || !isBackend(backend)) {
         return undefined;
     }
     if (backend === 'js') {
@@ -105,9 +125,11 @@ export function bundleUrlOf(bundle: string, backend: string): string | undefined
 }
 
 export function describeUnknown(bundle: string, backend: string): string {
-    return BUNDLES.includes(bundle)
-        ? `no backend named '${backend}'; try ${BACKENDS.join(', ')}`
-        : `no bundle named '${bundle}'; try ${BUNDLES.join(', ')}`;
+    if (bundles().includes(bundle)) {
+        return `no backend named '${backend}'; try ${BACKENDS.join(', ')}`;
+    }
+    const known = `no bundle named '${bundle}'; try ${bundles().join(', ')}`;
+    return apps.length > 0 ? known : `${known}, or ${NO_APPS}`;
 }
 
 export class MissingBundle extends Error {}
@@ -186,11 +208,7 @@ async function checkMissing(url: string): Promise<MissingBundle | undefined> {
     if (isServed(response)) {
         return undefined;
     }
-    return new MissingBundle(
-        /\/app\.(?:js|wasm)$/.test(url)
-            ? "there is no application bundle yet: put a jar in vendor/ and run 'make app'"
-            : `there is no bundle at ${url}: run 'make bundles'`,
-    );
+    return new MissingBundle(`there is no bundle at ${url}: run 'make bundles'`);
 }
 
 const TEAVM_EXPORT_PREFIX = 'teavm';

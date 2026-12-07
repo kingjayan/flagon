@@ -1,5 +1,6 @@
 package org.lwjgl.opengl;
 
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
 import dev.jayanpatel.flagon.lwjgl.internal.MappedBuffers;
 import dev.jayanpatel.flagon.lwjgl.internal.Framebuffers;
 import dev.jayanpatel.flagon.lwjgl.internal.GLEnums;
@@ -516,6 +517,31 @@ public class GL30C extends GL21 {
     public static ByteBuffer glMapBufferRange(int target, long offset, long length, int access,
                                               ByteBuffer old_buffer) {
         return glMapBufferRange(target, offset, length, access);
+    }
+
+    public static long nglMapBufferRange(int target, long offset, long length, int access) {
+        ByteBuffer mapped = glMapBufferRange(target, offset, length, access);
+        return mapped == null ? 0L : Addresses.of(mapped);
+    }
+
+    // webgl 2 keeps one mask and one blend switch for every draw buffer; buffer 0 sets them
+    public static void glColorMaski(int buffer, boolean red, boolean green, boolean blue,
+                                    boolean alpha) {
+        if (buffer == 0) {
+            glColorMask(red, green, blue, alpha);
+        }
+    }
+
+    public static void glEnablei(int target, int index) {
+        if (index == 0) {
+            glEnable(target);
+        }
+    }
+
+    public static void glDisablei(int target, int index) {
+        if (index == 0) {
+            glDisable(target);
+        }
     }
 
     public static void glFlushMappedBufferRange(int target, long offset, long length) {

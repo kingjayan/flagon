@@ -2,6 +2,7 @@ package dev.jayanpatel.flagon.platform;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 
 public final class Files {
@@ -14,6 +15,10 @@ public final class Files {
     }
 
     public static FileChannel getChannel(FileOutputStream stream) {
+        throw refuse();
+    }
+
+    public static FileChannel getChannel(RandomAccessFile file) {
         throw refuse();
     }
 

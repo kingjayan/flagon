@@ -216,24 +216,22 @@ async function placeOf(log: Locator): Promise<{ top: number; height: number; sho
 }
 
 test.describe('app bundle', () => {
-    test('lists app bundle', async ({ page }) => {
+    test('lists app bundles', async ({ page }) => {
+        await page.route('**/flagon/apps.json', (route) => route.fulfill({ json: ['demo'] }));
         await page.goto('/');
         const options = page.locator('#bundle option');
 
         await expect(options).toHaveCount(3);
-        await expect(options.nth(2)).toHaveAttribute('value', 'app');
+        await expect(options.nth(2)).toHaveAttribute('value', 'demo');
     });
 
     test('explains missing app', async ({ page }) => {
-        const built = await page.request.head('/flagon/wasm/app.wasm');
-        const isBundle =
-            built.ok() && !(built.headers()['content-type'] ?? '').includes('text/html');
-        test.skip(isBundle, 'a jar has been built here, so there is nothing to report');
-        await page.goto('/?bundle=app');
+        await page.route('**/flagon/apps.json', (route) => route.fulfill({ json: [] }));
+        await page.goto('/?bundle=demo');
         await expect(page.getByTestId('state')).toHaveText('failed', { timeout: 30_000 });
 
         await expect(page.getByTestId('log')).toContainText(
-            "put a jar in vendor/ and run 'make app'",
+            "put a program's JARs in vendor/<name>/ and run 'make app'",
         );
     });
 });

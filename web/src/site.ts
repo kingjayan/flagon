@@ -81,7 +81,7 @@ export const keyOf = (choice: Choice): string => `${choice.bundle}/${choice.prog
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-export async function isWorkbench(): Promise<boolean> {
+export function isWorkbench(hasApps: boolean): boolean {
     const view = new URLSearchParams(location.search).get('view');
     if (view === 'all' || view === 'demos') {
         return view === 'all';
@@ -89,9 +89,5 @@ export async function isWorkbench(): Promise<boolean> {
     if (LOOPBACK.has(location.hostname)) {
         return true;
     }
-    try {
-        return (await fetch('/flagon/app.catalog.json', { method: 'HEAD' })).ok;
-    } catch {
-        return false;
-    }
+    return hasApps;
 }

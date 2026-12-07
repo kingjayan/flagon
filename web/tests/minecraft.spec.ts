@@ -1,15 +1,15 @@
 // needs a display
-// needs the game in vendor/
+// needs the game in vendor/1.8.9/
 import { test, expect } from '@playwright/test';
 import type { LooseFiles } from '../src/pack';
 
 for (const backend of ['wasm', 'js']) {
     test(`1.8.9 menu on ${backend}`, async ({ page, request, browserName }) => {
         test.skip(browserName !== 'chromium', 'the milestone is chromium');
-        const catalog = await request.get('/flagon/app.catalog.json');
+        const catalog = await request.get('/flagon/1.8.9.catalog.json');
         const minecraft =
             catalog.ok() && (await catalog.text()).includes('net.minecraft.client.main.Main');
-        test.skip(!minecraft, "no 1.8.9 app bundle; put its jars in vendor/ and run 'make app'");
+        test.skip(!minecraft, "no 1.8.9 bundle; run 'make minecraft app'");
         test.setTimeout(180_000);
 
         const logged: string[] = [];
@@ -17,7 +17,7 @@ for (const backend of ['wasm', 'js']) {
         // music loads loose when the menu plays it
         const music: number[] = [];
         page.on('response', (response) => {
-            if (response.url().includes('/app.files/')) {
+            if (response.url().includes('/1.8.9.files/')) {
                 music.push(response.status());
             }
         });
@@ -37,7 +37,7 @@ for (const backend of ['wasm', 'js']) {
                 },
             });
         });
-        await page.goto(`/play/?backend=${backend}&program=main`);
+        await page.goto(`/play/?bundle=1.8.9&backend=${backend}&program=main`);
 
         await expect
             .poll(() => logged.some((line) => line.includes('Sound engine started')), {

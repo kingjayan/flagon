@@ -1,0 +1,3 @@
+# programs shared for testing: each vendor/<name>/ repo holds its jar, deps/ and glob lists
+# add one with: git submodule add -f <url> vendor/<name>
+# minecraft versions are downloaded instead: make minecraft MINECRAFT=<version>

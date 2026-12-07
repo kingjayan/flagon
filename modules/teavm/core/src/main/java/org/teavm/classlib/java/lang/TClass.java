@@ -577,6 +577,10 @@ public final class TClass<T> extends TObject implements TGenericDeclaration, TTy
         return TClassLoader.getSystemClassLoader();
     }
 
+    public TModule getModule() {
+        return TModule.of(getName());
+    }
+
     public static TClass<?> forName(TString name) throws TClassNotFoundException {
         if (nameMap == null) {
             fillNameMap();

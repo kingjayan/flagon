@@ -1,15 +1,20 @@
 package org.lwjgl;
 
 import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
+import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.LongBuffer;
+import java.util.Objects;
+import org.lwjgl.system.CustomBuffer;
 import org.lwjgl.system.Pointer;
 
-public final class PointerBuffer implements Pointer {
+// lwjgl 2 callers see PointerBuffer returns, lwjgl 3 callers CustomBuffer ones
+public final class PointerBuffer extends CustomBuffer<PointerBuffer> {
     private final LongBuffer addresses;
 
     private PointerBuffer(LongBuffer addresses) {
+        super(addresses.capacity());
         this.addresses = addresses;
     }
 
@@ -23,66 +28,51 @@ public final class PointerBuffer implements Pointer {
         return new PointerBuffer(Addresses.derive(source.asLongBuffer(), source, 0));
     }
 
-    public int capacity() {
-        return addresses.capacity();
+    @Override
+    public int sizeof() {
+        return Long.BYTES;
     }
 
-    public int position() {
-        return addresses.position();
-    }
-
+    @Override
     public PointerBuffer position(int position) {
-        addresses.position(position);
-        return this;
+        return super.position(position);
     }
 
-    public int limit() {
-        return addresses.limit();
-    }
-
+    @Override
     public PointerBuffer limit(int limit) {
-        addresses.limit(limit);
-        return this;
+        return super.limit(limit);
     }
 
-    public int remaining() {
-        return addresses.remaining();
-    }
-
-    public boolean hasRemaining() {
-        return addresses.hasRemaining();
-    }
-
+    @Override
     public PointerBuffer clear() {
-        addresses.clear();
-        return this;
+        return super.clear();
     }
 
+    @Override
     public PointerBuffer flip() {
-        addresses.flip();
-        return this;
+        return super.flip();
     }
 
+    @Override
     public PointerBuffer rewind() {
-        addresses.rewind();
-        return this;
+        return super.rewind();
     }
 
     public long get() {
-        return addresses.get();
+        return addresses.get(next());
     }
 
     public long get(int index) {
-        return addresses.get(index);
+        return addresses.get(checked(index));
     }
 
     public PointerBuffer put(long value) {
-        addresses.put(value);
+        addresses.put(next(), value);
         return this;
     }
 
     public PointerBuffer put(int index, long value) {
-        addresses.put(index, value);
+        addresses.put(checked(index), value);
         return this;
     }
 
@@ -90,12 +80,40 @@ public final class PointerBuffer implements Pointer {
         return put(value.address());
     }
 
+    public PointerBuffer put(Buffer value) {
+        return put(Addresses.of(value));
+    }
+
+    public PointerBuffer put(int index, Buffer value) {
+        return put(index, Addresses.of(value));
+    }
+
+    public PointerBuffer put(ByteBuffer value) {
+        return put(Addresses.of(value));
+    }
+
+    public PointerBuffer put(int index, ByteBuffer value) {
+        return put(index, Addresses.of(value));
+    }
+
     public ByteBuffer getByteBuffer(int index, int size) {
-        return Addresses.bytes(addresses.get(index), size);
+        return Addresses.bytes(addresses.get(checked(index)), size);
     }
 
     @Override
     public long address() {
-        return Addresses.of(addresses);
+        return Addresses.of(addresses, position());
+    }
+
+    @Override
+    public long address0() {
+        return Addresses.of(addresses, 0);
+    }
+
+    @Override
+    public PointerBuffer slice(int index, int length) {
+        Objects.checkFromIndexSize(index, length, capacity());
+        return create(Addresses.bytes(Addresses.of(addresses, index), length * Long.BYTES)
+                .order(ByteOrder.nativeOrder()));
     }
 }

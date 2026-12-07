@@ -84,6 +84,21 @@ class WriteResourcePackTest {
     }
 
     @Test
+    void readsTheDepsAsJarsAndSkipsDotFolders(@TempDir Path work) throws IOException {
+        jar(work.resolve("game.jar"), Map.of("shared.txt", "game"));
+        Files.createDirectories(work.resolve("deps"));
+        jar(work.resolve("deps/library.jar"), Map.of("shared.txt", "library", "only.txt", "deps"));
+        Files.createDirectories(work.resolve(".git"));
+        Files.writeString(work.resolve(".git/HEAD"), "ref: refs/heads/main");
+
+        var packed = WriteResourcePack.collect(work);
+
+        assertEquals(Set.of("shared.txt", "only.txt"), packed.keySet());
+        assertEquals(work.resolve("game.jar"), packed.get("shared.txt").source());
+        assertFalse(packed.get("only.txt").shipped());
+    }
+
+    @Test
     void marksAShippedFileInThePack(@TempDir Path work) throws IOException {
         jar(work.resolve("game.jar"), Map.of("inside.txt", "jar"));
         Files.createDirectories(work.resolve("assets"));

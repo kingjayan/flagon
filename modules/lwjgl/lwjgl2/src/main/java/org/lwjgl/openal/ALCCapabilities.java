@@ -20,6 +20,9 @@ public final class ALCCapabilities {
     public final boolean ALC_SOFT_output_mode;
     public final boolean ALC_SOFT_pause_device;
     public final boolean ALC_SOFT_reopen_device;
+    public final boolean ALC_EXT_debug;
+    public final boolean ALC_EXT_direct_context;
+    public final boolean ALC_SOFT_system_events;
 
     ALCCapabilities() {
         this.OpenALC10 = true;
@@ -41,5 +44,8 @@ public final class ALCCapabilities {
         this.ALC_SOFT_output_mode = false;
         this.ALC_SOFT_pause_device = false;
         this.ALC_SOFT_reopen_device = false;
+        this.ALC_EXT_debug = false;
+        this.ALC_EXT_direct_context = false;
+        this.ALC_SOFT_system_events = false;
     }
 }

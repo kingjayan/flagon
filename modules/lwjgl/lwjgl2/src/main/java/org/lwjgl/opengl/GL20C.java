@@ -12,6 +12,7 @@ import dev.jayanpatel.flagon.platform.graphics.GraphicsDevice;
 import dev.jayanpatel.flagon.platform.graphics.ShaderStage;
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
@@ -549,6 +550,13 @@ public class GL20C extends GL15 {
                     : text(Addresses.bytes(address, size)));
         }
         glShaderSource(shader, source);
+    }
+
+    public static void nglShaderSource(int shader, int count, long strings, long length) {
+        glShaderSource(shader, PointerBuffer.create(Addresses.bytes(strings, count * Long.BYTES)
+                        .order(ByteOrder.nativeOrder())),
+                length == 0 ? null : Addresses.bytes(length, count * Integer.BYTES)
+                        .order(ByteOrder.nativeOrder()).asIntBuffer());
     }
 
     public static void glShaderSource(int shader, PointerBuffer strings, int[] length) {
