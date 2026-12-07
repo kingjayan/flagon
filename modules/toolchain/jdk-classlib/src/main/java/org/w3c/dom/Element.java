@@ -8,5 +8,7 @@ public interface Element extends Node {
 
     boolean hasAttribute(String name);
 
+    void setAttribute(String name, String value) throws DOMException;
+
     NodeList getElementsByTagName(String name);
 }

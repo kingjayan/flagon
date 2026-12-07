@@ -20,6 +20,41 @@ public final class ManagementFactory {
     private ManagementFactory() {
     }
 
+    // the browser collects garbage out of sight
+    public static List<GarbageCollectorMXBean> getGarbageCollectorMXBeans() {
+        return Collections.emptyList();
+    }
+
+    public static ThreadMXBean getThreadMXBean() {
+        return new ThreadMXBean() {
+            @Override
+            public ThreadInfo[] dumpAllThreads(boolean lockedMonitors,
+                                               boolean lockedSynchronizers) {
+                return new ThreadInfo[] {new ThreadInfo(Thread.currentThread())};
+            }
+
+            @Override
+            public boolean isObjectMonitorUsageSupported() {
+                return false;
+            }
+
+            @Override
+            public boolean isSynchronizerUsageSupported() {
+                return false;
+            }
+
+            @Override
+            public int getThreadCount() {
+                return Thread.activeCount();
+            }
+
+            @Override
+            public long[] getAllThreadIds() {
+                return new long[] {Thread.currentThread().threadId()};
+            }
+        };
+    }
+
     public static RuntimeMXBean getRuntimeMXBean() {
         return new RuntimeMXBean() {
             @Override

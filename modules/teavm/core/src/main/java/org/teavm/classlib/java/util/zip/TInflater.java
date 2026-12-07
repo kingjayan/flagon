@@ -19,6 +19,7 @@ package org.teavm.classlib.java.util.zip;
 import com.jcraft.jzlib.GZIPException;
 import com.jcraft.jzlib.Inflater;
 import com.jcraft.jzlib.JZlib;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import org.teavm.classlib.java.lang.TAutoCloseable;
 
@@ -29,6 +30,7 @@ public class TInflater implements TAutoCloseable {
     int inRead;
     private boolean needsDictionary;
     private Inflater impl;
+    private ByteBuffer inputBuffer;
 
     public TInflater() {
         this(false);
@@ -74,6 +76,23 @@ public class TInflater implements TAutoCloseable {
             throw new IllegalStateException();
         }
         return impl.getTotalOut();
+    }
+
+    public void setInput(ByteBuffer input) {
+        byte[] bytes = new byte[input.remaining()];
+        input.duplicate().get(bytes);
+        setInput(bytes, 0, bytes.length);
+        inputBuffer = input;
+    }
+
+    public int inflate(ByteBuffer output) throws TDataFormatException {
+        byte[] bytes = new byte[output.remaining()];
+        int n = inflate(bytes, 0, bytes.length);
+        output.put(bytes, 0, n);
+        if (inputBuffer != null) {
+            inputBuffer.position(inputBuffer.limit() - getRemaining());
+        }
+        return n;
     }
 
     public int getRemaining() {
@@ -185,6 +204,7 @@ public class TInflater implements TAutoCloseable {
     }
 
     public void setInput(byte[] buf, int off, int nbytes) {
+        inputBuffer = null;
         if (impl == null) {
             throw new IllegalStateException();
         }

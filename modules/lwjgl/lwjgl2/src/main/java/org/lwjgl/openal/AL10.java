@@ -1061,4 +1061,425 @@ public class AL10 {
                 state().fail(AL_INVALID_ENUM);
         }
     }
+
+    // AL_EXT_direct_context, which ALCapabilities reports absent
+    static UnsupportedOperationException direct() {
+        return new UnsupportedOperationException("AL_EXT_direct_context is not supported");
+    }
+
+    public static int alGetErrorDirect(long context) {
+        throw direct();
+    }
+
+    public static void alEnableDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alDisableDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static boolean alIsEnabledDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static boolean alGetBooleanDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static int alGetIntegerDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static float alGetFloatDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static double alGetDoubleDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alGetBooleanvDirect(long context, int arg1, ByteBuffer arg2) {
+        throw direct();
+    }
+
+    public static void alGetIntegervDirect(long context, int arg1, IntBuffer arg2) {
+        throw direct();
+    }
+
+    public static void alGetFloatvDirect(long context, int arg1, FloatBuffer arg2) {
+        throw direct();
+    }
+
+    public static void alGetDoublevDirect(long context, int arg1, DoubleBuffer arg2) {
+        throw direct();
+    }
+
+    public static String alGetStringDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alDistanceModelDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alDopplerFactorDirect(long context, float arg1) {
+        throw direct();
+    }
+
+    public static void alListenerfDirect(long context, int arg1, float arg2) {
+        throw direct();
+    }
+
+    public static void alListeneriDirect(long context, int arg1, int arg2) {
+        throw direct();
+    }
+
+    public static void alListener3fDirect(long context, int arg1, float arg2, float arg3,
+                                          float arg4) {
+        throw direct();
+    }
+
+    public static void alListenerfvDirect(long context, int arg1, FloatBuffer arg2) {
+        throw direct();
+    }
+
+    public static void alGetListenerfDirect(long context, int arg1, FloatBuffer arg2) {
+        throw direct();
+    }
+
+    public static float alGetListenerfDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alGetListeneriDirect(long context, int arg1, IntBuffer arg2) {
+        throw direct();
+    }
+
+    public static int alGetListeneriDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alGetListener3fDirect(long context, int arg1, FloatBuffer arg2,
+                                             FloatBuffer arg3, FloatBuffer arg4) {
+        throw direct();
+    }
+
+    public static void alGetListenerfvDirect(long context, int arg1, FloatBuffer arg2) {
+        throw direct();
+    }
+
+    public static void alGenSourcesDirect(long context, IntBuffer arg1) {
+        throw direct();
+    }
+
+    public static int alGenSourcesDirect(long context) {
+        throw direct();
+    }
+
+    public static void alDeleteSourcesDirect(long context, IntBuffer arg1) {
+        throw direct();
+    }
+
+    public static void alDeleteSourcesDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static boolean alIsSourceDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alSourcefDirect(long context, int arg1, int arg2, float arg3) {
+        throw direct();
+    }
+
+    public static void alSource3fDirect(long context, int arg1, int arg2, float arg3, float arg4,
+                                        float arg5) {
+        throw direct();
+    }
+
+    public static void alSourcefvDirect(long context, int arg1, int arg2, FloatBuffer arg3) {
+        throw direct();
+    }
+
+    public static void alSourceiDirect(long context, int arg1, int arg2, int arg3) {
+        throw direct();
+    }
+
+    public static void alGetSourcefDirect(long context, int arg1, int arg2, FloatBuffer arg3) {
+        throw direct();
+    }
+
+    public static float alGetSourcefDirect(long context, int arg1, int arg2) {
+        throw direct();
+    }
+
+    public static void alGetSource3fDirect(long context, int arg1, int arg2, FloatBuffer arg3,
+                                           FloatBuffer arg4, FloatBuffer arg5) {
+        throw direct();
+    }
+
+    public static void alGetSourcefvDirect(long context, int arg1, int arg2, FloatBuffer arg3) {
+        throw direct();
+    }
+
+    public static void alGetSourceiDirect(long context, int arg1, int arg2, IntBuffer arg3) {
+        throw direct();
+    }
+
+    public static int alGetSourceiDirect(long context, int arg1, int arg2) {
+        throw direct();
+    }
+
+    public static void alGetSourceivDirect(long context, int arg1, int arg2, IntBuffer arg3) {
+        throw direct();
+    }
+
+    public static void alSourceQueueBuffersDirect(long context, int arg1, IntBuffer arg2) {
+        throw direct();
+    }
+
+    public static void alSourceQueueBuffersDirect(long context, int arg1, int arg2) {
+        throw direct();
+    }
+
+    public static void alSourceUnqueueBuffersDirect(long context, int arg1, IntBuffer arg2) {
+        throw direct();
+    }
+
+    public static int alSourceUnqueueBuffersDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alSourcePlayDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alSourcePauseDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alSourceStopDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alSourceRewindDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alSourcePlayvDirect(long context, IntBuffer arg1) {
+        throw direct();
+    }
+
+    public static void alSourcePausevDirect(long context, IntBuffer arg1) {
+        throw direct();
+    }
+
+    public static void alSourceStopvDirect(long context, IntBuffer arg1) {
+        throw direct();
+    }
+
+    public static void alSourceRewindvDirect(long context, IntBuffer arg1) {
+        throw direct();
+    }
+
+    public static void alGenBuffersDirect(long context, IntBuffer arg1) {
+        throw direct();
+    }
+
+    public static int alGenBuffersDirect(long context) {
+        throw direct();
+    }
+
+    public static void alDeleteBuffersDirect(long context, IntBuffer arg1) {
+        throw direct();
+    }
+
+    public static void alDeleteBuffersDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static boolean alIsBufferDirect(long context, int arg1) {
+        throw direct();
+    }
+
+    public static void alGetBufferfDirect(long context, int arg1, int arg2, FloatBuffer arg3) {
+        throw direct();
+    }
+
+    public static float alGetBufferfDirect(long context, int arg1, int arg2) {
+        throw direct();
+    }
+
+    public static void alGetBufferiDirect(long context, int arg1, int arg2, IntBuffer arg3) {
+        throw direct();
+    }
+
+    public static int alGetBufferiDirect(long context, int arg1, int arg2) {
+        throw direct();
+    }
+
+    public static void alBufferDataDirect(long context, int arg1, int arg2, ByteBuffer arg3,
+                                          int arg4) {
+        throw direct();
+    }
+
+    public static void alBufferDataDirect(long context, int arg1, int arg2, ShortBuffer arg3,
+                                          int arg4) {
+        throw direct();
+    }
+
+    public static void alBufferDataDirect(long context, int arg1, int arg2, IntBuffer arg3,
+                                          int arg4) {
+        throw direct();
+    }
+
+    public static void alBufferDataDirect(long context, int arg1, int arg2, FloatBuffer arg3,
+                                          int arg4) {
+        throw direct();
+    }
+
+    public static int alGetEnumValueDirect(long context, ByteBuffer arg1) {
+        throw direct();
+    }
+
+    public static int alGetEnumValueDirect(long context, CharSequence arg1) {
+        throw direct();
+    }
+
+    public static long alGetProcAddressDirect(long context, ByteBuffer arg1) {
+        throw direct();
+    }
+
+    public static long alGetProcAddressDirect(long context, CharSequence arg1) {
+        throw direct();
+    }
+
+    public static boolean alIsExtensionPresentDirect(long context, ByteBuffer arg1) {
+        throw direct();
+    }
+
+    public static boolean alIsExtensionPresentDirect(long context, CharSequence arg1) {
+        throw direct();
+    }
+
+    public static void alGetIntegervDirect(long context, int arg1, int[] arg2) {
+        throw direct();
+    }
+
+    public static void alGetFloatvDirect(long context, int arg1, float[] arg2) {
+        throw direct();
+    }
+
+    public static void alGetDoublevDirect(long context, int arg1, double[] arg2) {
+        throw direct();
+    }
+
+    public static void alListenerfvDirect(long context, int arg1, float[] arg2) {
+        throw direct();
+    }
+
+    public static void alGetListenerfDirect(long context, int arg1, float[] arg2) {
+        throw direct();
+    }
+
+    public static void alGetListeneriDirect(long context, int arg1, int[] arg2) {
+        throw direct();
+    }
+
+    public static void alGetListener3fDirect(long context, int arg1, float[] arg2, float[] arg3,
+                                             float[] arg4) {
+        throw direct();
+    }
+
+    public static void alGetListenerfvDirect(long context, int arg1, float[] arg2) {
+        throw direct();
+    }
+
+    public static void alGenSourcesDirect(long context, int[] arg1) {
+        throw direct();
+    }
+
+    public static void alDeleteSourcesDirect(long context, int[] arg1) {
+        throw direct();
+    }
+
+    public static void alSourcefvDirect(long context, int arg1, int arg2, float[] arg3) {
+        throw direct();
+    }
+
+    public static void alGetSourcefDirect(long context, int arg1, int arg2, float[] arg3) {
+        throw direct();
+    }
+
+    public static void alGetSource3fDirect(long context, int arg1, int arg2, float[] arg3,
+                                           float[] arg4, float[] arg5) {
+        throw direct();
+    }
+
+    public static void alGetSourcefvDirect(long context, int arg1, int arg2, float[] arg3) {
+        throw direct();
+    }
+
+    public static void alGetSourceiDirect(long context, int arg1, int arg2, int[] arg3) {
+        throw direct();
+    }
+
+    public static void alGetSourceivDirect(long context, int arg1, int arg2, int[] arg3) {
+        throw direct();
+    }
+
+    public static void alSourceQueueBuffersDirect(long context, int arg1, int[] arg2) {
+        throw direct();
+    }
+
+    public static void alSourceUnqueueBuffersDirect(long context, int arg1, int[] arg2) {
+        throw direct();
+    }
+
+    public static void alSourcePlayvDirect(long context, int[] arg1) {
+        throw direct();
+    }
+
+    public static void alSourcePausevDirect(long context, int[] arg1) {
+        throw direct();
+    }
+
+    public static void alSourceStopvDirect(long context, int[] arg1) {
+        throw direct();
+    }
+
+    public static void alSourceRewindvDirect(long context, int[] arg1) {
+        throw direct();
+    }
+
+    public static void alGenBuffersDirect(long context, int[] arg1) {
+        throw direct();
+    }
+
+    public static void alDeleteBuffersDirect(long context, int[] arg1) {
+        throw direct();
+    }
+
+    public static void alGetBufferfDirect(long context, int arg1, int arg2, float[] arg3) {
+        throw direct();
+    }
+
+    public static void alGetBufferiDirect(long context, int arg1, int arg2, int[] arg3) {
+        throw direct();
+    }
+
+    public static void alBufferDataDirect(long context, int arg1, int arg2, short[] arg3,
+                                          int arg4) {
+        throw direct();
+    }
+
+    public static void alBufferDataDirect(long context, int arg1, int arg2, int[] arg3, int arg4) {
+        throw direct();
+    }
+
+    public static void alBufferDataDirect(long context, int arg1, int arg2, float[] arg3,
+                                          int arg4) {
+        throw direct();
+    }
 }

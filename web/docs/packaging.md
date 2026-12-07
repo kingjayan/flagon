@@ -60,7 +60,7 @@ A library that calls methods or reads fields by name needs its classes in `refle
 
 The files take one glob per line. `*` stops at a package boundary and `**` does not. A line that starts with `#` is a comment.
 
-`bundle.properties` sets `compilerMemory` and `fastAnalysis` for the program, one `key=value` per line. `make minecraft` sets `fastAnalysis=true` for versions that need Java 17 or later.
+`bundle.properties` sets `compilerMemory` and `fastAnalysis` for the program, one `key=value` per line. `make minecraft` sets `fastAnalysis=true` and `compilerMemory=11264` for versions that need Java 17 or later.
 
 ```text
 # vendor/my-tool/reflect.txt

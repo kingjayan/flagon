@@ -26,8 +26,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +48,11 @@ public final class VulkanSources {
     private static final Set<String> HANDLES = Set.of("VkInstance", "VkPhysicalDevice",
             "VkDevice", "VkQueue", "VkCommandBuffer");
     private static final Pattern VENDOR = Pattern.compile(".*[a-z0-9][A-Z]{2,}");
+    // extension structs games chain in, beyond the core ones and their aliases
+    private static final Set<String> EXTENSIONS = Set.of("VkPhysicalDeviceMultiDrawPropertiesEXT",
+            "VkDebugUtilsMessengerCreateInfoEXT");
+    // callback classes written by hand beside the generated ones
+    private static final Set<String> CALLBACKS = Set.of("VkDebugUtilsMessengerCallbackEXT");
     private static final Map<String, String> BUFFERS = Map.of(
             "java/nio/ByteBuffer", "ByteBuffer", "java/nio/ShortBuffer", "ShortBuffer",
             "java/nio/IntBuffer", "IntBuffer", "java/nio/LongBuffer", "LongBuffer",
@@ -64,6 +71,8 @@ public final class VulkanSources {
     private final Map<String, Layout> layouts = new HashMap<>();
     private final Set<String> structs = new LinkedHashSet<>();
     private final List<String> facade = new ArrayList<>();
+    // signatures each written class declares, so aliases override only those
+    private final Map<String, Set<String>> declared = new HashMap<>();
 
     private VulkanSources(ZipFile jar) {
         this.jar = jar;
@@ -86,7 +95,9 @@ public final class VulkanSources {
         }
         Files.createDirectories(out);
         select();
-        for (String name : structs) {
+        List<String> ordered = new ArrayList<>(structs);
+        ordered.sort(Comparator.comparingInt(this::depth));
+        for (String name : ordered) {
             Files.writeString(out.resolve(name + ".java"), new StructWriter(name).source());
         }
         for (String name : FUNCTIONS) {
@@ -114,8 +125,33 @@ public final class VulkanSources {
 
     private boolean isStruct(String name) {
         ClassModel model = model(name);
-        return model != null && model.superclass().isPresent()
-                && model.superclass().get().asInternalName().equals("org/lwjgl/system/Struct");
+        if (model == null || model.superclass().isEmpty()) {
+            return false;
+        }
+        String parent = aliased(name);
+        return parent != null ? isStruct(parent)
+                : model.superclass().get().asInternalName().equals("org/lwjgl/system/Struct");
+    }
+
+    // the struct a vendor alias such as VkRenderingInfoKHR extends, if any
+    private String aliased(String name) {
+        ClassModel model = model(name);
+        return model == null ? null : model.superclass()
+                .map(type -> type.asInternalName())
+                .filter(type -> type.startsWith(PACKAGE + "Vk") && !type.contains("$"))
+                .map(type -> type.substring(PACKAGE.length())).orElse(null);
+    }
+
+    // core structs, the extensions above, and aliases of either
+    private boolean wanted(String name) {
+        String parent = aliased(name);
+        return parent != null ? wanted(parent)
+                : !VENDOR.matcher(name).matches() || EXTENSIONS.contains(name);
+    }
+
+    private int depth(String name) {
+        String parent = aliased(name);
+        return parent == null ? 0 : 1 + depth(parent);
     }
 
     // vulkan structs named in the chosen functions, every core struct, and what they hold
@@ -131,7 +167,7 @@ public final class VulkanSources {
         jar.stream().map(ZipEntry::getName)
                 .filter(entry -> entry.startsWith(PACKAGE + "Vk") && !entry.contains("$"))
                 .map(entry -> entry.substring(PACKAGE.length(), entry.length() - 6))
-                .filter(name -> !VENDOR.matcher(name).matches())
+                .filter(this::wanted)
                 .forEach(pending::add);
         while (!pending.isEmpty()) {
             String name = pending.poll();
@@ -139,6 +175,9 @@ public final class VulkanSources {
                 continue;
             }
             structs.add(name);
+            if (aliased(name) != null) {
+                pending.add(aliased(name));
+            }
             for (Member member : layout(name).members) {
                 if (member.struct != null) {
                     pending.add(member.struct);
@@ -195,6 +234,12 @@ public final class VulkanSources {
         Layout known = layouts.get(name);
         if (known != null) {
             return known;
+        }
+        String parent = aliased(name);
+        if (parent != null) {
+            Layout inherited = layout(parent);
+            layouts.put(name, inherited);
+            return inherited;
         }
         ClassModel model = model(name);
         Layout layout = new Layout();
@@ -524,6 +569,13 @@ public final class VulkanSources {
         }
         if (internal.startsWith(PACKAGE)) {
             String simple = internal.substring(PACKAGE.length());
+            if (CALLBACKS.contains(simple) || simple.endsWith("I")
+                    && CALLBACKS.contains(simple.substring(0, simple.length() - 1))) {
+                return simple;
+            }
+        }
+        if (internal.startsWith(PACKAGE)) {
+            String simple = internal.substring(PACKAGE.length());
             int dollar = simple.indexOf('$');
             String outer = dollar < 0 ? simple : simple.substring(0, dollar);
             if (structs.contains(outer) && (dollar < 0 || simple.endsWith("$Buffer"))) {
@@ -561,15 +613,22 @@ public final class VulkanSources {
         private final String name;
         private final ClassModel model;
         private final Layout layout;
+        private final String parent;
         private final StringBuilder out = new StringBuilder();
+        private String target;
 
         StructWriter(String name) {
             this.name = name;
             this.model = model(name);
             this.layout = layout(name);
+            this.parent = aliased(name);
+            this.target = name;
         }
 
         String source() {
+            if (parent != null) {
+                return alias();
+            }
             out.append("package org.lwjgl.vulkan;\n\n").append(imports()).append('\n');
             out.append("@SuppressWarnings({\"unused\", \"deprecation\"})\n");
             out.append("public class ").append(name).append(" extends Struct<").append(name)
@@ -616,6 +675,33 @@ public final class VulkanSources {
             String signature = String.join(",", params);
             boolean many = type.returnType().descriptorString().endsWith("$Buffer;");
             String result = many ? "Buffer" : name;
+            // chain walkers read sType and pNext at any address; the base structs walk typed
+            String typed = javaType(type.returnType());
+            if (id.equals("npNext") && name.equals(typed)) {
+                method("public static " + name, id, params, List.of("address"),
+                        "long next = Memory.at(address, SIZEOF).getLong(PNEXT);\n"
+                                + "return next == 0 ? null : new " + name
+                                + "(Memory.at(next, SIZEOF));");
+                return;
+            }
+            if (id.equals("npNext") && signature.equals("long," + name)) {
+                method("public static void", id, params, List.of("address", "value"),
+                        "Memory.at(address, SIZEOF).putLong(PNEXT, "
+                                + "value == null ? 0 : value.address());");
+                return;
+            }
+            switch (id + "(" + signature + ")") {
+                case "nsType(long)" -> method("public static int", id, params, List.of("address"),
+                        "return Memory.at(address, SIZEOF).getInt(STYPE);");
+                case "nsType(long,int)" -> method("public static void", id, params,
+                        List.of("address", "value"), "Memory.at(address, SIZEOF).putInt(STYPE, value);");
+                case "npNext(long)" -> method("public static long", id, params, List.of("address"),
+                        "return Memory.at(address, SIZEOF).getLong(PNEXT);");
+                case "npNext(long,long)" -> method("public static void", id, params,
+                        List.of("address", "value"), "Memory.at(address, SIZEOF).putLong(PNEXT, value);");
+                default -> {
+                }
+            }
             String body = switch (id + "(" + signature + ")") {
                 case "malloc()", "calloc()", "create()" ->
                         "return new " + name + "(Memory.allocate(SIZEOF));";
@@ -658,8 +744,81 @@ public final class VulkanSources {
             method("public static " + result, id, params, names, body);
         }
 
+        // a vendor alias: the parent's layout, with setters and factories of its own type
+        private String alias() {
+            out.append("package org.lwjgl.vulkan;\n\n").append(imports()).append('\n');
+            out.append("@SuppressWarnings({\"unused\", \"deprecation\"})\n");
+            out.append("public class ").append(name).append(" extends ").append(parent)
+                    .append(" {\n");
+            out.append("    public ").append(name).append("(ByteBuffer container) {\n")
+                    .append("        super(container);\n    }\n");
+            for (MethodModel method : model.methods()) {
+                if (method.flags().has(AccessFlag.PUBLIC)
+                        && !method.flags().has(AccessFlag.SYNTHETIC)
+                        && !method.methodName().stringValue().startsWith("<")) {
+                    if (method.flags().has(AccessFlag.STATIC)) {
+                        factory(method);
+                    } else {
+                        override(method, name, parent);
+                    }
+                }
+            }
+            target = name + ".Buffer";
+            StringBuilder outer = new StringBuilder(out);
+            out.setLength(0);
+            ClassModel inner = model(name + "$Buffer");
+            if (inner != null) {
+                for (MethodModel method : inner.methods()) {
+                    if (method.flags().has(AccessFlag.PUBLIC)
+                            && !method.flags().has(AccessFlag.STATIC)
+                            && !method.flags().has(AccessFlag.SYNTHETIC)
+                            && !method.methodName().stringValue().startsWith("<")) {
+                        override(method, name + ".Buffer", parent + ".Buffer");
+                    }
+                }
+            }
+            String methods = out.toString().replace("\n    ", "\n        ");
+            out.setLength(0);
+            out.append(outer);
+            out.append("\n    public static class Buffer extends ").append(parent)
+                    .append(".Buffer {\n");
+            out.append("        public Buffer(ByteBuffer container) {\n")
+                    .append("            super(container);\n        }\n");
+            out.append("\n        public Buffer(long address, int capacity) {\n")
+                    .append("            super(address, capacity);\n        }\n");
+            out.append(methods).append("    }\n}\n");
+            return out.toString();
+        }
+
+        // narrows a parent setter to the alias type
+        private void override(MethodModel method, String self, String base) {
+            String id = method.methodName().stringValue();
+            MethodTypeDesc type = method.methodTypeSymbol();
+            List<String> params = parameterTypes(type);
+            if (!self.equals(javaType(type.returnType())) || params.contains(null)) {
+                return;
+            }
+            List<String> inherited = new ArrayList<>();
+            for (String param : params) {
+                inherited.add(param.equals(name) ? parent : param);
+            }
+            Set<String> known = declared.getOrDefault(base, Set.of());
+            if (!known.contains(id + inherited) && !known.contains(id + params)) {
+                return;
+            }
+            List<String> names = new ArrayList<>();
+            for (int at = 0; at < params.size(); at++) {
+                names.add("arg" + at);
+            }
+            method("public " + self, id, params, names,
+                    "super." + id + "(" + String.join(", ", names) + ");\nreturn this;");
+        }
+
         private void method(String head, String id, List<String> types, List<String> names,
                             String body) {
+            if (!head.contains(" static ")) {
+                declared.computeIfAbsent(target, key -> new HashSet<>()).add(id + types);
+            }
             out.append("\n    ").append(head).append(' ').append(id).append('(');
             for (int at = 0; at < types.size(); at++) {
                 out.append(at == 0 ? "" : ", ").append(types.get(at)).append(' ')
@@ -768,6 +927,15 @@ public final class VulkanSources {
             if (id.equals("pNext") && params.size() == 1 && structs.contains(params.getFirst())
                     && named != null && named.kind == Kind.VALUE) {
                 return "return pNext(value.pNext(pNext()).address());";
+            }
+            if (named != null && params.size() == 1 && params.getFirst().endsWith("I")
+                    && CALLBACKS.contains(params.getFirst().replaceAll("I$", ""))) {
+                return "container.putLong(" + named.field + ", Memory.callback(value));\n"
+                        + "return this;";
+            }
+            if (named != null && params.isEmpty() && CALLBACKS.contains(returned)) {
+                return "return " + returned + ".createSafe(container.getLong(" + named.field
+                        + "));";
             }
             Member member = layout.byName.get(id);
             if (member == null && id.endsWith("String")) {
@@ -1025,6 +1193,7 @@ public final class VulkanSources {
         }
 
         private void buffer() {
+            target = name + ".Buffer";
             ClassModel inner = model(name + "$Buffer");
             out.append("\n    public static class Buffer extends StructBuffer<").append(name)
                     .append(", Buffer> implements NativeResource {\n");
@@ -1034,6 +1203,8 @@ public final class VulkanSources {
             out.append("\n        public Buffer(long address, int capacity) {\n")
                     .append("            this(Memory.at(address, capacity * SIZEOF));\n"
                             + "        }\n");
+            out.append("\n        @Override\n        protected Buffer wrap(ByteBuffer container) {\n")
+                    .append("            return new Buffer(container);\n        }\n");
             if (inner != null) {
                 StringBuilder outer = new StringBuilder(out);
                 out.setLength(0);

@@ -25,7 +25,8 @@ public final class SendUuidCalls implements TeaVMPlugin, ClassHolderTransformer 
             "getMostSignificantBits", "getMostSignificantBits",
             "getLeastSignificantBits", "getLeastSignificantBits",
             "nameUUIDFromBytes", "nameUUIDFromBytes",
-            "fromString", "fromString");
+            "fromString", "fromString",
+            "version", "version");
 
     private static final String[] NOT_OURS = {"org.teavm.", UUIDS};
 

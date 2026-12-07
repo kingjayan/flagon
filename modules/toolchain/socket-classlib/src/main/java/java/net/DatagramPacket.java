@@ -22,6 +22,11 @@ public final class DatagramPacket {
         this.port = port;
     }
 
+    public DatagramPacket(byte[] data, int length, SocketAddress address) {
+        this(data, 0, length);
+        setSocketAddress(address);
+    }
+
     public DatagramPacket(byte[] data, int offset, int length, InetAddress address, int port) {
         this(data, offset, length);
         this.address = address;
@@ -42,6 +47,18 @@ public final class DatagramPacket {
 
     public synchronized InetAddress getAddress() {
         return address;
+    }
+
+    public synchronized void setSocketAddress(SocketAddress address) {
+        if (!(address instanceof InetSocketAddress socket) || socket.isUnresolved()) {
+            throw new IllegalArgumentException("unsupported address " + address);
+        }
+        this.address = socket.getAddress();
+        this.port = socket.getPort();
+    }
+
+    public synchronized SocketAddress getSocketAddress() {
+        return new InetSocketAddress(getAddress(), getPort());
     }
 
     public synchronized int getPort() {

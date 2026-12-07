@@ -156,6 +156,10 @@ public final class OffsetDateTime implements Temporal, TemporalAdjuster,
         return dateTime.toLocalDate();
     }
 
+    public OffsetTime toOffsetTime() {
+        return OffsetTime.of(toLocalTime(), getOffset());
+    }
+
     public LocalTime toLocalTime() {
         return dateTime.toLocalTime();
     }

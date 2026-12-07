@@ -83,7 +83,11 @@ public final class BitmapFont {
     public int[] advance = new int[0];
     public byte[][] bitmaps = new byte[0][];
 
-    private BitmapFont() {
+    // freetype's driver name
+    public final String format;
+
+    private BitmapFont(String format) {
+        this.format = format;
     }
 
     // unsupported for any other format
@@ -251,7 +255,7 @@ public final class BitmapFont {
     }
 
     private static final class Bdf {
-        final BitmapFont font = new BitmapFont();
+        final BitmapFont font = new BitmapFont("BDF");
         private final String[] lines;
         private int line;
 
@@ -489,7 +493,7 @@ public final class BitmapFont {
         private static final int BDF_ACCELERATORS = 256;
         private static final int COMPRESSED_METRICS = 0x100;
 
-        final BitmapFont font = new BitmapFont();
+        final BitmapFont font = new BitmapFont("PCF");
         private final ByteBuffer data;
         private final Map<Integer, int[]> tables = new HashMap<>();
 

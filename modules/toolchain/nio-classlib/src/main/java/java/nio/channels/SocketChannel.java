@@ -3,10 +3,11 @@ package java.nio.channels;
 import java.io.IOException;
 import java.net.Socket;
 import java.net.SocketAddress;
+import java.net.SocketOption;
 import java.nio.ByteBuffer;
 
 public abstract class SocketChannel extends SelectableChannel
-        implements ByteChannel, GatheringByteChannel, ScatteringByteChannel {
+        implements ByteChannel, GatheringByteChannel, ScatteringByteChannel, NetworkChannel {
 
     public static SocketChannel open() throws IOException {
         throw Refusal.refuse();
@@ -20,6 +21,18 @@ public abstract class SocketChannel extends SelectableChannel
     public final int validOps() {
         return SelectionKey.OP_READ | SelectionKey.OP_WRITE | SelectionKey.OP_CONNECT;
     }
+
+    @Override
+    public abstract SocketChannel bind(SocketAddress local) throws IOException;
+
+    @Override
+    public abstract <T> SocketChannel setOption(SocketOption<T> name, T value) throws IOException;
+
+    public abstract SocketChannel shutdownInput() throws IOException;
+
+    public abstract SocketChannel shutdownOutput() throws IOException;
+
+    public abstract SocketAddress getRemoteAddress() throws IOException;
 
     public abstract Socket socket();
 

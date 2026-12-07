@@ -12,6 +12,7 @@ public final class SendFileCalls implements TeaVMPlugin, ClassHolderTransformer 
 
     private static final String INPUT = "java.io.FileInputStream";
     private static final String OUTPUT = "java.io.FileOutputStream";
+    private static final String RANDOM = "java.io.RandomAccessFile";
     private static final String FILES = "dev.jayanpatel.flagon.platform.Files";
 
     private static final Map<String, String> SENT = Map.of("getChannel", "getChannel");
@@ -27,5 +28,6 @@ public final class SendFileCalls implements TeaVMPlugin, ClassHolderTransformer 
     public void transformClass(ClassHolder type, ClassHolderTransformerContext context) {
         Reroute.apply(type, INPUT, FILES, SENT, NOT_OURS);
         Reroute.apply(type, OUTPUT, FILES, SENT, NOT_OURS);
+        Reroute.apply(type, RANDOM, FILES, SENT, NOT_OURS);
     }
 }

@@ -141,6 +141,14 @@ public final class MemoryStack implements AutoCloseable, Pointer {
         return typed(calloc(Integer.BYTES, size * Integer.BYTES).asIntBuffer());
     }
 
+    public IntBuffer ints(int value) {
+        return ints(new int[] {value});
+    }
+
+    public IntBuffer ints(int x, int y) {
+        return ints(new int[] {x, y});
+    }
+
     public IntBuffer ints(int... values) {
         IntBuffer block = mallocInt(values.length);
         block.put(values);
@@ -154,6 +162,15 @@ public final class MemoryStack implements AutoCloseable, Pointer {
 
     public LongBuffer callocLong(int size) {
         return typed(calloc(Long.BYTES, size * Long.BYTES).asLongBuffer());
+    }
+
+    public LongBuffer longs(long value) {
+        return longs(new long[] {value});
+    }
+
+    // address of zeroed stack memory
+    public long ncalloc(int alignment, int count, int size) {
+        return MemoryUtil.memAddress(calloc(alignment, count * size));
     }
 
     public LongBuffer longs(long... values) {

@@ -314,7 +314,7 @@ Gaps:
 
 A bundle built with `webgpu = true` runs Vulkan 1.3 on WebGPU. Without a WebGPU device, or with `?gpu=webgl`, `org.lwjgl.vulkan` acts as a loader with no driver: `glfwVulkanSupported()` returns false and `vkCreateInstance` returns `VK_ERROR_INCOMPATIBLE_DRIVER`, so a program falls back to OpenGL.
 
-- `VK10` to `VK13`, `KHRSurface`, `KHRSwapchain` and their structs match LWJGL 3.3.3. The build writes them from the real jar. Structs keep the C layout in memory, so `pNext` chains, `create(address)` and `SIZEOF` work.
+- `VK10` to `VK13`, `KHRSurface`, `KHRSwapchain` and their structs match LWJGL 3.4.3, with the `KHR` and `EXT` aliases of core structs and `VkPhysicalDeviceMultiDrawPropertiesEXT`. The build writes them from the real jar. Structs keep the C layout in memory, so `pNext` chains, `create(address)` and `SIZEOF` work.
 - One physical device with one queue: graphics, compute and transfer. Instance extensions: `VK_KHR_surface`, `VK_KHR_get_physical_device_properties2` and `VK_KHR_portability_enumeration`. Device extension: `VK_KHR_swapchain`. No layers.
 - `glfwCreateWindowSurface` makes a surface on the page's canvas. The swapchain has 2 or 3 images and FIFO presentation. `vkQueuePresentKHR` shows the image at the next animation frame. It returns `VK_SUBOPTIMAL_KHR` after the canvas changes size.
 - SPIR-V compiles to WGSL in Java when a pipeline is made: vertex, fragment and compute shaders, `GLSL.std.450`, push constants, specialization constants, atomics and input attachments.
@@ -355,7 +355,7 @@ OpenAL 1.1 on Web Audio.
 - Inverse, linear and exponential distance models map to `PannerNode`. Distances are clamped.
 - Doppler changes the playback rate from the source and listener velocities.
 - Streaming with `alSourceQueueBuffers` and `alSourceUnqueueBuffers` works.
-- OpenAL is the LWJGL 2 and the LWJGL 3 form: `AL10`, `AL11`, `ALC10`, `ALC11`, and the LWJGL 3 `ALC`, `ALCCapabilities` and `ALCapabilities`. The capabilities report OpenAL 1.1 and no extension.
+- OpenAL is the LWJGL 2 and the LWJGL 3 form: `AL10`, `AL11`, `ALC10`, `ALC11`, and the LWJGL 3 `ALC`, `ALCCapabilities` and `ALCapabilities`. The capabilities report OpenAL 1.1 and no extension. The `Direct` functions of `AL_EXT_direct_context` throw `UnsupportedOperationException`.
 - `ALC10.alcGetCurrentContext()` returns the LWJGL 2 `ALCcontext`. Java cannot also declare the LWJGL 3 form, which returns a `long`.
 - Not supported: capture (`ALC11`), cone outer gain, and unclamped distance models.
 

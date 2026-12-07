@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":lwjgl:lwjgl2"))
     implementation(project(":lwjgl:lwjgl3"))
     implementation(project(":toolchain:socket-classlib"))
+    implementation(project(":toolchain:http-classlib"))
     implementation(project(":toolchain:jdk-classlib"))
     implementation(project(":toolchain:nio-classlib"))
     implementation(project(":toolchain:awt-classlib"))

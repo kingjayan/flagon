@@ -40,6 +40,10 @@ public final class Uuids {
         return parse(plain.substring(16, 32));
     }
 
+    public static int version(UUID id) {
+        return (int) (getMostSignificantBits(id) >> 12) & 0x0f;
+    }
+
     public static UUID nameUUIDFromBytes(byte[] name) {
         byte[] digest = md5(name);
         digest[6] = (byte) ((digest[6] & 0x0f) | 0x30);

@@ -51,7 +51,7 @@ class HintingTest {
         assertEquals(448, y(face, 2));
         // v40 keeps x outside mono, as subpixel hinting does
         assertEquals(70, x(face, 1));
-        assertEquals(FT_Err_Ok, FT_Load_Glyph(face, 1, FT_FT_LOAD_TARGET_MONO));
+        assertEquals(FT_Err_Ok, FT_Load_Glyph(face, 1, FT_LOAD_TARGET_MONO));
         assertEquals(64, x(face, 1));
         FT_Done_Face(face);
     }

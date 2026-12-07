@@ -1,6 +1,8 @@
 package java.nio.channels.spi;
 
 import java.io.IOException;
+import java.net.ProtocolFamily;
+import java.nio.channels.DatagramChannel;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 
@@ -13,6 +15,16 @@ public abstract class SelectorProvider {
 
         @Override
         public ServerSocketChannel openServerSocketChannel() {
+            throw refuse();
+        }
+
+        @Override
+        public DatagramChannel openDatagramChannel() {
+            throw refuse();
+        }
+
+        @Override
+        public DatagramChannel openDatagramChannel(ProtocolFamily family) {
             throw refuse();
         }
 
@@ -32,6 +44,10 @@ public abstract class SelectorProvider {
     public abstract SocketChannel openSocketChannel() throws IOException;
 
     public abstract ServerSocketChannel openServerSocketChannel() throws IOException;
+
+    public abstract DatagramChannel openDatagramChannel() throws IOException;
+
+    public abstract DatagramChannel openDatagramChannel(ProtocolFamily family) throws IOException;
 
     public abstract AbstractSelector openSelector() throws IOException;
 

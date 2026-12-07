@@ -2,6 +2,8 @@ package dev.jayanpatel.flagon.shims;
 
 import org.teavm.asm.ClassReader;
 import org.teavm.asm.ClassVisitor;
+import org.teavm.asm.FieldVisitor;
+import org.teavm.asm.Handle;
 import org.teavm.asm.Label;
 import org.teavm.asm.MethodVisitor;
 import org.teavm.asm.Opcodes;
@@ -47,6 +49,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -55,16 +58,31 @@ import java.util.stream.Stream;
 public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransformer {
     private static final String ABSENT = "java.lang.NoClassDefFoundError";
     private static final String UNLINKED = "java.lang.UnsatisfiedLinkError";
+    private static final String UNSUPPORTED = "java.lang.UnsupportedOperationException";
+    private static final Set<String> POLYMORPHIC =
+            Set.of("java.lang.invoke.MethodHandle", "java.lang.invoke.VarHandle");
 
-    private static final String[] OURS =
-            {"java/", "javax/", "sun/", "org/teavm/", "dev/jayanpatel/flagon/"};
+    private static final String[] OURS = {"org/teavm/", "dev/jayanpatel/flagon/"};
+    private static final String[] JDK = {"java/", "javax/", "sun/"};
 
     private record Member(String name, String descriptor, boolean isStatic) {
     }
 
     private final Map<String, Map<String, Member>> reached = new HashMap<>();
     private final Set<String> defined = new HashSet<>();
+    private final Map<String, String> parents = new HashMap<>();
+    private final Map<String, Set<String>> declared = new HashMap<>();
+    private static final Map<String, Boolean> IN_JDK = new HashMap<>();
+    // jdk modules a page cannot have: their classes get stand-ins too
+    private static final Set<String> UNHOSTED = Set.of("java.compiler", "java.desktop",
+            "java.instrument", "java.management", "java.naming", "java.prefs", "java.rmi",
+            "java.xml",
+            "jdk.jfr", "jdk.management");
+    private static final Map<String, String> MODULES = new HashMap<>();
     private final Set<String> caught = new HashSet<>();
+    // absent types called through invokeinterface; as interfaces they need no hierarchy
+    private final Set<String> contracts = new HashSet<>();
+    private final Map<String, Set<Member>> shapes = new HashMap<>();
     private final Set<String> written = new HashSet<>();
     private ClassLoader loader;
     private boolean read;
@@ -84,6 +102,9 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
             for (String implemented : type.getInterfaces()) {
                 standIn(implemented, true, context);
             }
+        }
+        if (POLYMORPHIC.contains(type.getName())) {
+            shape(type);
         }
         for (MethodHolder method : type.getMethods()) {
             Program program = method.getProgram();
@@ -148,10 +169,17 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
         written.add(name);
         ClassHolder stand = new ClassHolder(name);
         stand.setLevel(AccessLevel.PUBLIC);
-        if (contract) {
+        if (contract || contracts.contains(name)) {
             stand.getModifiers().add(ElementModifier.INTERFACE);
             stand.getModifiers().add(ElementModifier.ABSTRACT);
             stand.setParent("java.lang.Object");
+            for (Member member : reached.getOrDefault(name, Map.of()).values()) {
+                if (member.descriptor().startsWith("(") && !member.name().startsWith("<")) {
+                    stand.addMethod(method(name, member));
+                } else if (member.isStatic() && !member.descriptor().startsWith("(")) {
+                    stand.addField(field(member));
+                }
+            }
             context.submit(stand);
             return;
         }
@@ -170,6 +198,22 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
         context.submit(stand);
     }
 
+    // signature polymorphic calls, one method per call shape
+    private void shape(ClassHolder type) {
+        scan();
+        for (Member member : shapes.getOrDefault(type.getName(), Set.of())) {
+            MethodDescriptor asked = MethodDescriptor.parse(member.name() + member.descriptor());
+            if (type.getMethod(asked) != null) {
+                continue;
+            }
+            MethodHolder method = new MethodHolder(asked);
+            method.setLevel(AccessLevel.PUBLIC);
+            method.setProgram(raise(UNSUPPORTED, "a page has no method handles",
+                    asked.parameterCount()));
+            type.addMethod(method);
+        }
+    }
+
     private static MethodHolder method(String name, Member member) {
         MethodDescriptor asked = MethodDescriptor.parse(member.name() + member.descriptor());
         MethodHolder method = new MethodHolder(asked);
@@ -177,7 +221,11 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
         if (member.isStatic()) {
             method.getModifiers().add(ElementModifier.STATIC);
         }
-        method.setProgram(raise(ABSENT, name + " is not in this bundle. put the jar that carries"
+        String module = module(name.replace('.', '/'));
+        method.setProgram(raise(ABSENT, module != null && UNHOSTED.contains(module)
+                ? name + " is in " + module
+                        + ", which a page does not have. see flagon-nu.vercel.app/docs"
+                : name + " is not in this bundle. put the jar that carries"
                 + " it in vendor/. see flagon-nu.vercel.app/docs", asked.parameterCount()));
         return method;
     }
@@ -231,7 +279,27 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
                 return true;
             }
         }
+        for (String prefix : JDK) {
+            if (owner.startsWith(prefix)) {
+                // javax.mail and the like are libraries
+                return IN_JDK.computeIfAbsent(owner, name ->
+                        ClassLoader.getPlatformClassLoader().getResource(name + ".class") != null)
+                        && !UNHOSTED.contains(Objects.requireNonNullElse(module(owner), ""));
+            }
+        }
         return false;
+    }
+
+    private static synchronized String module(String owner) {
+        if (MODULES.isEmpty()) {
+            for (Module module : ModuleLayer.boot().modules()) {
+                for (String in : module.getPackages()) {
+                    MODULES.put(in.replace('.', '/'), module.getName());
+                }
+            }
+        }
+        int slash = owner.lastIndexOf('/');
+        return slash < 0 ? null : MODULES.get(owner.substring(0, slash));
     }
 
     private static boolean inner(String name, ClassHolderTransformerContext context) {
@@ -247,7 +315,30 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
         read = true;
         List<byte[]> classes = classpath();
         for (byte[] bytes : classes) {
-            defined.add(new ClassReader(bytes).getClassName().replace('/', '.'));
+            ClassReader reader = new ClassReader(bytes);
+            String name = reader.getClassName().replace('/', '.');
+            defined.add(name);
+            if (reader.getSuperName() != null) {
+                parents.put(name, reader.getSuperName().replace('/', '.'));
+            }
+            Set<String> members = new HashSet<>();
+            reader.accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String called, String asked,
+                                                 String signature, String[] thrown) {
+                    members.add(called + asked);
+                    return null;
+                }
+
+                @Override
+                public FieldVisitor visitField(int access, String called,
+                                                              String asked, String signature,
+                                                              Object value) {
+                    members.add(called + asked);
+                    return null;
+                }
+            }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            declared.put(name, members);
         }
         for (byte[] bytes : classes) {
             new ClassReader(bytes).accept(new Look(), ClassReader.SKIP_DEBUG
@@ -275,6 +366,14 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
                 @Override
                 public void visitMethodInsn(int opcode, String owner, String called,
                                             String asked, boolean isInterface) {
+                    String name = owner.replace('/', '.');
+                    if (isInterface) {
+                        contracts.add(name);
+                    }
+                    if (opcode == Opcodes.INVOKEVIRTUAL && POLYMORPHIC.contains(name)) {
+                        shapes.computeIfAbsent(name, absent -> new HashSet<>())
+                                .add(new Member(called, asked, false));
+                    }
                     note(owner, called, asked, opcode == Opcodes.INVOKESTATIC);
                 }
 
@@ -284,12 +383,38 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
                     note(owner, called, asked, opcode == Opcodes.GETSTATIC
                             || opcode == Opcodes.PUTSTATIC);
                 }
+
+                @Override
+                public void visitInvokeDynamicInsn(String called, String asked, Handle bootstrap,
+                                                   Object... arguments) {
+                    // method references
+                    for (Object argument : arguments) {
+                        if (argument instanceof Handle handle
+                                && handle.getTag() >= Opcodes.H_INVOKEVIRTUAL) {
+                            note(handle.getOwner(), handle.getName(), handle.getDesc(),
+                                    handle.getTag() == Opcodes.H_INVOKESTATIC);
+                        }
+                    }
+                }
             };
         }
 
         private void note(String owner, String called, String asked, boolean isStatic) {
+            if (owner.startsWith("[")) {
+                return;
+            }
+            // a member inherited from an absent class goes to that class
             String name = owner.replace('/', '.');
-            if (owner.startsWith("[") || ours(owner) || defined.contains(name)) {
+            while (defined.contains(name)) {
+                if (declared.get(name).contains(called + asked)) {
+                    return;
+                }
+                name = parents.get(name);
+                if (name == null) {
+                    return;
+                }
+            }
+            if (ours(name.replace('.', '/'))) {
                 return;
             }
             reached.computeIfAbsent(name, absent -> new LinkedHashMap<>())

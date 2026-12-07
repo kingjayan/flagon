@@ -19,3 +19,5 @@ dev.jayanpatel.flagon.shims.KeepNamedClasses
 dev.jayanpatel.flagon.shims.WriteReflectionData
 dev.jayanpatel.flagon.shims.SendReflectionCalls
 dev.jayanpatel.flagon.shims.SendStreamCalls
+dev.jayanpatel.flagon.shims.SendPatternCalls
+dev.jayanpatel.flagon.shims.SendBufferCalls

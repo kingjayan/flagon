@@ -138,6 +138,194 @@ public class AL11 extends AL10 {
         alGetBufferf(buffer, parameter, values);
     }
 
+    public static void alGetListener3i(int parameter, IntBuffer x, IntBuffer y, IntBuffer z) {
+        float[] fx = new float[1];
+        float[] fy = new float[1];
+        float[] fz = new float[1];
+        if (unchanged(() -> alGetListener3f(parameter, fx, fy, fz))) {
+            ints(fx, fy, fz, x, y, z);
+        }
+    }
+
+    public static void alGetListener3i(int parameter, int[] x, int[] y, int[] z) {
+        alGetListener3i(parameter, IntBuffer.wrap(x), IntBuffer.wrap(y), IntBuffer.wrap(z));
+    }
+
+    public static void alGetSource3i(int source, int parameter, IntBuffer x, IntBuffer y,
+                                     IntBuffer z) {
+        float[] fx = new float[1];
+        float[] fy = new float[1];
+        float[] fz = new float[1];
+        if (unchanged(() -> alGetSource3f(source, parameter, fx, fy, fz))) {
+            ints(fx, fy, fz, x, y, z);
+        }
+    }
+
+    public static void alGetSource3i(int source, int parameter, int[] x, int[] y, int[] z) {
+        alGetSource3i(source, parameter, IntBuffer.wrap(x), IntBuffer.wrap(y), IntBuffer.wrap(z));
+    }
+
+    public static void alGetBuffer3i(int buffer, int parameter, IntBuffer x, IntBuffer y,
+                                     IntBuffer z) {
+        refuseBufferProperty(buffer);
+    }
+
+    public static void alGetBuffer3i(int buffer, int parameter, int[] x, int[] y, int[] z) {
+        refuseBufferProperty(buffer);
+    }
+
+    public static void alGetBuffer3f(int buffer, int parameter, FloatBuffer x, FloatBuffer y,
+                                     FloatBuffer z) {
+        refuseBufferProperty(buffer);
+    }
+
+    public static void alGetBuffer3f(int buffer, int parameter, float[] x, float[] y, float[] z) {
+        refuseBufferProperty(buffer);
+    }
+
+    public static void alListener3iDirect(long context, int arg1, int arg2, int arg3, int arg4) {
+        throw direct();
+    }
+
+    public static void alGetListener3iDirect(long context, int arg1, IntBuffer arg2, IntBuffer arg3,
+                                             IntBuffer arg4) {
+        throw direct();
+    }
+
+    public static void alGetListenerivDirect(long context, int arg1, IntBuffer arg2) {
+        throw direct();
+    }
+
+    public static void alSource3iDirect(long context, int arg1, int arg2, int arg3, int arg4,
+                                        int arg5) {
+        throw direct();
+    }
+
+    public static void alGetSource3iDirect(long context, int arg1, int arg2, IntBuffer arg3,
+                                           IntBuffer arg4, IntBuffer arg5) {
+        throw direct();
+    }
+
+    public static void alListenerivDirect(long context, int arg1, IntBuffer arg2) {
+        throw direct();
+    }
+
+    public static void alSourceivDirect(long context, int arg1, int arg2, IntBuffer arg3) {
+        throw direct();
+    }
+
+    public static void alBufferfDirect(long context, int arg1, int arg2, float arg3) {
+        throw direct();
+    }
+
+    public static void alBuffer3fDirect(long context, int arg1, int arg2, float arg3, float arg4,
+                                        float arg5) {
+        throw direct();
+    }
+
+    public static void alBufferfvDirect(long context, int arg1, int arg2, FloatBuffer arg3) {
+        throw direct();
+    }
+
+    public static void alBufferiDirect(long context, int arg1, int arg2, int arg3) {
+        throw direct();
+    }
+
+    public static void alBuffer3iDirect(long context, int arg1, int arg2, int arg3, int arg4,
+                                        int arg5) {
+        throw direct();
+    }
+
+    public static void alBufferivDirect(long context, int arg1, int arg2, IntBuffer arg3) {
+        throw direct();
+    }
+
+    public static void alGetBuffer3iDirect(long context, int arg1, int arg2, IntBuffer arg3,
+                                           IntBuffer arg4, IntBuffer arg5) {
+        throw direct();
+    }
+
+    public static void alGetBufferivDirect(long context, int arg1, int arg2, IntBuffer arg3) {
+        throw direct();
+    }
+
+    public static void alGetBuffer3fDirect(long context, int arg1, int arg2, FloatBuffer arg3,
+                                           FloatBuffer arg4, FloatBuffer arg5) {
+        throw direct();
+    }
+
+    public static void alGetBufferfvDirect(long context, int arg1, int arg2, FloatBuffer arg3) {
+        throw direct();
+    }
+
+    public static void alSpeedOfSoundDirect(long context, float arg1) {
+        throw direct();
+    }
+
+    public static void alGetListener3iDirect(long context, int arg1, int[] arg2, int[] arg3,
+                                             int[] arg4) {
+        throw direct();
+    }
+
+    public static void alGetListenerivDirect(long context, int arg1, int[] arg2) {
+        throw direct();
+    }
+
+    public static void alGetSource3iDirect(long context, int arg1, int arg2, int[] arg3, int[] arg4,
+                                           int[] arg5) {
+        throw direct();
+    }
+
+    public static void alListenerivDirect(long context, int arg1, int[] arg2) {
+        throw direct();
+    }
+
+    public static void alSourceivDirect(long context, int arg1, int arg2, int[] arg3) {
+        throw direct();
+    }
+
+    public static void alBufferfvDirect(long context, int arg1, int arg2, float[] arg3) {
+        throw direct();
+    }
+
+    public static void alBufferivDirect(long context, int arg1, int arg2, int[] arg3) {
+        throw direct();
+    }
+
+    public static void alGetBuffer3iDirect(long context, int arg1, int arg2, int[] arg3, int[] arg4,
+                                           int[] arg5) {
+        throw direct();
+    }
+
+    public static void alGetBufferivDirect(long context, int arg1, int arg2, int[] arg3) {
+        throw direct();
+    }
+
+    public static void alGetBuffer3fDirect(long context, int arg1, int arg2, float[] arg3,
+                                           float[] arg4, float[] arg5) {
+        throw direct();
+    }
+
+    public static void alGetBufferfvDirect(long context, int arg1, int arg2, float[] arg3) {
+        throw direct();
+    }
+
+    // whether the read raised no error, so a failed one leaves the outputs alone
+    private static boolean unchanged(Runnable read) {
+        int pending = state().takeError();
+        read.run();
+        int raised = state().takeError();
+        state().fail(pending != AL_NO_ERROR ? pending : raised);
+        return raised == AL_NO_ERROR;
+    }
+
+    private static void ints(float[] fx, float[] fy, float[] fz, IntBuffer x, IntBuffer y,
+                             IntBuffer z) {
+        x.put(x.position(), (int) fx[0]);
+        y.put(y.position(), (int) fy[0]);
+        z.put(z.position(), (int) fz[0]);
+    }
+
     private static void refuseBufferProperty(int buffer) {
         state().fail(device().isBuffer(buffer) ? AL_INVALID_ENUM : AL_INVALID_NAME);
     }

@@ -27,6 +27,9 @@ public class ServerSocket implements java.io.Closeable {
         return null;
     }
 
+    public void setSoTimeout(int timeout) throws SocketException {
+    }
+
     public void setReuseAddress(boolean on) {
     }
 

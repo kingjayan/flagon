@@ -33,6 +33,7 @@
 package org.teavm.classlib.java.util;
 
 import java.util.Arrays;
+import java.util.Set;
 import org.teavm.classlib.impl.unicode.CLDRHelper;
 import org.teavm.classlib.java.io.TSerializable;
 import org.teavm.classlib.java.lang.TCloneable;
@@ -262,6 +263,108 @@ public final class TLocale implements TCloneable, TSerializable {
             result.append(variantCode);
         }
         return new TString(result.toString().toCharArray());
+    }
+
+    // two letters, then three, per code
+    private static final String ISO3_COUNTRIES = "ADANDAEAREAFAFGAGATGAIAIAALALBAMARMAOAGOAQATAARARGASASMATAUTAUAUSAWABWAXALAAZAZEBABIHBBBRB"
+            + "BDBGDBEBELBFBFABGBGRBHBHRBIBDIBJBENBLBLMBMBMUBNBRNBOBOLBQBESBRBRABSBHSBTBTNBVBVTBWBWABYBLR"
+            + "BZBLZCACANCCCCKCDCODCFCAFCGCOGCHCHECICIVCKCOKCLCHLCMCMRCNCHNCOCOLCRCRICUCUBCVCPVCWCUWCXCXR"
+            + "CYCYPCZCZEDEDEUDJDJIDKDNKDMDMADODOMDZDZAECECUEEESTEGEGYEHESHERERIESESPETETHFIFINFJFJIFKFLK"
+            + "FMFSMFOFROFRFRAGAGABGBGBRGDGRDGEGEOGFGUFGGGGYGHGHAGIGIBGLGRLGMGMBGNGINGPGLPGQGNQGRGRCGSSGS"
+            + "GTGTMGUGUMGWGNBGYGUYHKHKGHMHMDHNHNDHRHRVHTHTIHUHUNIDIDNIEIRLILISRIMIMNININDIOIOTIQIRQIRIRN"
+            + "ISISLITITAJEJEYJMJAMJOJORJPJPNKEKENKGKGZKHKHMKIKIRKMCOMKNKNAKPPRKKRKORKWKWTKYCYMKZKAZLALAO"
+            + "LBLBNLCLCALILIELKLKALRLBRLSLSOLTLTULULUXLVLVALYLBYMAMARMCMCOMDMDAMEMNEMFMAFMGMDGMHMHLMKMKD"
+            + "MLMLIMMMMRMNMNGMOMACMPMNPMQMTQMRMRTMSMSRMTMLTMUMUSMVMDVMWMWIMXMEXMYMYSMZMOZNANAMNCNCLNENER"
+            + "NFNFKNGNGANINICNLNLDNONORNPNPLNRNRUNUNIUNZNZLOMOMNPAPANPEPERPFPYFPGPNGPHPHLPKPAKPLPOLPMSPM"
+            + "PNPCNPRPRIPSPSEPTPRTPWPLWPYPRYQAQATREREUROROURSSRBRURUSRWRWASASAUSBSLBSCSYCSDSDNSESWESGSGP"
+            + "SHSHNSISVNSJSJMSKSVKSLSLESMSMRSNSENSOSOMSRSURSSSSDSTSTPSVSLVSXSXMSYSYRSZSWZTCTCATDTCDTFATF"
+            + "TGTGOTHTHATJTJKTKTKLTLTLSTMTKMTNTUNTOTONTRTURTTTTOTVTUVTWTWNTZTZAUAUKRUGUGAUMUMIUSUSAUYURY"
+            + "UZUZBVAVATVCVCTVEVENVGVGBVIVIRVNVNMVUVUTWFWLFWSWSMYEYEMYTMYTZAZAFZMZMBZWZWE";
+    private static final String ISO3_LANGUAGES = "aaaarababkaeaveafafrakakaamamhanargararaasasmavavaayaymazazebabakbebelbgbulbhbihbibisbmbam"
+            + "bnbenbobodbrbrebsboscacatcechechchacocoscrcrecscescuchucvchvcycymdadandedeudvdivdzdzoeeewe"
+            + "elellenengeoepoesspaetesteueusfafasfffulfifinfjfijfofaofrfrafyfrygaglegdglaglglggngrnguguj"
+            + "gvglvhahauhehebhihinhohmohrhrvhthathuhunhyhyehzheriainaidindieileigiboiiiiiikipkinindioido"
+            + "isislititaiuikuiwhebjajpnjiyidjvjavkakatkgkonkikikkjkuakkkazklkalkmkhmknkankokorkrkaukskas"
+            + "kukurkvkomkwcorkykirlalatlbltzlgluglilimlnlinlolaoltlitlulublvlavmgmlgmhmahmimrimkmkdmlmal"
+            + "mnmonmomolmrmarmsmsamtmltmymyananaunbnobndndenenepngndonlnldnnnnononornrnblnvnavnynyaococi"
+            + "ojojiomormororiososspapanpipliplpolpspusptporququermrohrnrunroronrurusrwkinsasanscsrdsdsnd"
+            + "sesmesgsagsisinskslkslslvsmsmosnsnasosomsqsqisrsrpsssswstsotsusunsvsweswswatatamteteltgtgk"
+            + "ththatitirtktuktltgltntsntotontrturtstsotttattwtwitytahuguigukukrururduzuzbvevenvivievovol"
+            + "wawlnwowolxhxhoyiyidyoyorzazhazhzhozuzul";
+
+    public String getISO3Country() {
+        return iso3(ISO3_COUNTRIES, countryCode, "country");
+    }
+
+    public String getISO3Language() {
+        return iso3(ISO3_LANGUAGES, languageCode, "language");
+    }
+
+    private static String iso3(String table, String code, String kind) {
+        if (code.isEmpty() || code.length() == 3) {
+            return code;
+        }
+        for (int at = 0; at + 5 <= table.length(); at += 5) {
+            if (table.regionMatches(at, code, 0, 2)) {
+                return table.substring(at + 2, at + 5);
+            }
+        }
+        throw new TMissingResourceException("Couldn't find 3-letter " + kind + " code for " + code,
+                "FormatData", "ShortCountry");
+    }
+
+    public static TLocale forLanguageTag(String tag) {
+        String[] parts = tag.split("[-_]");
+        String language = parts[0].toLowerCase();
+        if (language.equals("und")) {
+            language = "";
+        }
+        String country = "";
+        StringBuilder variant = new StringBuilder();
+        for (int at = 1; at < parts.length; at++) {
+            String part = parts[at];
+            if (part.length() == 1) {
+                break;
+            }
+            if (at == 1 && part.length() == 4 && Character.isLetter(part.charAt(0))) {
+                continue;
+            }
+            if (country.isEmpty() && variant.length() == 0 && (part.length() == 2
+                    || part.length() == 3 && Character.isDigit(part.charAt(0)))) {
+                country = part.toUpperCase();
+            } else if (part.length() >= 5 || part.length() == 4 && Character.isDigit(part.charAt(0))) {
+                if (variant.length() > 0) {
+                    variant.append('_');
+                }
+                variant.append(part);
+            }
+        }
+        return new TLocale(language, country, variant.toString());
+    }
+
+    // no scripts or extensions
+    public String getScript() {
+        return "";
+    }
+
+    public String getExtension(char key) {
+        return null;
+    }
+
+    public Set<Character> getExtensionKeys() {
+        return Set.of();
+    }
+
+    public Set<String> getUnicodeLocaleAttributes() {
+        return Set.of();
+    }
+
+    public Set<String> getUnicodeLocaleKeys() {
+        return Set.of();
+    }
+
+    public String getUnicodeLocaleType(String key) {
+        return null;
     }
 
     public static TLocale of(String language, String country, String variant) {

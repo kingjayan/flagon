@@ -233,6 +233,14 @@ class WriteAppEntryTest {
     }
 
     @Test
+    void skipsProcessorList() throws Exception {
+        Path jar = jarNaming("real.Entry",
+                "META-INF/services/javax.annotation.processing.Processor", "real.Entry\n");
+
+        assertEquals(List.of(), WriteAppEntry.namedByResources(List.of(jar)));
+    }
+
+    @Test
     void skipsNoResNames() throws Exception {
         Path jar = jar("real.Entry", "real.Entry");
 
@@ -240,6 +248,10 @@ class WriteAppEntryTest {
     }
 
     private Path jarNaming(String type, String resource) throws Exception {
+        return jarNaming(type, "META-INF/provider.properties", resource);
+    }
+
+    private Path jarNaming(String type, String path, String resource) throws Exception {
         Path classes = compile(type);
         Path jar = directory.resolve("naming.jar");
         try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar))) {
@@ -247,7 +259,7 @@ class WriteAppEntryTest {
             out.putNextEntry(new JarEntry(name));
             Files.copy(classes.resolve(name), (OutputStream) out);
             out.closeEntry();
-            out.putNextEntry(new JarEntry("META-INF/provider.properties"));
+            out.putNextEntry(new JarEntry(path));
             out.write(resource.getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
         }

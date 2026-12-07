@@ -4,12 +4,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.CharBuffer;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 
 public final class Scanner implements java.io.Closeable {
 
     private final String text;
     private String delimiter = "\\s+";
+    private Locale locale = Locale.getDefault();
     private int at;
     private int skipEnd;
 
@@ -23,6 +25,19 @@ public final class Scanner implements java.io.Closeable {
 
     public Scanner(InputStream source) {
         this(new InputStreamReader(source, StandardCharsets.UTF_8));
+    }
+
+    public Scanner(InputStream source, String charsetName) {
+        this(new InputStreamReader(source, Charset.forName(charsetName)));
+    }
+
+    public Scanner useLocale(Locale locale) {
+        this.locale = Objects.requireNonNull(locale);
+        return this;
+    }
+
+    public Locale locale() {
+        return locale;
     }
 
     public Scanner useDelimiter(String pattern) {
@@ -75,6 +90,24 @@ public final class Scanner implements java.io.Closeable {
 
     public long nextLong() {
         return Long.parseLong(next());
+    }
+
+    public float nextFloat() {
+        String token = next();
+        try {
+            return Float.parseFloat(token);
+        } catch (NumberFormatException notANumber) {
+            throw new InputMismatchException(token);
+        }
+    }
+
+    public double nextDouble() {
+        String token = next();
+        try {
+            return Double.parseDouble(token);
+        } catch (NumberFormatException notANumber) {
+            throw new InputMismatchException(token);
+        }
     }
 
     public String nextLine() {

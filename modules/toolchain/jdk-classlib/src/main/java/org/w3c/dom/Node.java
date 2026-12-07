@@ -26,4 +26,6 @@ public interface Node {
     NamedNodeMap getAttributes();
 
     boolean hasChildNodes();
+
+    Node appendChild(Node child) throws DOMException;
 }

@@ -17,6 +17,7 @@ public final class SendClassLoaderCalls implements TeaVMPlugin, ClassHolderTrans
             "loadClass", "loadClass",
             "getResources", "getResources",
             "getSystemResource", "getSystemResource",
+            "getSystemResources", "getSystemResources",
             "getResource", "getResource");
 
     private static final String[] NOT_OURS = {"org.teavm.", LOADERS};

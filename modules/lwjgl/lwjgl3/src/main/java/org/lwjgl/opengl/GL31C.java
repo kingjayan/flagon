@@ -75,6 +75,12 @@ public class GL31C extends GL30 {
     public static final int GL_UNIFORM_BUFFER = 0x8A11;
     public static final int GL_PRIMITIVE_RESTART = 0x8F9D;
     public static final int GL_PRIMITIVE_RESTART_INDEX = 0x8F9E;
+    public static void glTexBuffer(int target, int internalformat, int buffer) {
+        throw new UnsupportedOperationException(
+                "glTexBuffer is not emulated; webgl2 has no buffer textures. store the data in a "
+                        + "2d texture instead");
+    }
+
     public static void glDrawArraysInstanced(int mode, int first, int count, int instances) {
         GLState.get().drawArraysInstanced(
                 GLEnums.drawMode(mode, "glDrawArraysInstanced"), first, count, instances);

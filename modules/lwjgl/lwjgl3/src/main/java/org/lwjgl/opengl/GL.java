@@ -1,15 +1,23 @@
 package org.lwjgl.opengl;
 
 import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.lwjgl.system.PageLibrary;
 import dev.jayanpatel.flagon.platform.graphics.GraphicsInfo;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.lwjgl.system.FunctionProvider;
 
 public final class GL {
+    private static final FunctionProvider PROVIDER = new PageLibrary("webgl");
+
     private static GLCapabilities capabilities;
 
     private GL() {
+    }
+
+    public static FunctionProvider getFunctionProvider() {
+        return PROVIDER;
     }
 
     public static GLCapabilities createCapabilities() {

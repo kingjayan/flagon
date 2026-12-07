@@ -68,12 +68,12 @@ for (const [name, globs] of Object.entries(LISTS)) {
         writeFileSync(join(program, name), globs);
     }
 }
-// java 17 versions outgrow teavm's precise analysis
+// java 17 versions outgrow teavm's precise analysis and its default heap
 if (
     (manifest.javaVersion?.majorVersion ?? 8) >= 17 &&
     !existsSync(join(program, 'bundle.properties'))
 ) {
-    writeFileSync(join(program, 'bundle.properties'), 'fastAnalysis=true\n');
+    writeFileSync(join(program, 'bundle.properties'), 'fastAnalysis=true\ncompilerMemory=11264\n');
 }
 
 const wanted = new Map<string, Download>();

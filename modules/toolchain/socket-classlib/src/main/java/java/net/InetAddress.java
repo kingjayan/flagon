@@ -32,6 +32,11 @@ public class InetAddress {
         throw new UnknownHostException("an address has 4 or 16 bytes");
     }
 
+    public static InetAddress getByAddress(String host,
+                                           byte[] address) throws UnknownHostException {
+        return getByAddress(address);
+    }
+
     public static InetAddress getLocalHost() throws UnknownHostException {
         return new InetAddress("localhost");
     }
@@ -62,6 +67,28 @@ public class InetAddress {
 
     public boolean isLoopbackAddress() {
         return "localhost".equals(host) || "127.0.0.1".equals(host) || "::1".equals(host);
+    }
+
+    public boolean isMulticastAddress() {
+        byte[] address = getAddress();
+        return address.length == 4 ? (address[0] & 0xf0) == 0xe0 : (address[0] & 0xff) == 0xff;
+    }
+
+    public boolean isLinkLocalAddress() {
+        byte[] address = getAddress();
+        return address.length == 4 ? (address[0] & 0xff) == 169 && (address[1] & 0xff) == 254
+                : (address[0] & 0xff) == 0xfe && (address[1] & 0xc0) == 0x80;
+    }
+
+    public boolean isSiteLocalAddress() {
+        byte[] address = getAddress();
+        if (address.length == 16) {
+            return (address[0] & 0xff) == 0xfe && (address[1] & 0xc0) == 0xc0;
+        }
+        int first = address[0] & 0xff;
+        int second = address[1] & 0xff;
+        return first == 10 || first == 172 && (second & 0xf0) == 16
+                || first == 192 && second == 168;
     }
 
     public boolean isReachable(int timeout) {

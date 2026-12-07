@@ -218,6 +218,8 @@ public final class WriteAppEntry {
         return !entry.isDirectory() && name.startsWith("META-INF/")
                 && !name.equals("META-INF/MANIFEST.MF")
                 && !name.startsWith("META-INF/maven/")
+                // javac loads these; a page never does
+                && !name.equals("META-INF/services/javax.annotation.processing.Processor")
                 && entry.getSize() <= RESOURCE_LIMIT;
     }
 

@@ -264,6 +264,15 @@ class Arrays
     static void setDouble(Object array, int index, double value);
 ```
 
+### Buffers
+
+`ByteBuffer.slice(index, length)`, which TeaVM lacks.
+
+```java
+class Buffers
+    static ByteBuffer slice(ByteBuffer buffer, int index, int length);
+```
+
 ### Charsets
 
 `Charset.isSupported` without the JDK provider lookup.
@@ -284,6 +293,7 @@ class ClassLoaders
     static Enumeration<URL> getResources(ClassLoader loader, String name);
     static URL getResource(ClassLoader loader, String name);
     static URL getSystemResource(String name);
+    static Enumeration<URL> getSystemResources(String name);
 ```
 
 ### Classes
@@ -348,12 +358,13 @@ class Fields
 
 ### Files
 
-`getChannel` for file streams.
+`getChannel` for file streams and `RandomAccessFile`.
 
 ```java
 class Files
     static FileChannel getChannel(FileInputStream stream);
     static FileChannel getChannel(FileOutputStream stream);
+    static FileChannel getChannel(RandomAccessFile file); // throws: a page has no file handle to seek over
 ```
 
 ### KeptClasses
@@ -397,6 +408,16 @@ class Packages
     static String getImplementationTitle(Package of);
     static String getImplementationVersion(Package of);
     static String getImplementationVendor(Package of);
+```
+
+### Patterns
+
+`Pattern.asPredicate` and `asMatchPredicate`, which TeaVM lacks.
+
+```java
+class Patterns
+    static Predicate<String> asPredicate(Pattern pattern);
+    static Predicate<String> asMatchPredicate(Pattern pattern);
 ```
 
 ### ReflectionWatch
@@ -476,6 +497,10 @@ class Runtimes
     static long maxMemory(Runtime runtime);
     static Process exec(Runtime runtime, String command);
     static Process exec(Runtime runtime, String[] command);
+    static Process exec(Runtime runtime, String command, String[] environment);
+    static Process exec(Runtime runtime, String[] command, String[] environment);
+    static Process exec(Runtime runtime, String command, String[] environment, File directory);
+    static Process exec(Runtime runtime, String[] command, String[] environment, File directory);
 ```
 
 ### ShutdownHooks
@@ -533,6 +558,7 @@ class Uuids
     static UUID fromString(String text); // the jdk's reading: five dashed hex fields, each masked to its width
     static long getMostSignificantBits(UUID id);
     static long getLeastSignificantBits(UUID id);
+    static int version(UUID id);
     static UUID nameUUIDFromBytes(byte[] name);
 ```
 

@@ -10,7 +10,7 @@ for (const backend of BACKENDS) {
 
             const log = page.getByTestId('log');
             await expect(page.getByTestId('state')).toHaveText('running', { timeout: 30_000 });
-            await expect(log).toContainText('Hello LWJGL 3.3.3');
+            await expect(log).toContainText('Hello LWJGL 3.4.3');
             await expect(page.locator('canvas')).toBeVisible();
             expect(failures).toEqual([]);
         });

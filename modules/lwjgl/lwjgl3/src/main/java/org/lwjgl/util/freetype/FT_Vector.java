@@ -1,89 +1,100 @@
 package org.lwjgl.util.freetype;
 
+import java.nio.ByteBuffer;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.system.NativeResource;
+import org.lwjgl.system.Struct;
 import org.lwjgl.system.StructBuffer;
 
-public class FT_Vector {
-    private long x;
-    private long y;
+public class FT_Vector extends Struct<FT_Vector> implements NativeResource {
+    public static final int SIZEOF = 16;
+    public static final int X = 0;
+    public static final int Y = 8;
 
-    protected FT_Vector() {
+    public FT_Vector(ByteBuffer container) {
+        super(container);
+    }
+
+    @Override
+    public int sizeof() {
+        return SIZEOF;
     }
 
     public static FT_Vector malloc() {
-        return new FT_Vector();
+        return new FT_Vector(MemoryUtil.memCalloc(SIZEOF));
     }
 
     public static FT_Vector calloc() {
-        return new FT_Vector();
+        return malloc();
     }
 
     public static FT_Vector create() {
-        return new FT_Vector();
+        return malloc();
     }
 
     public static FT_Vector malloc(MemoryStack stack) {
-        return new FT_Vector();
+        return malloc();
     }
 
     public static FT_Vector calloc(MemoryStack stack) {
-        return new FT_Vector();
+        return malloc();
     }
 
     public static Buffer malloc(int capacity) {
-        return new Buffer(capacity);
+        return new Buffer(MemoryUtil.memCalloc(capacity * SIZEOF));
     }
 
     public static Buffer calloc(int capacity) {
-        return new Buffer(capacity);
+        return malloc(capacity);
     }
 
     public static Buffer create(int capacity) {
-        return new Buffer(capacity);
+        return malloc(capacity);
     }
 
     public static Buffer malloc(int capacity, MemoryStack stack) {
-        return new Buffer(capacity);
+        return malloc(capacity);
     }
 
     public static Buffer calloc(int capacity, MemoryStack stack) {
-        return new Buffer(capacity);
-    }
-
-    public void free() {
+        return malloc(capacity);
     }
 
     public long x() {
-        return x;
+        return container.getLong(X);
     }
 
     public long y() {
-        return y;
+        return container.getLong(Y);
     }
 
     public FT_Vector x(long value) {
-        x = value;
+        container.putLong(X, value);
         return this;
     }
 
     public FT_Vector y(long value) {
-        y = value;
+        container.putLong(Y, value);
         return this;
     }
 
     public FT_Vector set(long x, long y) {
-        this.x = x;
-        this.y = y;
-        return this;
+        return x(x).y(y);
     }
 
     public FT_Vector set(FT_Vector src) {
-        return set(src.x, src.y);
+        return set(src.x(), src.y());
     }
 
-    public static class Buffer extends StructBuffer<FT_Vector, Buffer> {
-        Buffer(int capacity) {
-            super(capacity, at -> new FT_Vector());
+    public static class Buffer extends StructBuffer<FT_Vector, Buffer> implements NativeResource {
+        public Buffer(ByteBuffer container) {
+            super(container, SIZEOF, FT_Vector::new);
+        }
+
+        @Override
+        protected Buffer wrap(ByteBuffer container) {
+            return new Buffer(container);
         }
     }
 }
