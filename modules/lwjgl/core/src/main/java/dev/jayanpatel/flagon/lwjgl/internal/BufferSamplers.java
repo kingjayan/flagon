@@ -41,18 +41,41 @@ final class BufferSamplers {
             }
             rewritten = GlslTranslator.replaceWord(rewritten, type[0], type[1]);
         }
-        for (String name : names) {
-            rewritten = rewritten.replaceAll("\\btexelFetch(\\s*\\(\\s*" + name + "\\s*,)",
-                    FETCH + "$1");
+        return names.isEmpty() ? rewritten : fetches(rewritten, names);
+    }
+
+    // a regex here would pull the whole engine into every bundle
+    private static String fetches(String source, List<String> names) {
+        StringBuilder rewritten = new StringBuilder(source.length());
+        int copied = 0;
+        int at = 0;
+        while ((at = GlslTranslator.indexOfWord(source, "texelFetch", at)) >= 0) {
+            int after = skipSpace(source, at + "texelFetch".length());
+            if (after < source.length() && source.charAt(after) == '(') {
+                int start = skipSpace(source, after + 1);
+                String name = identifierAfter(source, start);
+                int comma = skipSpace(source, start + name.length());
+                if (names.contains(name) && comma < source.length()
+                        && source.charAt(comma) == ',') {
+                    rewritten.append(source, copied, at).append(FETCH);
+                    copied = at + "texelFetch".length();
+                }
+            }
+            at += "texelFetch".length();
         }
-        return rewritten;
+        return rewritten.append(source, copied, source.length()).toString();
+    }
+
+    private static int skipSpace(String code, int from) {
+        int at = from;
+        while (at < code.length() && Character.isWhitespace(code.charAt(at))) {
+            at++;
+        }
+        return at;
     }
 
     private static String identifierAfter(String code, int from) {
-        int start = from;
-        while (start < code.length() && Character.isWhitespace(code.charAt(start))) {
-            start++;
-        }
+        int start = skipSpace(code, from);
         int end = start;
         while (end < code.length()
                 && (code.charAt(end) == '_' || Character.isLetterOrDigit(code.charAt(end)))) {
