@@ -182,7 +182,7 @@ See [Socket proxy](packaging.md#socket-proxy) to run one.
 
 ## Threads
 
-Threads are green threads on the page's one thread. They give concurrency, not parallelism. A thread yields when it waits; code that never waits holds the page until it returns. The shell logs a warning when the page stays blocked for over 1 s.
+Threads are green threads on the page's one thread. They give concurrency, not parallelism. Workers on a cross-origin isolated page can share linear memory and atomics, but not WebAssembly GC objects, which hold every Java object. So no two threads run at once. A thread yields when it waits; code that never waits holds the page until it returns. The shell logs a warning when the page stays blocked for over 1 s.
 
 For parallel work, `Platforms.get().workers().spawn(program)` starts the bundle again in a Web Worker and runs that catalog program there. The two sides pass text and bytes over a `Channel`. A worker has no display and no audio output. See [the API reference](api.md#devjayanpatelflagonplatformworkers).
 

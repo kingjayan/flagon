@@ -123,9 +123,11 @@ public class GL33C extends GL32 {
     }
 
     public static void glQueryCounter(int id, int target) {
-        throw new UnsupportedOperationException(
-                "glQueryCounter is not emulated; webgl2 has no timestamp queries. time with "
-                        + "GL_TIME_ELAPSED queries instead");
+        if (target != GL_TIMESTAMP) {
+            throw new IllegalArgumentException(
+                    "glQueryCounter takes GL_TIMESTAMP, got 0x" + Integer.toHexString(target));
+        }
+        EsWaits.stamp(id);
     }
 
     public static long glGetQueryObjecti64(int id, int pname) {

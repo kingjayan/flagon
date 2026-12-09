@@ -1,10 +1,12 @@
 package org.lwjgl.opengl;
 
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
 import dev.jayanpatel.flagon.lwjgl.internal.GLState;
 import dev.jayanpatel.flagon.lwjgl.internal.Ops;
 import dev.jayanpatel.flagon.platform.graphics.BlendEquation;
 import dev.jayanpatel.flagon.platform.graphics.BlendFactor;
 
+import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.nio.FloatBuffer;
 
@@ -134,6 +136,15 @@ public class GL14C extends GL13 {
 
     public static void glPointParameterfv(int pname, FloatBuffer params) {
         glPointParameter(pname, params);
+    }
+
+    public static void nglMultiDrawArrays(int mode, long first, long count, int drawcount) {
+        glMultiDrawArrays(mode, ints(first, drawcount), ints(count, drawcount));
+    }
+
+    private static IntBuffer ints(long address, int count) {
+        return Addresses.bytes(address, count * Integer.BYTES).order(ByteOrder.nativeOrder())
+                .asIntBuffer();
     }
 
     public static void glMultiDrawArrays(int mode, int[] first, int[] count) {

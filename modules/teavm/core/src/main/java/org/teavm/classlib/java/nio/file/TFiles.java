@@ -26,7 +26,6 @@ import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystemException;
 import java.nio.file.NoSuchFileException;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -81,23 +80,14 @@ public final class TFiles {
     }
 
     public static TPath createDirectories(TPath dir, TFileAttribute<?>... attrs) throws IOException {
-        if (dir.getNameCount() <= 1) {
-            return createDirectory(dir, attrs);
+        if (isDirectory(dir)) {
+            return dir;
         }
-
-        var index = dir.getNameCount() + 1;
-        for (; index > 1; --index) {
-            if (exists(dir.subpath(0, index - 1))) {
-                break;
-            }
+        var parent = dir.toAbsolutePath().getParent();
+        if (parent != null) {
+            createDirectories(parent, attrs);
         }
-        if (index > dir.getNameCount() && !isDirectory(dir)) {
-            throw new FileSystemException(dir.toString());
-        }
-        while (index <= dir.getNameCount()) {
-            createDirectory(dir.subpath(0, index++));
-        }
-        return dir;
+        return createDirectory(dir, attrs);
     }
 
     public static TPath createTempFile(TPath dir, String prefix, String suffix, TFileAttribute<?>... attrs)

@@ -10,6 +10,7 @@ import org.teavm.model.MethodReference;
 import org.teavm.model.Program;
 import org.teavm.model.ValueType;
 import org.teavm.model.Variable;
+import org.teavm.model.instructions.ClassConstantInstruction;
 import org.teavm.model.instructions.InvokeInstruction;
 import org.teavm.model.instructions.StringConstantInstruction;
 import org.teavm.vm.spi.TeaVMHost;
@@ -26,6 +27,11 @@ public final class SendLoggerCalls implements TeaVMPlugin, ClassHolderTransforme
     private static final ValueType FACTORY =
             ValueType.object("org.apache.logging.log4j.message.MessageFactory");
     private static final ValueType STRING = ValueType.object("java.lang.String");
+    // mojang's getLogger asks a stack walker for its caller
+    private static final MethodReference WALKED = new MethodReference("com.mojang.logging.LogUtils",
+            "getLogger", ValueType.object("org.slf4j.Logger"));
+    private static final MethodReference BY_CLASS = new MethodReference("org.slf4j.LoggerFactory",
+            "getLogger", ValueType.object("java.lang.Class"), ValueType.object("org.slf4j.Logger"));
 
     @Override
     public void install(TeaVMHost host) {
@@ -45,9 +51,13 @@ public final class SendLoggerCalls implements TeaVMPlugin, ClassHolderTransforme
             for (BasicBlock block : program.getBasicBlocks()) {
                 List<InvokeInstruction> asks = new ArrayList<>();
                 List<InvokeInstruction> filters = new ArrayList<>();
+                List<InvokeInstruction> walks = new ArrayList<>();
                 for (Instruction instruction : block) {
                     if (instruction instanceof InvokeInstruction invoke && asksByStack(invoke)) {
                         asks.add(invoke);
+                    } else if (instruction instanceof InvokeInstruction invoke
+                            && WALKED.equals(invoke.getMethod())) {
+                        walks.add(invoke);
                     } else if (instruction instanceof InvokeInstruction invoke
                             && filtersByStack(invoke)) {
                         filters.add(invoke);
@@ -56,6 +66,9 @@ public final class SendLoggerCalls implements TeaVMPlugin, ClassHolderTransforme
                 filters.forEach(Instruction::delete);
                 for (InvokeInstruction invoke : asks) {
                     name(program, invoke, type.getName());
+                }
+                for (InvokeInstruction invoke : walks) {
+                    pass(program, invoke, type.getName());
                 }
             }
         }
@@ -74,6 +87,16 @@ public final class SendLoggerCalls implements TeaVMPlugin, ClassHolderTransforme
         }
         return asked.parameterCount() == 0
                 || asked.parameterCount() == 1 && FACTORY.equals(asked.parameterType(0));
+    }
+
+    private static void pass(Program program, InvokeInstruction invoke, String caller) {
+        Variable type = program.createVariable();
+        ClassConstantInstruction constant = new ClassConstantInstruction();
+        constant.setReceiver(type);
+        constant.setConstant(ValueType.object(caller));
+        invoke.insertPrevious(constant);
+        invoke.setMethod(BY_CLASS);
+        invoke.setArguments(type);
     }
 
     private static void name(Program program, InvokeInstruction invoke, String caller) {

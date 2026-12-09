@@ -144,7 +144,27 @@ interface WasmBundle {
 }
 
 interface WasmLoader {
-    load(path: string): Promise<WasmBundle>;
+    load(path: string, options: { onExit(code: number): void }): Promise<WasmBundle>;
+}
+
+let exited = false;
+
+// teavm unwinds an exit by throwing past the program; the host already has the code
+function isExit(error: unknown): boolean {
+    return exited || (error instanceof Error && 'exitCode' in error);
+}
+
+function quietExits(): void {
+    addEventListener('error', (event) => {
+        if (isExit(event.error)) {
+            event.preventDefault();
+        }
+    });
+    addEventListener('unhandledrejection', (event) => {
+        if (isExit(event.reason)) {
+            event.preventDefault();
+        }
+    });
 }
 
 export async function runBundle(
@@ -160,6 +180,7 @@ export async function runBundle(
     installGpu();
     installImages();
     installWorkers();
+    quietExits();
     const absolute = new URL(url, location.origin).href;
     globalThis.__flagonBundle = absolute;
     const pack = loadPack(absolute);
@@ -170,6 +191,9 @@ export async function runBundle(
             await runJs(absolute, args, pack);
         }
     } catch (failure) {
+        if (isExit(failure)) {
+            return;
+        }
         throw (await checkMissing(absolute)) ?? failure;
     }
 }
@@ -186,7 +210,14 @@ async function runWasm(url: string, args: string[], pack: Promise<void>): Promis
     if (typeof loader.load !== 'function') {
         throw new Error(`the wasm loader at ${WASM_LOADER} does not export load()`);
     }
-    const [bundle] = await Promise.all([loader.load(url), pack]);
+    const [bundle] = await Promise.all([
+        loader.load(url, {
+            onExit() {
+                exited = true;
+            },
+        }),
+        pack,
+    ]);
     requireMain(bundle.exports?.main, url);
     globalThis.__flagonExports = programExports(bundle.instance);
     bundle.exports.main(args);

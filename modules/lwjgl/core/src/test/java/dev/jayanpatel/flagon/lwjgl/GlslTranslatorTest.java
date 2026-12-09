@@ -410,6 +410,23 @@ class GlslTranslatorTest {
     }
 
     @Test
+    void readsBufferSamplerAsTexture() {
+        String translated = GlslTranslator.toGlslEs("""
+                #version 330
+                uniform isamplerBuffer Faces;
+                void main() {
+                    int cell = texelFetch(Faces, gl_VertexID).r;
+                    gl_Position = vec4(float(cell));
+                }
+                """, ShaderStage.VERTEX);
+
+        assertTrue(translated.contains("uniform isampler2D Faces;"), translated);
+        assertTrue(translated.contains("precision highp isampler2D;"), translated);
+        assertTrue(translated.contains("flagon_texelFetch(Faces, gl_VertexID)"), translated);
+        assertFalse(translated.contains("samplerBuffer"), translated);
+    }
+
+    @Test
     void rejectsNullSrc() {
         assertThrows(IllegalArgumentException.class,
                 () -> GlslTranslator.toGlslEs(null, ShaderStage.VERTEX));

@@ -75,10 +75,67 @@ public class GL31C extends GL30 {
     public static final int GL_UNIFORM_BUFFER = 0x8A11;
     public static final int GL_PRIMITIVE_RESTART = 0x8F9D;
     public static final int GL_PRIMITIVE_RESTART_INDEX = 0x8F9E;
+    // webgl has no buffer textures: a 2d texture holds the buffer, TEXEL_ROW texels a row
+    private static final int TEXEL_ROW = 2048;
+
+    public static void glBindTexture(int target, int texture) {
+        GL11C.glBindTexture(target == GL_TEXTURE_BUFFER ? GL_TEXTURE_2D : target, texture);
+    }
+
     public static void glTexBuffer(int target, int internalformat, int buffer) {
-        throw new UnsupportedOperationException(
-                "glTexBuffer is not emulated; webgl2 has no buffer textures. store the data in a "
-                        + "2d texture instead");
+        if (target != GL_TEXTURE_BUFFER) {
+            throw new IllegalArgumentException(
+                    "glTexBuffer takes GL_TEXTURE_BUFFER, got 0x" + Integer.toHexString(target));
+        }
+        int[] texel = texel(internalformat);
+        var es = es();
+        es.bindBuffer(GL_PIXEL_UNPACK_BUFFER, buffer);
+        int texels = (int) (es.getBufferParameter(GL_PIXEL_UNPACK_BUFFER, GL_BUFFER_SIZE)
+                / texel[2]);
+        int width = Math.max(1, Math.min(texels, TEXEL_ROW));
+        int rows = texels / width;
+        int rest = texels % width;
+        es.bindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        es.texImage2D(GL_TEXTURE_2D, 0, internalformat, width, rows + (rest > 0 ? 1 : 0), 0,
+                texel[0], texel[1], (byte[]) null);
+        es.bindBuffer(GL_PIXEL_UNPACK_BUFFER, buffer);
+        if (rows > 0) {
+            es.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, rows, texel[0], texel[1], 0L);
+        }
+        if (rest > 0) {
+            es.texSubImage2D(GL_TEXTURE_2D, 0, 0, rows, rest, 1, texel[0], texel[1],
+                    (long) rows * width * texel[2]);
+        }
+        es.bindBuffer(GL_PIXEL_UNPACK_BUFFER, GL15C.pixelUnpackBuffer());
+        // integer textures filter only by nearest
+        es.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        es.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    }
+
+    // format, type and bytes of one texel
+    private static int[] texel(int internalformat) {
+        return switch (internalformat) {
+            case GL_R8 -> new int[] {GL_RED, GL_UNSIGNED_BYTE, 1};
+            case GL_R8I -> new int[] {GL_RED_INTEGER, GL_BYTE, 1};
+            case GL_R8UI -> new int[] {GL_RED_INTEGER, GL_UNSIGNED_BYTE, 1};
+            case GL_R16I -> new int[] {GL_RED_INTEGER, GL_SHORT, 2};
+            case GL_R16UI -> new int[] {GL_RED_INTEGER, GL_UNSIGNED_SHORT, 2};
+            case GL_R32F -> new int[] {GL_RED, GL_FLOAT, 4};
+            case GL_R32I -> new int[] {GL_RED_INTEGER, GL_INT, 4};
+            case GL_R32UI -> new int[] {GL_RED_INTEGER, GL_UNSIGNED_INT, 4};
+            case GL_RG32F -> new int[] {GL_RG, GL_FLOAT, 8};
+            case GL_RG32I -> new int[] {GL_RG_INTEGER, GL_INT, 8};
+            case GL_RG32UI -> new int[] {GL_RG_INTEGER, GL_UNSIGNED_INT, 8};
+            case GL_RGB32F -> new int[] {GL_RGB, GL_FLOAT, 12};
+            case GL_RGBA8 -> new int[] {GL_RGBA, GL_UNSIGNED_BYTE, 4};
+            case GL_RGBA8UI -> new int[] {GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, 4};
+            case GL_RGBA32F -> new int[] {GL_RGBA, GL_FLOAT, 16};
+            case GL_RGBA32I -> new int[] {GL_RGBA_INTEGER, GL_INT, 16};
+            case GL_RGBA32UI -> new int[] {GL_RGBA_INTEGER, GL_UNSIGNED_INT, 16};
+            default -> throw new UnsupportedOperationException(
+                    "glTexBuffer does not emulate format 0x" + Integer.toHexString(internalformat)
+                            + "; use a 32-bit, 8-bit or rgba format");
+        };
     }
 
     public static void glDrawArraysInstanced(int mode, int first, int count, int instances) {
@@ -87,13 +144,16 @@ public class GL31C extends GL30 {
     }
     public static void glDrawElementsInstanced(int mode, int count, int type, long offset,
                                                int instances) {
+        drawElements("glDrawElementsInstanced", mode, count, type, offset, instances, 0);
+    }
+
+    static void drawElements(String call, int mode, int count, int type, long offset,
+                             int instances, int baseVertex) {
         if (offset < 0 || offset > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException(
-                    "glDrawElementsInstanced: offset out of range: " + offset);
+            throw new IllegalArgumentException(call + ": offset out of range: " + offset);
         }
-        GLState.get().drawElementsInstanced(
-                GLEnums.drawMode(mode, "glDrawElementsInstanced"), count,
-                GLEnums.indexType(type, "glDrawElementsInstanced"), (int) offset, instances);
+        GLState.get().drawElementsInstanced(GLEnums.drawMode(mode, call), count,
+                GLEnums.indexType(type, call), (int) offset, instances, baseVertex);
     }
 
     public static void glDrawElementsInstanced(int mode, int type, ByteBuffer indices,

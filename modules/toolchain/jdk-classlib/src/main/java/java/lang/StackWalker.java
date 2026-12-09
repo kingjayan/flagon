@@ -5,7 +5,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-// no stack to walk in a page; the build passes callers to getCallerClass
+// no stack to walk in a page; the build names the caller where a library asks
 public final class StackWalker {
     private static final StackWalker WALKER = new StackWalker();
 

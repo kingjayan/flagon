@@ -1,8 +1,11 @@
 package org.lwjgl.opengl;
 
+import org.lwjgl.PointerBuffer;
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
 import dev.jayanpatel.flagon.lwjgl.internal.EsWaits;
 import dev.jayanpatel.flagon.lwjgl.internal.MappedBuffers;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.ShortBuffer;
@@ -77,9 +80,7 @@ public class GL32C extends GL31 {
 
     public static void glDrawElementsBaseVertex(int mode, int count, int type, long offset,
                                                 int baseVertex) {
-        throw new UnsupportedOperationException(
-                "glDrawElementsBaseVertex is not emulated; webgl2 has no base vertex. add the "
-                        + "offset to the indices, or bind the vertex data at the right offset");
+        drawElements("glDrawElementsBaseVertex", mode, count, type, offset, 1, baseVertex);
     }
     public static void glDrawRangeElementsBaseVertex(int mode, int start, int end, int count,
                                                      int type, long offset, int baseVertex) {
@@ -87,7 +88,37 @@ public class GL32C extends GL31 {
     }
     public static void glDrawElementsInstancedBaseVertex(int mode, int count, int type, long offset,
                                                          int instances, int baseVertex) {
-        glDrawElementsBaseVertex(mode, count, type, offset, baseVertex);
+        drawElements("glDrawElementsInstancedBaseVertex", mode, count, type, offset, instances,
+                baseVertex);
+    }
+
+    public static void glMultiDrawElementsBaseVertex(int mode, IntBuffer count, int type,
+                                                     PointerBuffer indices, IntBuffer basevertex) {
+        for (int draw = 0; draw < count.remaining(); draw++) {
+            glDrawElementsBaseVertex(mode, count.get(count.position() + draw), type,
+                    indices.get(indices.position() + draw),
+                    basevertex.get(basevertex.position() + draw));
+        }
+    }
+
+    public static void glMultiDrawElementsBaseVertex(int mode, int[] count, int type,
+                                                     PointerBuffer indices, int[] basevertex) {
+        glMultiDrawElementsBaseVertex(mode, GLViews.of(count), type, indices,
+                GLViews.of(basevertex));
+    }
+
+    public static void nglMultiDrawElementsBaseVertex(int mode, long count, int type,
+                                                      long indices, int drawcount,
+                                                      long basevertex) {
+        glMultiDrawElementsBaseVertex(mode, ints(count, drawcount), type,
+                PointerBuffer.create(Addresses.bytes(indices, drawcount * Long.BYTES)
+                        .order(ByteOrder.nativeOrder())),
+                ints(basevertex, drawcount));
+    }
+
+    private static IntBuffer ints(long address, int count) {
+        return Addresses.bytes(address, count * Integer.BYTES).order(ByteOrder.nativeOrder())
+                .asIntBuffer();
     }
 
     public static void glDrawElementsBaseVertex(int mode, int type, ByteBuffer indices,

@@ -33,9 +33,9 @@ Java threads work on one core so CPU work on threads (such as chunk building) st
 - Native modded Minecraft (packaged into bundle, FabricMC) by runtime classloading
 - Flagon CLI on Homebrew/MacPorts
 - **WebGPU** (WGSL) option
-- 3.0: shaderc, spvc, **stb**, **assimp** support
+- 3.0: Opus, shaderc, spvc, bgfx, EGL, **assimp** support
 - Native C backend with executable outputs (jpackage wrapper instead of TeaVM?)
-- extended support to other TeaVM gaps(true OS threads and locks, java.util.concurrent, JNI, FFM, AWT, Swing, JavaFX, ImageIO)
+- extended support to other TeaVM gaps(true OS threads and locks, java.util.concurrent, JNI, FFM, AWT, Swing, JavaFX, ImageIO) and C interops(**stb**, jemalloc, libffi)
 
 ## Quickstart
 

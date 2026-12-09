@@ -193,6 +193,22 @@ public final class TSystem extends TObject {
             defaults.put("java.io.tmpdir", getTempDir());
             defaults.put("java.vm.version", "21");
             defaults.put("user.home", getHomeDir());
+            // libraries assume the jdk's standard keys are never null
+            defaults.put("java.vendor", "Flagon");
+            defaults.put("java.vendor.url", "https://flagon-nu.vercel.app/");
+            defaults.put("java.vm.name", "TeaVM");
+            defaults.put("java.vm.vendor", "Flagon");
+            defaults.put("java.specification.version", "21");
+            defaults.put("java.vm.specification.version", "21");
+            defaults.put("java.class.version", "65.0");
+            defaults.put("java.home", "/");
+            defaults.put("java.class.path", "");
+            defaults.put("java.library.path", "");
+            defaults.put("os.arch", "wasm");
+            defaults.put("os.version", "1");
+            defaults.put("user.name", "player");
+            defaults.put("user.dir", "/");
+            defaults.put("native.encoding", "UTF-8");
             properties = new Properties(defaults);
         }
     }
