@@ -135,7 +135,7 @@ export function describeUnknown(bundle: string, backend: string): string {
 export class MissingBundle extends Error {}
 
 interface JsBundle {
-    main(args: string[]): void;
+    main(args: string[], done: (result: unknown) => void): void;
 }
 
 interface WasmBundle {
@@ -201,7 +201,12 @@ export async function runBundle(
 async function runJs(url: string, args: string[], pack: Promise<void>): Promise<void> {
     const [bundle] = await Promise.all([import(/* @vite-ignore */ url) as Promise<JsBundle>, pack]);
     requireMain(bundle.main, url);
-    bundle.main(args);
+    // without this, teavm rethrows an exit from the finished main thread
+    bundle.main(args, (result) => {
+        if (result instanceof Error && !isExit(result)) {
+            throw result;
+        }
+    });
 }
 
 async function runWasm(url: string, args: string[], pack: Promise<void>): Promise<void> {
