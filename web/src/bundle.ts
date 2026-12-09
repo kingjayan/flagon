@@ -135,7 +135,7 @@ export function describeUnknown(bundle: string, backend: string): string {
 export class MissingBundle extends Error {}
 
 interface JsBundle {
-    main(args: string[]): void;
+    main(args: string[], done: (result: unknown) => void): void;
 }
 
 interface WasmBundle {
@@ -144,7 +144,27 @@ interface WasmBundle {
 }
 
 interface WasmLoader {
-    load(path: string): Promise<WasmBundle>;
+    load(path: string, options: { onExit(code: number): void }): Promise<WasmBundle>;
+}
+
+let exited = false;
+
+// teavm unwinds an exit by throwing past the program; the host already has the code
+function isExit(error: unknown): boolean {
+    return exited || (error instanceof Error && 'exitCode' in error);
+}
+
+function quietExits(): void {
+    addEventListener('error', (event) => {
+        if (isExit(event.error)) {
+            event.preventDefault();
+        }
+    });
+    addEventListener('unhandledrejection', (event) => {
+        if (isExit(event.reason)) {
+            event.preventDefault();
+        }
+    });
 }
 
 export async function runBundle(
@@ -160,6 +180,7 @@ export async function runBundle(
     installGpu();
     installImages();
     installWorkers();
+    quietExits();
     const absolute = new URL(url, location.origin).href;
     globalThis.__flagonBundle = absolute;
     const pack = loadPack(absolute);
@@ -170,6 +191,9 @@ export async function runBundle(
             await runJs(absolute, args, pack);
         }
     } catch (failure) {
+        if (isExit(failure)) {
+            return;
+        }
         throw (await checkMissing(absolute)) ?? failure;
     }
 }
@@ -177,7 +201,12 @@ export async function runBundle(
 async function runJs(url: string, args: string[], pack: Promise<void>): Promise<void> {
     const [bundle] = await Promise.all([import(/* @vite-ignore */ url) as Promise<JsBundle>, pack]);
     requireMain(bundle.main, url);
-    bundle.main(args);
+    // without this, teavm rethrows an exit from the finished main thread
+    bundle.main(args, (result) => {
+        if (result instanceof Error && !isExit(result)) {
+            throw result;
+        }
+    });
 }
 
 async function runWasm(url: string, args: string[], pack: Promise<void>): Promise<void> {
@@ -186,7 +215,14 @@ async function runWasm(url: string, args: string[], pack: Promise<void>): Promis
     if (typeof loader.load !== 'function') {
         throw new Error(`the wasm loader at ${WASM_LOADER} does not export load()`);
     }
-    const [bundle] = await Promise.all([loader.load(url), pack]);
+    const [bundle] = await Promise.all([
+        loader.load(url, {
+            onExit() {
+                exited = true;
+            },
+        }),
+        pack,
+    ]);
     requireMain(bundle.exports?.main, url);
     globalThis.__flagonExports = programExports(bundle.instance);
     bundle.exports.main(args);

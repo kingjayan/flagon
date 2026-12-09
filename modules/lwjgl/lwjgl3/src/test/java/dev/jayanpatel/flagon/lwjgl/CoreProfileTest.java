@@ -151,9 +151,43 @@ class CoreProfileTest {
     }
 
     @Test
-    void rejectsBaseVertex() {
-        assertThrows(UnsupportedOperationException.class,
-                () -> GL32.glDrawElementsBaseVertex(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, 0L, 4));
+    void shiftsBaseVertex() {
+        program();
+        bindArrayBuffer(device.createBuffer());
+        GL30.glVertexAttribIPointer(0, 2, GL_INT, 8, 0L);
+        GL30.glVertexAttribIPointer(1, 1, GL_INT, 4, 0L);
+        GLState.get().attributes().slot(0).setEnabled(true);
+        GLState.get().attributes().slot(1).setEnabled(true);
+        GL33.glVertexAttribDivisor(1, 1);
+        GLState.get().bindBuffer(dev.jayanpatel.flagon.platform.graphics.BufferTarget.ELEMENT,
+                device.createBuffer());
+        GL32.glDrawElementsInstancedBaseVertex(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, 6L, 2, 5);
+        assertTrue(recorded("integerAttributePointer 0 2 INT 8 40"));
+        assertTrue(recorded("integerAttributePointer 1 1 INT 4 0"));
+        assertTrue(recorded("drawElementsInstanced TRIANGLES 3 UNSIGNED_SHORT 6 2"));
+    }
+
+    @Test
+    void fillsBufferTextureByRows() {
+        RecordingEs es = new RecordingEs();
+        device.es = es.context;
+        es.answers.put("getBufferParameter", 2050L * Integer.BYTES);
+        GL31.glBindTexture(GL31.GL_TEXTURE_BUFFER, device.createTexture());
+        GL31.glTexBuffer(GL31.GL_TEXTURE_BUFFER, GL30.GL_R32I, 9);
+        assertTrue(es.calls.contains("texImage2D 3553 0 33333 2048 2 0 36244 5124 null"),
+                es.calls.toString());
+        assertTrue(es.calls.contains("texSubImage2D 3553 0 0 0 2048 1 36244 5124 0"));
+        assertTrue(es.calls.contains("texSubImage2D 3553 0 0 1 2 1 36244 5124 8192"));
+    }
+
+    @Test
+    void stampsTimestampQuery() {
+        device.es = new RecordingEs().context;
+        int query = GL33.glGenQueries();
+        GL33.glQueryCounter(query, GL33.GL_TIMESTAMP);
+        assertEquals(1, GL33.glGetQueryObjecti(query, GL33.GL_QUERY_RESULT_AVAILABLE));
+        assertTrue(GL33.glGetQueryObjectui64(query, GL33.GL_QUERY_RESULT) > 0);
+        GL33.glDeleteQueries(query);
     }
 
     @Test

@@ -9,6 +9,7 @@ import org.teavm.model.MethodReference;
 import org.teavm.model.Program;
 import org.teavm.model.ValueType;
 import org.teavm.model.Variable;
+import org.teavm.model.instructions.ClassConstantInstruction;
 import org.teavm.model.instructions.InvocationType;
 import org.teavm.model.instructions.InvokeInstruction;
 import org.teavm.model.instructions.StringConstantInstruction;
@@ -54,6 +55,19 @@ class SendLoggerCallsTest {
         assertFalse(invoke.getPrevious() instanceof StringConstantInstruction);
     }
 
+    @Test
+    void passesCallerToSlf4j() {
+        ValueType logger = ValueType.object("org.slf4j.Logger");
+        InvokeInstruction invoke = transform("com.mojang.logging.LogUtils", logger);
+
+        assertEquals(new MethodReference("org.slf4j.LoggerFactory", "getLogger",
+                ValueType.object("java.lang.Class"), logger), invoke.getMethod());
+        ClassConstantInstruction type =
+                assertInstanceOf(ClassConstantInstruction.class, invoke.getPrevious());
+        assertEquals(ValueType.object(CALLER), type.getConstant());
+        assertSame(type.getReceiver(), invoke.getArguments().get(0));
+    }
+
     private static void assertNamedAfterCaller(InvokeInstruction invoke) {
         StringConstantInstruction name =
                 assertInstanceOf(StringConstantInstruction.class, invoke.getPrevious());
@@ -62,6 +76,10 @@ class SendLoggerCallsTest {
     }
 
     private static InvokeInstruction transform(ValueType... signature) {
+        return transform(LOG_MANAGER, signature);
+    }
+
+    private static InvokeInstruction transform(String owner, ValueType... signature) {
         Program program = new Program();
         program.createVariable();
         BasicBlock block = program.createBasicBlock();
@@ -72,7 +90,7 @@ class SendLoggerCallsTest {
         }
         InvokeInstruction invoke = new InvokeInstruction();
         invoke.setType(InvocationType.SPECIAL);
-        invoke.setMethod(new MethodReference(LOG_MANAGER, "getLogger", signature));
+        invoke.setMethod(new MethodReference(owner, "getLogger", signature));
         invoke.setArguments(arguments);
         invoke.setReceiver(program.createVariable());
         block.add(invoke);

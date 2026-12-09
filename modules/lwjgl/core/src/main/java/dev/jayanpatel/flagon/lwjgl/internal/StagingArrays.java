@@ -88,7 +88,8 @@ public final class StagingArrays {
                 upload(part.index, array.client(), part.fromElement, part.toElement);
             }
         }
-        int offset = array.offset() + base * array.stride();
+        // instanced arrays start at instance 0 whatever the base vertex
+        int offset = array.offset() + (array.divisor() == 0 ? base : 0) * array.stride();
         if (array.isInteger()) {
             device.integerAttributePointer(slot, array.components(), array.type(), array.stride(),
                     offset);

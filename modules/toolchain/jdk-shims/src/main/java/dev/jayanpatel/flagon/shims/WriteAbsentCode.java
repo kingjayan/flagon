@@ -7,8 +7,20 @@ import org.teavm.asm.Handle;
 import org.teavm.asm.Label;
 import org.teavm.asm.MethodVisitor;
 import org.teavm.asm.Opcodes;
+import org.teavm.asm.Type;
+import org.teavm.asm.tree.AbstractInsnNode;
+import org.teavm.asm.tree.ClassNode;
+import org.teavm.asm.tree.FieldInsnNode;
+import org.teavm.asm.tree.MethodInsnNode;
+import org.teavm.asm.tree.MethodNode;
+import org.teavm.asm.tree.analysis.Analyzer;
+import org.teavm.asm.tree.analysis.AnalyzerException;
+import org.teavm.asm.tree.analysis.BasicInterpreter;
+import org.teavm.asm.tree.analysis.BasicValue;
+import org.teavm.asm.tree.analysis.Frame;
 import org.teavm.model.AccessLevel;
 import org.teavm.model.BasicBlock;
+import org.teavm.model.ClassHierarchy;
 import org.teavm.model.ClassHolder;
 import org.teavm.model.ClassHolderTransformer;
 import org.teavm.model.ClassHolderTransformerContext;
@@ -80,10 +92,14 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
             "jdk.jfr", "jdk.management");
     private static final Map<String, String> MODULES = new HashMap<>();
     private final Set<String> caught = new HashSet<>();
-    // absent types called through invokeinterface; as interfaces they need no hierarchy
+    // absent types implemented or called through invokeinterface; interfaces need no hierarchy
     private final Set<String> contracts = new HashSet<>();
     private final Map<String, Set<Member>> shapes = new HashMap<>();
+    // known types that values of an absent type flow into, so its stand-in must extend them
+    private final Map<String, Set<String>> wanted = new HashMap<>();
     private final Set<String> written = new HashSet<>();
+    // finished stand-ins; the context's hierarchy never sees them
+    private final Map<String, ClassHolder> stands = new HashMap<>();
     private ClassLoader loader;
     private boolean read;
 
@@ -99,6 +115,14 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
         boolean theirs = !ours(type.getName().replace('.', '/'))
                 && !type.getName().endsWith(AnnotationGenerationHelper.ANNOTATION_DATA_SUFFIX);
         if (theirs) {
+            // teavm makes a lambda of an absent interface extend it
+            scan();
+            String parent = type.getParent();
+            if (parent != null && contracts.contains(parent)
+                    && context.getHierarchy().getClassSource().get(parent) == null) {
+                type.setParent("java.lang.Object");
+                type.getInterfaces().add(parent);
+            }
             for (String implemented : type.getInterfaces()) {
                 standIn(implemented, true, context);
             }
@@ -169,6 +193,26 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
         written.add(name);
         ClassHolder stand = new ClassHolder(name);
         stand.setLevel(AccessLevel.PUBLIC);
+        ClassHierarchy hierarchy = context.getHierarchy();
+        String parent = "java.lang.Object";
+        for (String type : wanted.getOrDefault(name, Set.of())) {
+            var known = hierarchy.getClassSource().get(type);
+            boolean standing = known == null;
+            if (standing) {
+                // an absent parent gets its own stand-in first; a cycle finds none
+                standIn(type, context);
+                known = stands.get(type);
+            }
+            if (known == null) {
+                continue;
+            }
+            if (known.hasModifier(ElementModifier.INTERFACE)) {
+                stand.getInterfaces().add(type);
+            } else if (standing ? parent.equals("java.lang.Object")
+                    : hierarchy.isSuperType(parent, type, false)) {
+                parent = type;
+            }
+        }
         if (contract || contracts.contains(name)) {
             stand.getModifiers().add(ElementModifier.INTERFACE);
             stand.getModifiers().add(ElementModifier.ABSTRACT);
@@ -180,10 +224,12 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
                     stand.addField(field(member));
                 }
             }
+            stands.put(name, stand);
             context.submit(stand);
             return;
         }
-        stand.setParent(caught.contains(name) ? "java.lang.RuntimeException" : "java.lang.Object");
+        stand.setParent(caught.contains(name) && parent.equals("java.lang.Object")
+                ? "java.lang.RuntimeException" : parent);
         stand.addMethod(method(name, new Member("<init>", "()V", false)));
         for (Member member : reached.getOrDefault(name, Map.of()).values()) {
             if (member.name().equals("<init>") && member.descriptor().equals("()V")) {
@@ -195,6 +241,7 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
                 stand.addField(field(member));
             }
         }
+        stands.put(name, stand);
         context.submit(stand);
     }
 
@@ -321,6 +368,9 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
             if (reader.getSuperName() != null) {
                 parents.put(name, reader.getSuperName().replace('/', '.'));
             }
+            for (String implemented : reader.getInterfaces()) {
+                contracts.add(implemented.replace('/', '.'));
+            }
             Set<String> members = new HashSet<>();
             reader.accept(new ClassVisitor(Opcodes.ASM9) {
                 @Override
@@ -341,20 +391,155 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
             declared.put(name, members);
         }
         for (byte[] bytes : classes) {
-            new ClassReader(bytes).accept(new Look(), ClassReader.SKIP_DEBUG
+            Look look = new Look();
+            new ClassReader(bytes).accept(look, ClassReader.SKIP_DEBUG
                     | ClassReader.SKIP_FRAMES);
+            if (look.mentions) {
+                follow(bytes);
+            }
+        }
+    }
+
+    private boolean absent(Type type) {
+        if (type.getSort() != Type.OBJECT || type.getInternalName().equals("null")) {
+            return false;
+        }
+        String owner = type.getInternalName();
+        return !defined.contains(owner.replace('/', '.')) && !ours(owner);
+    }
+
+    // finds where values of absent types go where a known type is expected
+    private void follow(byte[] bytes) {
+        ClassNode node = new ClassNode();
+        new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        for (MethodNode method : node.methods) {
+            if (method.instructions.size() == 0) {
+                continue;
+            }
+            Frame<BasicValue>[] frames;
+            try {
+                frames = new Analyzer<>(new Typed()).analyze(node.name, method);
+            } catch (AnalyzerException broken) {
+                continue;
+            }
+            Type returned = Type.getReturnType(method.desc);
+            for (int at = 0; at < frames.length; at++) {
+                Frame<BasicValue> frame = frames[at];
+                AbstractInsnNode instruction = method.instructions.get(at);
+                if (frame == null) {
+                    continue;
+                }
+                int top = frame.getStackSize();
+                switch (instruction) {
+                    case MethodInsnNode call -> {
+                        Type[] arguments = Type.getArgumentTypes(call.desc);
+                        int first = top - arguments.length;
+                        for (int index = 0; index < arguments.length; index++) {
+                            want(frame.getStack(first + index), arguments[index]);
+                        }
+                        if (call.getOpcode() != Opcodes.INVOKESTATIC
+                                && !call.name.equals("<init>")) {
+                            want(frame.getStack(first - 1), Type.getObjectType(call.owner));
+                        }
+                    }
+                    case FieldInsnNode field when field.getOpcode() == Opcodes.PUTFIELD
+                            || field.getOpcode() == Opcodes.PUTSTATIC ->
+                            want(frame.getStack(top - 1), Type.getType(field.desc));
+                    default -> {
+                        if (instruction.getOpcode() == Opcodes.ARETURN) {
+                            want(frame.getStack(top - 1), returned);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void want(BasicValue value, Type expected) {
+        Type actual = value.getType();
+        if (actual == null || actual.getSort() != Type.OBJECT || expected.getSort() != Type.OBJECT
+                || expected.getInternalName().equals("java/lang/Object")) {
+            return;
+        }
+        // a known class stands on its first absent ancestor
+        String name = actual.getClassName();
+        while (defined.contains(name)) {
+            if (name.equals(expected.getClassName())) {
+                return;
+            }
+            name = parents.get(name);
+            if (name == null) {
+                return;
+            }
+        }
+        if (!name.equals(expected.getClassName())
+                && absent(Type.getObjectType(name.replace('.', '/')))) {
+            wanted.computeIfAbsent(name, type -> new HashSet<>()).add(expected.getClassName());
+        }
+    }
+
+    // absent, or known but extending an absent class
+    private boolean touches(Type type) {
+        if (type.getSort() != Type.OBJECT) {
+            return false;
+        }
+        String name = type.getClassName();
+        while (defined.contains(name)) {
+            name = parents.get(name);
+            if (name == null) {
+                return false;
+            }
+        }
+        return absent(Type.getObjectType(name.replace('.', '/')));
+    }
+
+    // keeps each reference's static type; merges of different types lose it
+    private static final class Typed extends BasicInterpreter {
+        Typed() {
+            super(Opcodes.ASM9);
+        }
+
+        @Override
+        public BasicValue newValue(Type type) {
+            return type != null && type.getSort() == Type.OBJECT ? new BasicValue(type)
+                    : super.newValue(type);
+        }
+
+        @Override
+        public BasicValue merge(BasicValue first, BasicValue second) {
+            if (!first.equals(second) && first.isReference() && second.isReference()) {
+                return BasicValue.REFERENCE_VALUE;
+            }
+            return super.merge(first, second);
         }
     }
 
     private final class Look extends ClassVisitor {
+        // code here handles values of an absent type
+        boolean mentions;
+
         Look() {
             super(Opcodes.ASM9);
         }
 
         @Override
+        public void visit(int version, int access, String name, String signature,
+                          String superName, String[] interfaces) {
+            mentions |= touches(Type.getObjectType(name));
+        }
+
+        @Override
         public MethodVisitor visitMethod(int access, String name, String descriptor,
                                          String signature, String[] thrown) {
+            for (Type parameter : Type.getArgumentTypes(descriptor)) {
+                mentions |= touches(parameter);
+            }
             return new MethodVisitor(Opcodes.ASM9) {
+                @Override
+                public void visitTypeInsn(int opcode, String type) {
+                    mentions |= touches(Type.getObjectType(type));
+                }
+
                 @Override
                 public void visitTryCatchBlock(Label start, Label end, Label handler,
                                                String type) {
@@ -375,6 +560,7 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
                                 .add(new Member(called, asked, false));
                     }
                     note(owner, called, asked, opcode == Opcodes.INVOKESTATIC);
+                    mentions |= touches(Type.getReturnType(asked));
                 }
 
                 @Override
@@ -382,11 +568,19 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
                                            String asked) {
                     note(owner, called, asked, opcode == Opcodes.GETSTATIC
                             || opcode == Opcodes.PUTSTATIC);
+                    mentions |= touches(Type.getType(asked));
                 }
 
                 @Override
                 public void visitInvokeDynamicInsn(String called, String asked, Handle bootstrap,
                                                    Object... arguments) {
+                    // a lambda's type is an interface with the lambda's method
+                    if (bootstrap.getOwner().equals("java/lang/invoke/LambdaMetafactory")
+                            && arguments.length > 0 && arguments[0] instanceof Type erased) {
+                        Type made = Type.getReturnType(asked);
+                        contracts.add(made.getClassName());
+                        note(made.getInternalName(), called, erased.getDescriptor(), false);
+                    }
                     // method references
                     for (Object argument : arguments) {
                         if (argument instanceof Handle handle

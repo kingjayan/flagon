@@ -25,8 +25,9 @@ public final class SendRuntimeCalls implements TeaVMPlugin, ClassHolderTransform
             "load", "load",
             "mapLibraryName", "mapLibraryName");
 
+    // the classlib's Runtime.exit calls System.exit
     private static final String[] NOT_OURS = {"org.teavm.", RUNTIMES, SYSTEMS,
-        "dev.jayanpatel.flagon.platform.ShutdownHooks"};
+        "dev.jayanpatel.flagon.platform.ShutdownHooks", RUNTIME};
 
     @Override
     public void install(TeaVMHost host) {

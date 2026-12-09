@@ -535,12 +535,13 @@ public final class Fiber {
         }
     }
 
-    public static class PlatformObject {
+    // mapped to anyref, funcref and exnref; abstract keeps reflection from constructing them
+    public abstract static class PlatformObject {
     }
 
-    public static class PlatformFunction {
+    public abstract static class PlatformFunction {
     }
 
-    public static class PlatformException {
+    public abstract static class PlatformException {
     }
 }

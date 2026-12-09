@@ -143,6 +143,10 @@ public class GL15C extends GL14 {
         return target == GL_ARRAY_BUFFER || target == GL_ELEMENT_ARRAY_BUFFER;
     }
 
+    static int pixelUnpackBuffer() {
+        return pixelUnpack;
+    }
+
     static boolean boundPixelPack() {
         return pixelPack != 0;
     }
@@ -334,6 +338,7 @@ public class GL15C extends GL14 {
     }
 
     public static void glDeleteQueries(int id) {
+        EsWaits.forget(id);
         es().deleteQuery(id);
     }
 

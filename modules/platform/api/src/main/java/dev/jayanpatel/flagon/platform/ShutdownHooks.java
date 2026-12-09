@@ -33,10 +33,14 @@ public final class ShutdownHooks {
 
     public static void exit(Runtime runtime, int code) {
         runAll();
-        runtime.exit(code);
+        halt(runtime, code);
     }
 
+    // teavm's exit unwinds without telling the host
     public static void halt(Runtime runtime, int code) {
+        if (Platforms.isInstalled()) {
+            Platforms.get().host().exited(code);
+        }
         runtime.exit(code);
     }
 

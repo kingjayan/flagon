@@ -414,7 +414,7 @@ public final class GLState implements RenderState {
     }
 
     public void drawElementsInstanced(DrawMode mode, int count, IndexType indexType,
-                                      int offsetInBytes, int instances) {
+                                      int offsetInBytes, int instances, int baseVertex) {
         requireNotBuilding("glDrawElementsInstanced");
         requireProgram("glDrawElementsInstanced");
         if (elementBuffer == GraphicsDevice.NO_BUFFER) {
@@ -422,7 +422,8 @@ public final class GLState implements RenderState {
                     "glDrawElementsInstanced needs indices in a buffer object; bind one with "
                             + "glBindBuffer first");
         }
-        shaders.drawElementsInstanced(mode, count, indexType, offsetInBytes, instances, attributes);
+        shaders.drawElementsInstanced(mode, count, indexType, offsetInBytes, instances,
+                baseVertex, attributes);
         restoreBindings();
     }
 
@@ -527,7 +528,7 @@ public final class GLState implements RenderState {
             if (instances < 0) {
                 drawElements(mode, count, indexType, 0);
             } else {
-                drawElementsInstanced(mode, count, indexType, 0, instances);
+                drawElementsInstanced(mode, count, indexType, 0, instances, 0);
             }
         } finally {
             bindBuffer(BufferTarget.ELEMENT, previous);

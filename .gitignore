@@ -22,3 +22,5 @@ build/
 .kotlin/
 target/
 bin/
+
+zz-*.*

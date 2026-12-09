@@ -59,8 +59,10 @@ public final class ShaderPipeline {
         device.drawArraysInstanced(mode.primitive(), first, count, instances);
     }
 
+    // webgl has no base vertex, so the attributes start baseVertex vertices later
     public void drawElementsInstanced(DrawMode mode, int count, IndexType indexType,
-                                      int offsetInBytes, int instances, GenericArrays arrays) {
+                                      int offsetInBytes, int instances, int baseVertex,
+                                      GenericArrays arrays) {
         if (mode.isIndexed()) {
             throw new UnsupportedOperationException(
                     "glDrawElementsInstanced cannot emulate GL_QUADS; the core profile has no"
@@ -69,7 +71,7 @@ public final class ShaderPipeline {
         if (count == 0 || instances == 0 || !arrays.canDraw()) {
             return;
         }
-        bind(arrays, 0, StagingArrays.WHOLE, 0);
+        bind(arrays, 0, StagingArrays.WHOLE, baseVertex);
         device.drawElementsInstanced(mode.primitive(), count, indexType, offsetInBytes, instances);
     }
 

@@ -696,7 +696,7 @@ public class TConcurrentHashMap<K, V> extends TAbstractMap<K, V>
 
         @Override
         public TIterator<K> iterator() {
-            return map.keySet().iterator();
+            return new KeyIterator<>(map);
         }
     }
 

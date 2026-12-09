@@ -56,7 +56,9 @@ public final class GlslTranslator {
 
     private static String finishGlslEs300(String stripped, ShaderStage stage) {
         String renamed = renameSamplerCalls(stripped);
-        String body = ImplicitFloats.rewrite(renamed, withoutComments(renamed));
+        String floats = ImplicitFloats.rewrite(renamed, withoutComments(renamed));
+        String floatsBare = withoutComments(floats);
+        String body = BufferSamplers.rewrite(floats, floatsBare);
         String bare = withoutComments(body);
         StringBuilder injected = new StringBuilder();
         boolean fragment = stage == ShaderStage.FRAGMENT;
@@ -66,6 +68,7 @@ public final class GlslTranslator {
             }
             injected.append(fragmentOutput(bare));
         }
+        injected.append(BufferSamplers.helpers(floatsBare));
 
         int after = afterExtensions(body, bare);
         String assembled = "#version 300 es\n" + body.substring(0, after) + injected
