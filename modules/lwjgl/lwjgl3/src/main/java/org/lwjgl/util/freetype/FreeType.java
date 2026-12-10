@@ -4,6 +4,7 @@ import static org.lwjgl.system.MemoryUtil.NULL;
 
 import dev.jayanpatel.flagon.lwjgl.internal.BitmapFont;
 import dev.jayanpatel.flagon.lwjgl.internal.TrueType;
+import dev.jayanpatel.flagon.lwjgl.system.Handles;
 import dev.jayanpatel.flagon.lwjgl.system.PageLibrary;
 import java.io.FileInputStream;
 import java.io.IOException;

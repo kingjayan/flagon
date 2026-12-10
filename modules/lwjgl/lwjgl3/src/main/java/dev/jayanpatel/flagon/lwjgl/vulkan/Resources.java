@@ -1,6 +1,6 @@
 package dev.jayanpatel.flagon.lwjgl.vulkan;
 
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Module;
+import dev.jayanpatel.flagon.lwjgl.spirv.Module;
 import dev.jayanpatel.flagon.platform.display.DisplaySurface;
 import dev.jayanpatel.flagon.platform.graphics.WebGpu;
 import java.nio.ByteBuffer;

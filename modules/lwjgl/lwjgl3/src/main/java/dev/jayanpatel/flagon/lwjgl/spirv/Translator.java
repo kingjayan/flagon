@@ -1,10 +1,10 @@
-package dev.jayanpatel.flagon.lwjgl.vulkan.spirv;
+package dev.jayanpatel.flagon.lwjgl.spirv;
 
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Module.Block;
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Module.EntryPoint;
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Module.Function;
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Module.Instruction;
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Module.Type;
+import dev.jayanpatel.flagon.lwjgl.spirv.Module.Block;
+import dev.jayanpatel.flagon.lwjgl.spirv.Module.EntryPoint;
+import dev.jayanpatel.flagon.lwjgl.spirv.Module.Function;
+import dev.jayanpatel.flagon.lwjgl.spirv.Module.Instruction;
+import dev.jayanpatel.flagon.lwjgl.spirv.Module.Type;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -16,8 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// spir-v to wgsl for one entry point. structured control flow becomes if, switch and loop;
-// every ssa value is a function variable, so scopes never matter
 final class Translator {
     private static final String[] VECTOR = {"x", "y", "z", "w"};
 
