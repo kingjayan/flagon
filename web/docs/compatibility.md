@@ -69,6 +69,8 @@ Other settings:
 | `reflectProxies` | A proxy class for each matching interface, for `Proxy.newProxyInstance`. |
 | `reflectConverted` | `valueOf(String)` and the `(String)` constructor, which option parsers call. |
 | `flagon.preserve`, `vendor/<name>/preserve.txt` | Classes that only a classpath scan names. |
+| GraalVM `reflect-config.json` or `reachability-metadata.json` in a JAR | The classes, fields, methods and constructors it lists. `make app` skips JDK classes and entries with a condition. |
+| Log4j `@Plugin` | The class by name and its static methods, for Log4j versions with no GraalVM metadata. |
 
 A reflective call to a removed member logs which class to opt in.
 
