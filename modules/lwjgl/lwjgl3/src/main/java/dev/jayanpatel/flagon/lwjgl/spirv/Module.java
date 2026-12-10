@@ -1,4 +1,4 @@
-package dev.jayanpatel.flagon.lwjgl.vulkan.spirv;
+package dev.jayanpatel.flagon.lwjgl.spirv;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,6 +19,10 @@ public final class Module {
     final Map<Integer, String> imports = new HashMap<>();
     final List<EntryPoint> entryPoints = new ArrayList<>();
     final Map<Integer, Integer> resultTypes = new HashMap<>();
+    final Map<Integer, String> names = new HashMap<>();
+    final Map<Long, String> memberNames = new HashMap<>();
+    final Map<Long, Integer> decorationOffsets = new HashMap<>();
+    int bound;
 
     private Module() {
     }
@@ -28,6 +32,7 @@ public final class Module {
             throw new ShaderException("not spir-v: the module has no magic number");
         }
         Module module = new Module();
+        module.bound = words[3];
         Function function = null;
         Block block = null;
         int at = 5;
@@ -40,6 +45,7 @@ public final class Module {
             }
             Instruction instruction = new Instruction(opcode, java.util.Arrays.copyOfRange(words,
                     at + 1, at + count));
+            int start = at;
             at += count;
             switch (opcode) {
                 case Op.FUNCTION -> {
@@ -66,7 +72,7 @@ public final class Module {
                     if (function != null) {
                         module.body(block, instruction);
                     } else {
-                        module.global(instruction);
+                        module.global(instruction, start);
                     }
                 }
             }
@@ -94,13 +100,16 @@ public final class Module {
         }
     }
 
-    private void global(Instruction instruction) {
+    private void global(Instruction instruction, int start) {
         int op = instruction.opcode;
         switch (op) {
             case Op.EXT_INST_IMPORT -> imports.put(instruction.word(0), instruction.string(1));
+            case Op.NAME -> names.put(instruction.word(0), instruction.string(1));
+            case Op.MEMBER_NAME -> memberNames.put(key(instruction.word(0), instruction.word(1)),
+                    instruction.string(2));
             case Op.ENTRY_POINT -> {
                 EntryPoint entry = new EntryPoint(instruction.word(0), instruction.word(1),
-                        instruction.string(2));
+                        instruction.string(2), instruction.tail(instruction.afterString(2)));
                 entryPoints.add(entry);
             }
             case Op.EXECUTION_MODE, Op.EXECUTION_MODE_ID -> {
@@ -110,9 +119,13 @@ public final class Module {
                     }
                 }
             }
-            case Op.DECORATE, Op.DECORATE_ID ->
-                    decorations.computeIfAbsent(instruction.word(0), key -> new HashMap<>())
-                            .put(instruction.word(1), instruction.tail(2));
+            case Op.DECORATE, Op.DECORATE_ID -> {
+                decorations.computeIfAbsent(instruction.word(0), key -> new HashMap<>())
+                        .put(instruction.word(1), instruction.tail(2));
+                if (instruction.count() > 2) {
+                    decorationOffsets.put(key(instruction.word(0), instruction.word(1)), start + 3);
+                }
+            }
             case Op.MEMBER_DECORATE -> memberDecorations
                     .computeIfAbsent(key(instruction.word(0), instruction.word(1)),
                             key -> new HashMap<>())
@@ -268,12 +281,14 @@ public final class Module {
         final int model;
         final int function;
         final String name;
+        final int[] interfaces;
         final Map<Integer, int[]> modes = new HashMap<>();
 
-        EntryPoint(int model, int function, String name) {
+        EntryPoint(int model, int function, String name, int[] interfaces) {
             this.model = model;
             this.function = function;
             this.name = name;
+            this.interfaces = interfaces;
         }
 
         public String name() {

@@ -120,14 +120,20 @@ class AddressesTest {
     }
 
     @Test
-    void resetsToMark() {
+    void resetsViewsToMark() {
+        ByteBuffer root = bytes(16);
         int mark = Addresses.mark();
-        long address = Addresses.of(bytes(4));
-        assertTrue(Addresses.isKnown(address));
+        ByteBuffer own = bytes(4);
+        long address = Addresses.of(own);
+        ByteBuffer view = Addresses.slice(root, 8, 4);
+        long viewAddress = Addresses.of(view);
 
         Addresses.reset(mark);
 
-        assertFalse(Addresses.isKnown(address));
+        assertTrue(Addresses.isKnown(address));
+        assertEquals(address, Addresses.of(own));
+        assertEquals(Addresses.of(root) + 8, viewAddress);
+        assertNotEquals(viewAddress, Addresses.of(view));
     }
 
     @Test

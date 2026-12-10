@@ -23,7 +23,7 @@ import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.QueryPool;
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.RenderPass;
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.SetLayout;
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.Subpass;
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Shader;
+import dev.jayanpatel.flagon.lwjgl.spirv.Shader;
 import dev.jayanpatel.flagon.platform.graphics.WebGpu;
 import java.util.ArrayList;
 import java.util.Arrays;

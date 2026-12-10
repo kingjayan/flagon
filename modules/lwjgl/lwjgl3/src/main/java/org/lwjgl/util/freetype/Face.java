@@ -14,6 +14,7 @@ import dev.jayanpatel.flagon.lwjgl.internal.Hinter;
 import dev.jayanpatel.flagon.lwjgl.internal.SignedDistance;
 import dev.jayanpatel.flagon.lwjgl.internal.Strikes;
 import dev.jayanpatel.flagon.lwjgl.internal.TrueType;
+import dev.jayanpatel.flagon.lwjgl.system.Handles;
 import java.nio.ByteBuffer;
 import java.util.List;
 import org.lwjgl.system.MemoryUtil;

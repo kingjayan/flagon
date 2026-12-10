@@ -2,6 +2,8 @@ package org.lwjgl.util.freetype;
 
 import static org.lwjgl.system.MemoryUtil.NULL;
 
+import dev.jayanpatel.flagon.lwjgl.system.Handles;
+
 public class FT_CharMap {
     final Face face;
     final int index;

@@ -4,8 +4,8 @@ import static dev.jayanpatel.flagon.lwjgl.vulkan.Resources.map;
 
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.Binding;
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.Layout;
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Module;
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Shader;
+import dev.jayanpatel.flagon.lwjgl.spirv.Module;
+import dev.jayanpatel.flagon.lwjgl.spirv.Shader;
 import dev.jayanpatel.flagon.platform.graphics.WebGpu;
 import java.util.ArrayList;
 import java.util.HashMap;

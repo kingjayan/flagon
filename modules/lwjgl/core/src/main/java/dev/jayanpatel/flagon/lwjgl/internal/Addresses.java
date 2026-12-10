@@ -29,6 +29,7 @@ public final class Addresses {
     private static final ReferenceQueue<Buffer> COLLECTED = new ReferenceQueue<>();
     private static final List<Held> REGISTERED = new ArrayList<>();
     private static final Held[] MEMOED = new Held[MEMO];
+    private static final List<Held> KEPT = new ArrayList<>();
 
     private static Held[] slots = new Held[64];
     private static int[] ages = new int[64];
@@ -47,7 +48,7 @@ public final class Addresses {
     private static final class Held extends WeakReference<Buffer> {
 
         private final int identity;
-        private final int sequence;
+        private int sequence;
         private final int slot;
 
         private Held sameIdentity;
@@ -336,10 +337,19 @@ public final class Addresses {
             REGISTERED.remove(REGISTERED.size() - 1);
             if (held.dropped) {
                 gone--;
+            } else if (held.slot >= 0) {
+                // own buffers outlive the frame; only views into it end with it
+                KEPT.add(held);
             } else {
                 drop(held);
             }
         }
+        for (int at = KEPT.size() - 1; at >= 0; at--) {
+            Held held = KEPT.get(at);
+            held.sequence = mark - 1;
+            REGISTERED.add(held);
+        }
+        KEPT.clear();
         sequence = Math.min(sequence, mark);
     }
 

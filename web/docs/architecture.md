@@ -41,7 +41,7 @@ The Gradle modules live in `modules/`. The project `:platform:api` is the direct
 | `runtime` | Boots a platform, picks a program, runs it, and reports to the host. Installs `System.out`, URL handlers and shutdown hooks. |
 | `lwjgl/core` | GL and AL state machines, immediate mode, display lists, the fixed-function shader generator, the GLSL translator and the TrueType rasterizer. No `org.lwjgl` classes. |
 | `lwjgl/lwjgl2` | The LWJGL 2 API. |
-| `lwjgl/lwjgl3` | The LWJGL 3 API, and the Vulkan driver over `WebGpu` with its SPIR-V to WGSL compiler. A build step writes `org.lwjgl.vulkan` from the real LWJGL jar. |
+| `lwjgl/lwjgl3` | The LWJGL 3 API, the Vulkan driver over `WebGpu` with its SPIR-V to WGSL compiler, and the shader compilers. A build step writes `org.lwjgl.vulkan` from the real LWJGL jar. |
 
 ### Class libraries
 
@@ -134,6 +134,7 @@ Browser APIs are asynchronous, and Java code expects blocking calls. TeaVM finds
 - GL ES calls skip `GLState`. They go to the device's `EsContext`, which the browser runs on the same WebGL 2 context.
 - `platform/webgpu` is an optional second `EsContext` on WebGPU. A Java compiler turns GLSL ES into WGSL, and the context records each frame's passes into one command encoder. A bundle with `webgpu = true` links it in through a TeaVM plugin. The page tries it first and falls back to WebGL 2.
 - Vulkan runs in `lwjgl/lwjgl3` on the `WebGpu` that `Platform.webgpu()` returns, the same device the canvas draws with. Command buffers record in Java and play back into one encoder per submit. Pipelines compile their SPIR-V to WGSL for their layout, and keep one WebGPU pipeline per combination of dynamic state. `vkQueuePresentKHR` draws the swapchain image into the canvas's back buffer.
+- shaderc and spvc share the SPIR-V code in `lwjgl/lwjgl3`. The `glsl` package compiles Vulkan GLSL to SPIR-V. `Reflection` reads resources and layouts, and `Decompiler` writes GLSL 330 from SPIR-V, so a SPIR-V renderer can run on OpenGL.
 
 ### Threads
 

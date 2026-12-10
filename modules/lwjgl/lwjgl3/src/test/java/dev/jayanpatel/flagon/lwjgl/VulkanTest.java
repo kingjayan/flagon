@@ -2,12 +2,14 @@ package dev.jayanpatel.flagon.lwjgl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.glfw.GLFWVulkan.*;
 import static org.lwjgl.system.MemoryUtil.NULL;
+import static org.lwjgl.util.vma.Vma.*;
 import static org.lwjgl.vulkan.KHRSurface.*;
 import static org.lwjgl.vulkan.KHRSwapchain.*;
 import static org.lwjgl.vulkan.VK10.*;
@@ -28,6 +30,10 @@ import org.junit.jupiter.api.Test;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.util.vma.VmaAllocationCreateInfo;
+import org.lwjgl.util.vma.VmaAllocationInfo;
+import org.lwjgl.util.vma.VmaAllocatorCreateInfo;
+import org.lwjgl.util.vma.VmaVulkanFunctions;
 import org.lwjgl.vulkan.VkApplicationInfo;
 import org.lwjgl.vulkan.VkAttachmentDescription;
 import org.lwjgl.vulkan.VkAttachmentReference;
@@ -302,6 +308,58 @@ class VulkanTest {
                     && call.endsWith("[1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0]")));
             assertEquals(0x04030201, read.getInt(0));
             assertEquals(7, read.getInt(12));
+        }
+    }
+
+    @Test
+    void allocatesThroughVma() {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkInstance instance = instance(stack);
+            VkPhysicalDevice physical = physical(stack, instance);
+            device(stack, physical);
+            PointerBuffer handle = stack.mallocPointer(1);
+            assertEquals(VK_SUCCESS, vmaCreateAllocator(VmaAllocatorCreateInfo.calloc(stack)
+                    .physicalDevice(physical).device(device).instance(instance)
+                    .vulkanApiVersion(VK_MAKE_API_VERSION(0, 1, 3, 0))
+                    .pVulkanFunctions(VmaVulkanFunctions.calloc(stack).set(instance, device)),
+                    handle));
+            long allocator = handle.get(0);
+
+            LongBuffer staging = stack.mallocLong(1);
+            PointerBuffer stagingMemory = stack.mallocPointer(1);
+            VmaAllocationInfo info = VmaAllocationInfo.calloc(stack);
+            assertEquals(VK_SUCCESS, vmaCreateBuffer(allocator, VkBufferCreateInfo.calloc(stack)
+                    .sType$Default().size(16).usage(VK_BUFFER_USAGE_TRANSFER_SRC_BIT),
+                    VmaAllocationCreateInfo.calloc(stack).usage(VMA_MEMORY_USAGE_AUTO)
+                            .flags(VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT
+                                    | VMA_ALLOCATION_CREATE_MAPPED_BIT),
+                    staging, stagingMemory, info));
+            assertEquals(2, info.memoryType());
+            assertNotEquals(NULL, info.pMappedData());
+            assertEquals(VK_SUCCESS, vmaMapMemory(allocator, stagingMemory.get(0), handle));
+            assertEquals(info.pMappedData(), handle.get(0));
+            vmaUnmapMemory(allocator, stagingMemory.get(0));
+            MemoryUtil.memByteBuffer(info.pMappedData(), 16).putInt(0, 0x04030201);
+
+            LongBuffer target = stack.mallocLong(1);
+            PointerBuffer targetMemory = stack.mallocPointer(1);
+            assertEquals(VK_SUCCESS, vmaCreateBuffer(allocator, VkBufferCreateInfo.calloc(stack)
+                    .sType$Default().size(16).usage(VK_BUFFER_USAGE_TRANSFER_DST_BIT),
+                    VmaAllocationCreateInfo.calloc(stack).usage(VMA_MEMORY_USAGE_AUTO),
+                    target, targetMemory, info));
+            assertEquals(0, info.memoryType());
+            assertEquals(NULL, info.pMappedData());
+
+            VkCommandBuffer commands = begin(stack);
+            vkCmdCopyBuffer(commands, staging.get(0), target.get(0), VkBufferCopy.calloc(1,
+                    stack).size(16));
+            submitAndWait(stack, commands);
+            assertTrue(gpu.calls.stream().anyMatch(call -> call.startsWith("writeBuffer")
+                    && call.endsWith("[1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]")));
+
+            vmaDestroyBuffer(allocator, staging.get(0), stagingMemory.get(0));
+            vmaDestroyBuffer(allocator, target.get(0), targetMemory.get(0));
+            vmaDestroyAllocator(allocator);
         }
     }
 

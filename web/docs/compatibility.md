@@ -230,7 +230,7 @@ A [WASI component](packaging.md#wasi) runs headless in a WASI preview 2 host. wa
 | Module | Supplies |
 | --- | --- |
 | `lwjgl/lwjgl2` | `Display`, `GL11` to `GL21` and `GL11C` to `GL21C`, the common ARB and EXT extensions, `Keyboard`, `Mouse`, OpenAL, `BufferUtils`, `GLU`, `util.vector` and `WaveData`. |
-| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack`, `PointerBuffer`, FreeType, SDL3, STB, and Vulkan 1.3 with `KHRSurface`, `KHRSwapchain`, `GLFWVulkan` and `SDLVulkan`. |
+| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack`, `PointerBuffer`, FreeType, SDL3, STB, shaderc, SPIRV-Cross, and Vulkan 1.3 with `KHRSurface`, `KHRSwapchain`, `GLFWVulkan`, `SDLVulkan` and VMA. |
 
 `lwjgl/lwjgl3` brings `lwjgl/lwjgl2`. A class that LWJGL 2 and LWJGL 3 both name is in `lwjgl/lwjgl2` and has both forms. For example, `ALC10` takes an `ALCdevice` or a `long` handle, and `GL20` has `glUniformMatrix4` and `glUniformMatrix4fv`.
 
@@ -341,6 +341,21 @@ Gaps:
 - Timestamps read 0. `vkCmdDispatchBase` starts at group 0. `vkCmdDrawIndirectCount` reads its count from host memory.
 - Clip and cull distances, `gl_PointSize`, `gl_BaseVertex` and `gl_DrawID` have no effect.
 - `vkGetInstanceProcAddr` and `vkGetDeviceProcAddr` return `NULL`.
+
+### VMA
+
+- `org.lwjgl.util.vma` allocates through `org.lwjgl.vulkan`. Allocators, buffers, images, mapping and memory type queries work. Pools, budgets and defragmentation are absent.
+- Each allocation gets its own `VkDeviceMemory`. `VMA_MEMORY_USAGE_AUTO` picks device-local memory unless a host access flag asks for host-visible memory.
+
+## Shader compilers
+
+`org.lwjgl.util.shaderc` and `org.lwjgl.util.spvc` run in Java, so a program can compile and reflect shaders without native libraries.
+
+- shaderc compiles Vulkan GLSL to SPIR-V 1.0: vertex, fragment and compute shaders. Macros, include callbacks and automatic bindings work. Bindings and errors match glslang.
+- Other source languages, targets and stages return an error. Optimization, debug info, warning and SPIR-V version options do nothing.
+- spvc reflects resources, names, decorations, types and struct layouts as SPIRV-Cross does. Its GLSL backend writes desktop GLSL from vertex and fragment shaders, for OpenGL to compile.
+- The GLSL puts push constants in a `std140` uniform block. Stage inputs and outputs have no locations, so stages link by name.
+- GLSL ES output, other backends, compute shaders, storage buffers, storage images and separate images or samplers return an error.
 
 ## FreeType
 

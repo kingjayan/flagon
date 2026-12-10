@@ -1,13 +1,10 @@
-package dev.jayanpatel.flagon.lwjgl.vulkan;
+package dev.jayanpatel.flagon.lwjgl.spirv;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Module;
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.Shader;
-import dev.jayanpatel.flagon.lwjgl.vulkan.spirv.ShaderException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;

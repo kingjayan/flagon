@@ -2,6 +2,7 @@ package org.lwjgl.util.freetype;
 
 import static org.lwjgl.system.MemoryUtil.NULL;
 
+import dev.jayanpatel.flagon.lwjgl.system.Handles;
 import java.nio.ByteBuffer;
 import org.lwjgl.PointerBuffer;
 
