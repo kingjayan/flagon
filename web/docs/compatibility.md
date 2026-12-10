@@ -119,6 +119,7 @@ These JDK calls act differently in a browser:
 | `java.awt.image`, `javax.imageio` | `BufferedImage` with the integer, byte and gray types. `ImageIO` reads PNG in Java, and JPEG, GIF, BMP, WebP and interlaced PNG with the browser. It writes PNG. | Writing other formats. `ImageReader` and `ImageWriter`. |
 | `java.awt.datatransfer` | A clipboard inside the page. | The system clipboard. |
 | `java.nio.channels` | `FileChannel`. `Selector.open()` with no keys: `select` waits for its timeout or `wakeup`, so a Netty event loop runs tasks and local channels. | `SocketChannel`, `ServerSocketChannel`, `DatagramChannel`. |
+| `java.nio.file` | The `jar` provider opens and creates zip files as file systems. A zip loads into memory and writes back on `close()`. | Symbolic links, file stores, watch services. |
 | `javax.sound.midi` | The types. | Every device: `MidiSystem` throws `MidiUnavailableException`. |
 | `javax.xml.parsers`, `org.w3c.dom` | `DocumentBuilder` parses XML into a DOM. | Schema validation, XSLT. |
 | `java.sql` | `Date`, `Time`, `Timestamp`. | JDBC. |
