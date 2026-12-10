@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -263,10 +264,10 @@ class WriteResourcePackTest {
         Files.write(resources.resolve("objects/ab/abcd"), vorbis(90));
         Files.write(resources.resolve("loud.txt"), "not audio".repeat(20).getBytes(
                 StandardCharsets.US_ASCII));
-        int[] runs = {0};
+        AtomicInteger runs = new AtomicInteger();
         // 40 bytes, worth it only for the large file
         Vorbis.Encoder halving = (from, to) -> {
-            runs[0]++;
+            runs.incrementAndGet();
             Files.write(to, Arrays.copyOf(Files.readAllBytes(from), 40));
         };
 
@@ -276,11 +277,11 @@ class WriteResourcePackTest {
 
         assertEquals(Set.of("loud.ogg", "objects/ab/abcd"), shrunk.keySet());
         assertEquals(40, shrunk.get("loud.ogg").length);
-        assertEquals(3, runs[0]);
+        assertEquals(3, runs.get());
 
         WriteResourcePack.shrink(WriteResourcePack.collect(resources),
                 new Vorbis(halving, work.resolve("cache")), "q0");
-        assertEquals(3, runs[0], "a second pack reads the cache");
+        assertEquals(3, runs.get(), "a second pack reads the cache");
     }
 
     @Test
