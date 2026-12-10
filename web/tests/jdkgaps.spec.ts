@@ -43,6 +43,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText(
                 'jdkgaps: making a directory twice leaves a directory true',
             );
+            await expect(log).toContainText('jdkgaps: a jar file system reads back zipped');
             await expect(log).toContainText('jdkgaps: a copy-on-write list filters to [kept]');
             await expect(log).toContainText('jdkgaps: an array of arrays is 2x3 holding 7');
             await expect(log).toContainText('jdkgaps: a catch for a failed class setup compiles');
