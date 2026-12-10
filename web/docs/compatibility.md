@@ -230,7 +230,7 @@ A [WASI component](packaging.md#wasi) runs headless in a WASI preview 2 host. wa
 | Module | Supplies |
 | --- | --- |
 | `lwjgl/lwjgl2` | `Display`, `GL11` to `GL21` and `GL11C` to `GL21C`, the common ARB and EXT extensions, `Keyboard`, `Mouse`, OpenAL, `BufferUtils`, `GLU`, `util.vector` and `WaveData`. |
-| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack`, `PointerBuffer`, FreeType, and Vulkan 1.3 with `KHRSurface`, `KHRSwapchain` and `GLFWVulkan`. |
+| `lwjgl/lwjgl3` | `GLFW` with its callbacks, `GL30` to `GL33` and `GL30C` to `GL33C`, `GLES20`, `GLES30`, `GLES`, `GLESCapabilities`, `MemoryUtil`, `MemoryStack`, `PointerBuffer`, FreeType, SDL3, STB, and Vulkan 1.3 with `KHRSurface`, `KHRSwapchain`, `GLFWVulkan` and `SDLVulkan`. |
 
 `lwjgl/lwjgl3` brings `lwjgl/lwjgl2`. A class that LWJGL 2 and LWJGL 3 both name is in `lwjgl/lwjgl2` and has both forms. For example, `ALC10` takes an `ALCdevice` or a `long` handle, and `GL20` has `glUniformMatrix4` and `glUniformMatrix4fv`.
 
@@ -241,6 +241,16 @@ The GL classes inherit in one line, `GL11C`, `GL11`, `GL12C`, `GL12` and on to `
 - `Display.update()` and `glfwSwapBuffers()` copy the frame to the canvas, then wait for `requestAnimationFrame`. Drawing goes to a back buffer, so a half-drawn frame never shows.
 - `Display.sync(fps)` waits for frames to hold the rate.
 - `Display.setIcon` and `glfwSetWindowPos` do nothing. The page owns the tab icon and canvas position.
+
+### SDL3
+
+- `org.lwjgl.sdl` has one window on the canvas, as GLFW does. Window, keyboard, text, mouse and wheel events come from `SDL_PollEvent`.
+- `SDL_ShowMessageBox` writes to stderr and picks the first button. `SDL_OpenURL` fails. The clipboard holds text only for the page.
+
+### STB
+
+- `stbi_load_from_memory` reads PNG. Other formats fail, and `stbi_failure_reason` gives the cause.
+- `stbir_resize_uint8_linear` resizes bilinearly. `stbi_write_png_to_func` writes PNG.
 
 ## OpenGL
 
@@ -355,7 +365,7 @@ OpenAL 1.1 on Web Audio.
 - Inverse, linear and exponential distance models map to `PannerNode`. Distances are clamped.
 - Doppler changes the playback rate from the source and listener velocities.
 - Streaming with `alSourceQueueBuffers` and `alSourceUnqueueBuffers` works.
-- OpenAL is the LWJGL 2 and the LWJGL 3 form: `AL10`, `AL11`, `ALC10`, `ALC11`, and the LWJGL 3 `ALC`, `ALCCapabilities` and `ALCapabilities`. The capabilities report OpenAL 1.1 and no extension. The `Direct` functions of `AL_EXT_direct_context` throw `UnsupportedOperationException`.
+- OpenAL is the LWJGL 2 and the LWJGL 3 form: `AL10`, `AL11`, `ALC10`, `ALC11`, and the LWJGL 3 `ALC`, `ALCCapabilities` and `ALCapabilities`. The capabilities report OpenAL 1.1 and no extension. The `Direct` functions of `AL_EXT_direct_context` throw `UnsupportedOperationException`. `ALC_SOFT_system_events` is not supported.
 - `ALC10.alcGetCurrentContext()` returns the LWJGL 2 `ALCcontext`. Java cannot also declare the LWJGL 3 form, which returns a `long`.
 - Not supported: capture (`ALC11`), cone outer gain, and unclamped distance models.
 
