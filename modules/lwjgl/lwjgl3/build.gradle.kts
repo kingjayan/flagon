@@ -4,11 +4,14 @@ plugins {
 
 // read by the surface tests, never loaded
 val realJars = mapOf(
+    "lwjgl" to libs.lwjgl3,
     "opengl" to libs.lwjgl3.opengl,
     "opengles" to libs.lwjgl3.opengles,
     "glfw" to libs.lwjgl3.glfw,
     "vulkan" to libs.lwjgl3.vulkan,
     "freetype" to libs.lwjgl3.freetype,
+    "sdl" to libs.lwjgl3.sdl,
+    "stb" to libs.lwjgl3.stb,
 ).mapValues { (name, library) ->
     configurations.create("real${name.replaceFirstChar(Char::uppercase)}") {
         isTransitive = false

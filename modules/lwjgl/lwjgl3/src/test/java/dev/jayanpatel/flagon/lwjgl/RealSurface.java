@@ -91,6 +91,22 @@ final class RealSurface {
         return missing;
     }
 
+    // real public static fields missing here, constant or not
+    static List<String> missingFields(ClassModel real, Class<?> ours) {
+        List<String> missing = new ArrayList<>();
+        for (FieldModel field : real.fields()) {
+            int flags = field.flags().flagsMask();
+            if ((flags & ClassFile.ACC_PUBLIC) != 0 && (flags & ClassFile.ACC_STATIC) != 0) {
+                try {
+                    ours.getDeclaredField(field.fieldName().stringValue());
+                } catch (NoSuchFieldException absent) {
+                    missing.add(ours.getSimpleName() + "." + field.fieldName().stringValue());
+                }
+            }
+        }
+        return missing;
+    }
+
     private static void check(Executable member, String name, Class<?> returned,
                               Set<String> real, List<String> strays) {
         int flags = member.getModifiers();

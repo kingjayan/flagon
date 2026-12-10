@@ -123,5 +123,6 @@ class OpenALSurfaceTest {
     }
 
     private static final Set<String> OPENAL = Set.of("AL", "AL10", "AL11", "ALC", "ALC10", "ALC11",
-            "ALCCapabilities", "ALCapabilities", "ALCcontext", "ALCdevice", "OpenALException");
+            "ALCCapabilities", "ALCapabilities", "ALCcontext", "ALCdevice", "ALUtil",
+            "OpenALException", "SOFTSystemEvents");
 }

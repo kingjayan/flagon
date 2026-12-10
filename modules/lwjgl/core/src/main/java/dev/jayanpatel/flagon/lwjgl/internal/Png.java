@@ -2,10 +2,13 @@ package dev.jayanpatel.flagon.lwjgl.internal;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
+import java.util.zip.CRC32;
 import java.util.zip.DataFormatException;
+import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
-// png to 8-bit rgba, expanded as libpng's gray, palette, trns and strip_16 transforms do
+// png to 8-bit rgba, expanded as libpng's gray, palette, trns and strip_16 transforms do;
+// and 8-bit gray, gray alpha, rgb or rgba back to png
 public final class Png {
     private static final long SIGNATURE = 0x89504E470D0A1A0AL;
     private static final int[][] PASSES = {
@@ -277,5 +280,43 @@ public final class Png {
     private static int multiplyAlpha(int alpha, int color) {
         int temp = alpha * color + 0x80;
         return (temp + (temp >> 8)) >> 8;
+    }
+
+    // stb_image_write's channel counts, unfiltered rows
+    public static byte[] encode(ByteBuffer pixels, int width, int height, int channels,
+                                int stride) {
+        int row = width * channels;
+        byte[] raw = new byte[height * (row + 1)];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < row; x++) {
+                raw[y * (row + 1) + 1 + x] = pixels.get(pixels.position() + y * stride + x);
+            }
+        }
+        Deflater deflater = new Deflater();
+        deflater.setInput(raw);
+        deflater.finish();
+        ByteArrayOutputStream compressed = new ByteArrayOutputStream(raw.length / 2 + 64);
+        byte[] chunk = new byte[16384];
+        while (!deflater.finished()) {
+            compressed.write(chunk, 0, deflater.deflate(chunk));
+        }
+        deflater.end();
+        ByteBuffer header = ByteBuffer.allocate(13).putInt(width).putInt(height).put((byte) 8)
+                .put((byte) new int[] {0, 0, 4, 2, 6}[channels]);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(ByteBuffer.allocate(8).putLong(SIGNATURE).array(), 0, 8);
+        chunk(out, 0x49484452, header.array());
+        chunk(out, 0x49444154, compressed.toByteArray());
+        chunk(out, 0x49454E44, new byte[0]);
+        return out.toByteArray();
+    }
+
+    private static void chunk(ByteArrayOutputStream out, int tag, byte[] body) {
+        byte[] named = ByteBuffer.allocate(4 + body.length).putInt(tag).put(body).array();
+        CRC32 crc = new CRC32();
+        crc.update(named);
+        out.write(ByteBuffer.allocate(4).putInt(body.length).array(), 0, 4);
+        out.write(named, 0, named.length);
+        out.write(ByteBuffer.allocate(4).putInt((int) crc.getValue()).array(), 0, 4);
     }
 }
