@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -53,6 +54,40 @@ class WriteResourcePackTest {
         var packed = WriteResourcePack.collect(work);
 
         assertEquals(work.resolve("a.jar"), packed.get("shared.txt").source());
+    }
+
+    @Test
+    void mergesServicesAndPluginCaches(@TempDir Path work) throws IOException {
+        String service = "META-INF/services/app.Service";
+        Path first = jar(work.resolve("a.jar"), Map.of(service, "a.One",
+                MergedResources.PLUGINS, plugins("console", "Console", "queue", "a.Queue")));
+        Path second = jar(work.resolve("b.jar"), Map.of(service, "b.Two\n",
+                MergedResources.PLUGINS, plugins("queue", "b.Queue", "listener", "b.Listener")));
+        jar(work.resolve("c.jar"), Map.of("META-INF/services/app.Other", "c.Three\n"));
+
+        var merged = MergedResources.of(List.of(first, second, work.resolve("c.jar")));
+
+        assertEquals(Set.of(service, MergedResources.PLUGINS), merged.keySet());
+        assertEquals("a.One\nb.Two\n", new String(merged.get(service), StandardCharsets.UTF_8));
+        assertEquals(plugins("console", "Console", "queue", "a.Queue", "listener", "b.Listener"),
+                new String(merged.get(MergedResources.PLUGINS), StandardCharsets.UTF_8));
+    }
+
+    // one core category of key, class pairs
+    private static String plugins(String... pairs) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DataOutputStream out = new DataOutputStream(bytes);
+        out.writeInt(1);
+        out.writeUTF("core");
+        out.writeInt(pairs.length / 2);
+        for (int at = 0; at < pairs.length; at += 2) {
+            out.writeUTF(pairs[at]);
+            out.writeUTF(pairs[at + 1]);
+            out.writeUTF(pairs[at]);
+            out.writeBoolean(true);
+            out.writeBoolean(false);
+        }
+        return bytes.toString(StandardCharsets.UTF_8);
     }
 
     @Test

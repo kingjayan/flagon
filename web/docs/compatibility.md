@@ -69,6 +69,8 @@ Other settings:
 | `reflectProxies` | A proxy class for each matching interface, for `Proxy.newProxyInstance`. |
 | `reflectConverted` | `valueOf(String)` and the `(String)` constructor, which option parsers call. |
 | `flagon.preserve`, `vendor/<name>/preserve.txt` | Classes that only a classpath scan names. |
+| GraalVM `reflect-config.json` or `reachability-metadata.json` in a JAR | The classes, fields, methods and constructors it lists. `make app` skips JDK classes and entries with a condition. |
+| Log4j `@Plugin` | The class by name and its static methods, for Log4j versions with no GraalVM metadata. |
 
 A reflective call to a removed member logs which class to opt in.
 
@@ -87,7 +89,7 @@ The build puts every non-class file of the JARs into `<bundle>.pack`, gzipped. T
 
 - `getResourceAsStream` reads from the pack. `Class.getResourceAsStream` resolves a relative name beside the class.
 - `getResource` returns a `flagon:` URL for a file in the pack, and `null` for other names. `openStream` on the URL reads the file.
-- `getResources` returns at most one URL. A bundle holds one copy of each name, so a `META-INF/services` scan finds one file.
+- `getResources` returns at most one URL. A bundle holds one copy of each name: the first JAR's, except that `META-INF/services` lists and Log4j `Log4j2Plugins.dat` caches from every JAR are merged into one file.
 - Files of `apartFrom` size or larger, or named in `vendor/<name>/apart.txt`, load in the background after the program starts, smallest first. A read of one before it arrives throws `IOException`. Reads never wait, because the reader can hold a lock. On a later visit, the files already in the browser cache are in before the program starts.
 
 ### JDK shims
@@ -118,6 +120,7 @@ These JDK calls act differently in a browser:
 | `java.awt.image`, `javax.imageio` | `BufferedImage` with the integer, byte and gray types. `ImageIO` reads PNG in Java, and JPEG, GIF, BMP, WebP and interlaced PNG with the browser. It writes PNG. | Writing other formats. `ImageReader` and `ImageWriter`. |
 | `java.awt.datatransfer` | A clipboard inside the page. | The system clipboard. |
 | `java.nio.channels` | `FileChannel`. `Selector.open()` with no keys: `select` waits for its timeout or `wakeup`, so a Netty event loop runs tasks and local channels. | `SocketChannel`, `ServerSocketChannel`, `DatagramChannel`. |
+| `java.nio.file` | The `jar` provider opens and creates zip files as file systems. A zip loads into memory and writes back on `close()`. | Symbolic links, file stores, watch services. |
 | `javax.sound.midi` | The types. | Every device: `MidiSystem` throws `MidiUnavailableException`. |
 | `javax.xml.parsers`, `org.w3c.dom` | `DocumentBuilder` parses XML into a DOM. | Schema validation, XSLT. |
 | `java.sql` | `Date`, `Time`, `Timestamp`. | JDBC. |

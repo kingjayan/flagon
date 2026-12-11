@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -46,7 +47,10 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     private static final String SERIALIZABLE = "java.io.Serializable";
     private static final String EXTERNALIZABLE = "java.io.Externalizable";
 
+    private static final String REFLECTED = "META-INF/flagon/reflected.txt";
+
     private final List<String> patterns = new ArrayList<>();
+    private final Set<String> reflected = new HashSet<>();
     private final List<String> serialized = new ArrayList<>();
     private ClassLoader loader;
 
@@ -54,6 +58,10 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     public void install(TeaVMHost host) {
         loader = BuildClasspath.of(host);
         globs(host.getProperties().getProperty(PATTERNS, ""), patterns);
+        for (String line : KeepNamedClasses.listed(loader, REFLECTED)) {
+            int member = line.indexOf('#');
+            reflected.add(member < 0 ? line : line.substring(0, member));
+        }
         // unset serializes every class
         globs(host.getProperties().getProperty(SERIALIZED, "**"), serialized);
         host.add(this);
@@ -128,7 +136,8 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     }
 
     private boolean reflectable(ClassHolder type) {
-        return type.getAnnotations().get(REFLECTABLE) != null || matches(patterns, type.getName());
+        return type.getAnnotations().get(REFLECTABLE) != null || matches(patterns, type.getName())
+                || reflected.contains(type.getName());
     }
 
     private static boolean matches(List<String> globs, String name) {
