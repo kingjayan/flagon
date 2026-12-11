@@ -372,6 +372,11 @@ public final class RuntimeSelfTestProgram implements Program {
                     "dev.jayanpatel.flagon.sandbox.ReflectedByPattern", named.getName());
             check("invoking on it", "named by pattern",
                     named.getDeclaredMethod("greet").invoke(made));
+            check("an annotated plain field keeps its annotation", "plain",
+                    named.getField("greeting").getAnnotation(org.example.library.Named.class)
+                            .value());
+            check("a generic field keeps its type", "java.util.List<java.lang.String>",
+                    named.getField("names").getGenericType().getTypeName());
         } catch (ReflectiveOperationException failed) {
             check("a class named by the build reflects", "no failure", "threw " + failed);
         }
