@@ -16,6 +16,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
+import java.lang.invoke.VarHandle;
 import java.lang.management.ManagementFactory;
 import java.lang.ref.PhantomReference;
 import java.lang.ref.ReferenceQueue;
@@ -151,6 +152,13 @@ public final class JdkGapsProgram implements Program {
                     + first(new LibraryReader()));
         } catch (NoClassDefFoundError missing) {
             console.info("jdkgaps: a reader on a missing class fails where it is made");
+        }
+
+        VarHandle.fullFence();
+        try {
+            console.info("jdkgaps: a probe finds " + Class.forName("java.lang.invoke.VarHandle"));
+        } catch (ClassNotFoundException absent) {
+            console.info("jdkgaps: a probe for var handles finds none");
         }
 
         URL url = new URL("http://localhost/nothing");
