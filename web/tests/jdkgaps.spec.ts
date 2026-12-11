@@ -64,6 +64,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText(
                 'jdkgaps: a reader on a missing class fails where it is made',
             );
+            await expect(log).toContainText('jdkgaps: a probe for var handles finds none');
             await expect(log).toContainText("jdkgaps: a library's annotation reads console 0");
             await expect(log).toContainText(
                 'jdkgaps: with nothing to take a deflater writes its header, 2 bytes, then 0, and an ' +
