@@ -52,7 +52,7 @@ These files go in the program's folder.
 
 Some libraries find their own classes by scanning the classpath. Log4j 2, for example, finds its pattern converters this way. List the packages such a library scans in `preserve.txt`.
 
-If a library calls methods or reads fields by name, list its classes in `reflect.txt`.
+If a library calls methods or reads fields by name, list its classes in `reflect.txt`. `make app` also reads the GraalVM reflection metadata that a JAR ships under `META-INF/native-image/`.
 
 `apart.txt` lists resources that load after the program starts, outside the pack. A glob matches a resource name, or the name that a launcher asset index gives an object. Use it for files the program does not read at startup.
 

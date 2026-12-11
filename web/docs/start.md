@@ -17,11 +17,12 @@ make bundles # compile the bundles
 make dev     # serve the site at http://127.0.0.1:5273
 ```
 
-The site has three pages:
+The site has four pages:
 
 | Page | Path | What it does |
 | --- | --- | --- |
-| Demos | `/` | Runs the sample bundles. On a local server, it also lists every test program. |
+| Home | `/` | Links to the other pages. A link with a query, such as `/?bundle=sandbox`, opens Demos. |
+| Demos | `/demo/` | Runs the sample bundles. On a local server, it also lists every test program. |
 | Playground | `/playground/` | Compiles and runs Java source in the browser. |
 | Docs | `/docs/` | Shows this documentation. |
 

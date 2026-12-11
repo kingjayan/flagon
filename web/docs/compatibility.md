@@ -37,6 +37,7 @@ Every bundle compiles in TeaVM's strict mode. So a null dereference throws `Null
 
 - Loading classes at run time. The page has no bytecode, so `ClassLoader.defineClass` cannot work, and neither can runtime ASM or the Mixin, Forge and Fabric loaders. Transform the JARs before the build.
 - Processes and native code. `Runtime.exec`, `System.loadLibrary` and `System.load` throw `UnsupportedOperationException`.
+- Method handles. `MethodHandles.lookup` throws `UnsupportedOperationException`. `Class.forName` does not find `MethodHandle`, `MethodHandles` or `VarHandle`, so libraries that check for them use their fallback.
 - Listening sockets and UDP. `ServerSocket`, `DatagramSocket` and `MulticastSocket` throw.
 - Parallel CPU work on shared memory. Threads take turns on one core. A bundle worker runs on another core, but it shares no heap and talks only through messages.
 
@@ -66,6 +67,8 @@ These settings keep more:
 | `reflectProxies` | A proxy class for each matching interface, for `Proxy.newProxyInstance`. |
 | `reflectConverted` | `valueOf(String)` and the `(String)` constructor, which option parsers call. |
 | `flagon.preserve`, `vendor/<name>/preserve.txt` | Classes that only a classpath scan names. |
+| GraalVM `reflect-config.json` or `reachability-metadata.json` in a JAR | The classes, fields, methods and constructors it lists. `make app` skips JDK classes and entries with a condition. |
+| Log4j `@Plugin` | The class by name and its static methods, for Log4j versions with no GraalVM metadata. |
 
 If a reflective call needs a removed member, the log names the class to opt in.
 
@@ -87,7 +90,7 @@ The build puts every non-class file from the JARs into `<bundle>.pack`, gzipped.
 
 - `getResourceAsStream` reads from the pack. `Class.getResourceAsStream` looks up a relative name next to the class.
 - `getResource` returns a `flagon:` URL for a file in the pack, and `null` for other names. `openStream` on the URL reads the file.
-- `getResources` returns at most one URL. A bundle holds one copy of each name, so a `META-INF/services` scan finds a single file.
+- `getResources` returns at most one URL. A bundle holds one copy of each name, taken from the first JAR. The exceptions are `META-INF/services` lists and Log4j `Log4j2Plugins.dat` caches: the build merges these from every JAR into one file.
 - Files of `apartFrom` size or larger, and files named in `vendor/<name>/apart.txt`, load in the background after the program starts, smallest first. Reading one before it arrives throws `IOException`. Reads never wait, because the reader may hold a lock. On later visits, files already in the browser cache are ready before the program starts.
 
 ### JDK shims
@@ -107,6 +110,7 @@ These JDK calls behave differently in a browser:
 | `FileInputStream.getChannel`, `FileOutputStream.getChannel` | Return a `FileChannel` over the file. |
 | `Charset.isSupported` | Returns true for the charsets that TeaVM includes. |
 | `HexFormat` | Works. |
+| Static initializers | An exception from a static initializer in your code throws `ExceptionInInitializerError`, as on the JVM. |
 
 ### Class libraries
 
@@ -117,6 +121,7 @@ These JDK calls behave differently in a browser:
 | `java.awt.image`, `javax.imageio` | `BufferedImage` with the integer, byte and gray types. `ImageIO` reads PNG in Java, and JPEG, GIF, BMP, WebP and interlaced PNG with the browser. It writes PNG. | Writing other formats. `ImageReader` and `ImageWriter`. |
 | `java.awt.datatransfer` | A clipboard inside the page. | The system clipboard. |
 | `java.nio.channels` | `FileChannel`. `Selector.open()` with no keys, where `select` waits for its timeout or `wakeup`. That is enough for a Netty event loop to run tasks and local channels. | `SocketChannel`, `ServerSocketChannel`, `DatagramChannel`. |
+| `java.nio.file` | The `jar` provider opens and creates zip files as file systems. A zip file loads into memory and is written back on `close()`. | Symbolic links, file stores, watch services. |
 | `javax.sound.midi` | The types. | Any device. `MidiSystem` throws `MidiUnavailableException`. |
 | `javax.xml.parsers`, `org.w3c.dom` | `DocumentBuilder` parses XML into a DOM. | Schema validation, XSLT. |
 | `java.sql` | `Date`, `Time`, `Timestamp`. | JDBC. |

@@ -247,6 +247,42 @@ class WriteAppEntryTest {
         assertFalse(entryFor(jar).contains("loadNamedClasses"));
     }
 
+    @Test
+    void listsGraalReflection() throws Exception {
+        assertEquals(List.of("real.Plugin", "real.Plugin#<init>(java.lang.String[],int)",
+                "real.Plugin#newBuilder()", "real.Plugin$Builder",
+                "real.Plugin$Builder#*constructors", "real.Plugin$Builder#refs"),
+                reflected("reflect-config.json", """
+                        [{"name": "real.Plugin", "fields": [], "methods": [
+                          {"name": "newBuilder", "parameterTypes": []},
+                          {"name": "<init>", "parameterTypes": ["[Ljava.lang.String;", "int"]}]},
+                         {"name": "real.Plugin$Builder", "fields": [{"name": "refs"}],
+                          "allDeclaredConstructors": true},
+                         {"name": "real.Optional", "condition": {"typeReachable": "real.Optional"},
+                          "queryAllPublicMethods": true},
+                         {"name": "sun.misc.Unsafe", "allDeclaredFields": true}]
+                        """));
+    }
+
+    @Test
+    void readsReachabilityMetadata() throws Exception {
+        assertEquals(List.of("real.Made", "real.Made#*methods", "real.Made#field"),
+                reflected("reachability-metadata.json", """
+                        {"reflection": [{"type": "real.Made", "allPublicMethods": true,
+                          "fields": [{"name": "f\\u0069eld"}]}]}
+                        """));
+    }
+
+    private List<String> reflected(String file, String metadata) throws Exception {
+        Path jar = jarNaming("real.Entry", "META-INF/native-image/real/app/" + file, metadata);
+        Path listed = directory.resolve("listed/classes.txt");
+
+        WriteAppEntry.main(new String[] {
+            jar.toString(), directory.resolve("out").toString(), listed.toString()});
+
+        return Files.readAllLines(listed.resolveSibling("reflected.txt"));
+    }
+
     private Path jarNaming(String type, String resource) throws Exception {
         return jarNaming(type, "META-INF/provider.properties", resource);
     }
