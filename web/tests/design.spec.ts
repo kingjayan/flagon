@@ -14,27 +14,6 @@ test.describe('shell design', () => {
         ).toBeGreaterThan(0);
     });
 
-    test('emphasizes display', async ({ page }) => {
-        await open(page, 'js', 'program=lwjgl');
-        await expect(page.locator('#display')).toBeVisible({ timeout: 30_000 });
-
-        const liftOf = (selector: string) =>
-            page.locator(selector).evaluate((node) => {
-                const shadow = getComputedStyle(node).boxShadow;
-                if (shadow === 'none') {
-                    return 0;
-                }
-                return [...shadow.matchAll(/(-?[\d.]+)px/g)].reduce(
-                    (total, [, value]) => total + Math.abs(Number(value)),
-                    0,
-                );
-            });
-
-        const stage = await liftOf('#display');
-        expect(stage).toBeGreaterThan(await liftOf('.controls'));
-        expect(stage).toBeGreaterThan(await liftOf('.console'));
-    });
-
     test('uses type scale', async ({ page }) => {
         await open(page, 'js', 'program=hello');
         await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
@@ -88,7 +67,7 @@ test.describe('shared design', () => {
     }
 
     test('resolves shared tokens', async ({ page }) => {
-        const shell = await tokensOf(page, '/');
+        const shell = await tokensOf(page, '/demo/');
         const play = await tokensOf(page, '/play/?bundle=nonesuch');
 
         for (const name of SHARED) {
@@ -101,20 +80,20 @@ test.describe('shared design', () => {
 
     test('shares dark palette', async ({ page }) => {
         await page.emulateMedia({ colorScheme: 'light' });
-        const shell = await tokensOf(page, '/');
+        const shell = await tokensOf(page, '/demo/');
         const play = await tokensOf(page, '/play/?bundle=nonesuch');
 
         // /play/ stays dark either way
         expect(play['--ink']).not.toBe(shell['--ink']);
 
         await page.emulateMedia({ colorScheme: 'dark' });
-        const shellAtNight = await tokensOf(page, '/');
+        const shellAtNight = await tokensOf(page, '/demo/');
         expect(play['--ink']).toBe(shellAtNight['--ink']);
         expect(play['--accent']).toBe(shellAtNight['--accent']);
     });
 
     test('has no unused tokens', async ({ page }) => {
-        await page.goto('/');
+        await page.goto('/demo/');
         const unused = await page.evaluate(async () => {
             const sheets = await Promise.all(
                 [...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].map(

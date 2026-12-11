@@ -56,7 +56,7 @@ public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
     public void install(TeaVMHost host) {
         loader = BuildClasspath.of(host);
         wanted = patterns(host.getProperties().getProperty(PATTERNS, ""));
-        listed = listed(loader);
+        listed = listed(loader, PRESERVED);
         if (!wanted.isEmpty() || !listed.isEmpty()) {
             host.add((DependencyListener) this);
             host.add((ClassHolderTransformer) this);
@@ -127,10 +127,10 @@ public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
     public void complete() {
     }
 
-    private static Set<String> listed(ClassLoader loader) {
+    static Set<String> listed(ClassLoader loader, String resource) {
         Set<String> names = new HashSet<>();
         try {
-            Enumeration<URL> lists = loader.getResources(PRESERVED);
+            Enumeration<URL> lists = loader.getResources(resource);
             while (lists.hasMoreElements()) {
                 try (InputStream list = lists.nextElement().openStream()) {
                     for (String line : new String(list.readAllBytes(), StandardCharsets.UTF_8)
@@ -142,7 +142,7 @@ public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
                 }
             }
         } catch (IOException unreadable) {
-            throw new UncheckedIOException("cannot read " + PRESERVED, unreadable);
+            throw new UncheckedIOException("cannot read " + resource, unreadable);
         }
         return names;
     }

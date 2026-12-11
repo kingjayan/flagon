@@ -8,7 +8,7 @@ test.describe('liveness', () => {
             await route.continue();
         });
 
-        await page.goto('/?backend=js&program=hello', { waitUntil: 'commit' });
+        await page.goto('/demo/?backend=js&program=hello', { waitUntil: 'commit' });
         const progress = page.getByTestId('progress');
 
         await expect(progress).toBeVisible();
