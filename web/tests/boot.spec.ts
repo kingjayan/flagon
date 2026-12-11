@@ -160,7 +160,7 @@ for (const backend of BACKENDS) {
 }
 
 test('rejects unknown backend', async ({ page }) => {
-    await page.goto('/?backend=asm');
+    await page.goto('/demo/?backend=asm');
 
     await expect(page.getByTestId('state')).toHaveText('failed');
     await expect(page.getByTestId('log')).toContainText("no backend named 'asm'; try js, wasm");
@@ -168,7 +168,7 @@ test('rejects unknown backend', async ({ page }) => {
 
 test('picks wasm gc', async ({ page }) => {
     const { failures } = watchForFailures(page);
-    await page.goto('/?program=hello');
+    await page.goto('/demo/?program=hello');
 
     await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
     await expect(page.locator('#backend')).toHaveValue('wasm');
@@ -186,7 +186,7 @@ test.describe('no wasm gc', () => {
 
     test('falls back to js', async ({ page }) => {
         const { failures } = watchForFailures(page);
-        await page.goto('/?program=hello');
+        await page.goto('/demo/?program=hello');
 
         await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
         await expect(page.locator('#backend')).toHaveValue('js');
@@ -196,7 +196,7 @@ test.describe('no wasm gc', () => {
     });
 
     test('rejects forced wasm', async ({ page }) => {
-        await page.goto('/?backend=wasm&program=hello');
+        await page.goto('/demo/?backend=wasm&program=hello');
 
         await expect(page.getByTestId('state')).toHaveText('failed', { timeout: 30_000 });
         await expect(page.getByTestId('log')).toContainText('no WASM-GC support');

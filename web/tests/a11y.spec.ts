@@ -22,6 +22,7 @@ test.describe('keyboard nav', () => {
 
         // stop disables on exit, so the console follows run
         for (const id of [
+            'home',
             'demos',
             'playground',
             'docs',

@@ -5,7 +5,7 @@ import { DEMOS, SOURCE_ROOT } from '../src/site';
 
 test.describe('public site', () => {
     test('lists demos only', async ({ page }) => {
-        await page.goto('/?view=demos&backend=js');
+        await page.goto('/demo/?view=demos&backend=js');
 
         await expect(page.locator('label[for="program"]')).toHaveText('Demo');
         await expect(page.locator('#bundle')).toBeHidden();
@@ -19,7 +19,7 @@ test.describe('public site', () => {
     });
 
     test('lists real programs', async ({ page }) => {
-        await page.goto('/?view=demos&backend=js');
+        await page.goto('/demo/?view=demos&backend=js');
         const missing = await page.locator('#program option').evaluateAll(async (options) => {
             const gone: string[] = [];
             for (const option of options as HTMLOptionElement[]) {
@@ -42,7 +42,7 @@ test.describe('public site', () => {
                 true,
             );
         }
-        await page.goto('/?view=demos&backend=js');
+        await page.goto('/demo/?view=demos&backend=js');
         const code = page.locator('#code');
         await expect(code).toHaveAttribute('href', SOURCE_ROOT + DEMOS[0]!.source);
         await page.locator('#program').selectOption('sandbox/audio');
@@ -50,7 +50,7 @@ test.describe('public site', () => {
     });
 
     test('runs linked demo', async ({ page }) => {
-        await page.goto('/?view=demos&backend=js');
+        await page.goto('/demo/?view=demos&backend=js');
         await page.locator('#program').selectOption('sandbox/files');
         await page.locator('#run').click();
 
@@ -60,7 +60,7 @@ test.describe('public site', () => {
 });
 
 test('lists all in workbench', async ({ page }) => {
-    await page.goto('/?bundle=sandbox&backend=js&program=hello');
+    await page.goto('/demo/?bundle=sandbox&backend=js&program=hello');
 
     await expect(page.locator('#bundle')).toBeVisible();
     await expect(page.locator('#program option[value="selftest"]')).toHaveCount(1);
