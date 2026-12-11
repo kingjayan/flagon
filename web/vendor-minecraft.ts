@@ -62,8 +62,13 @@ if (!entry) {
 }
 const manifest = JSON.parse(new TextDecoder().decode(await fetched(entry))) as Version;
 
+const lists = { ...LISTS };
+// the vulkan renderer reads feature structs by name
+if (manifest.libraries.some((library) => library.name.startsWith('org.lwjgl:lwjgl-vulkan:'))) {
+    lists['reflect.txt'] += 'org.lwjgl.vulkan.VkPhysicalDevice*Features*\n';
+}
 mkdirSync(join(program, 'deps'), { recursive: true });
-for (const [name, globs] of Object.entries(LISTS)) {
+for (const [name, globs] of Object.entries(lists)) {
     if (!existsSync(join(program, name))) {
         writeFileSync(join(program, name), globs);
     }
