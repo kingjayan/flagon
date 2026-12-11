@@ -57,7 +57,7 @@ The `wasm` backend loads the JSPI build when the browser has `WebAssembly.Suspen
 | `make fast` | Compiles only the WebAssembly bundles, for quicker development builds. |
 | `make debug` | Compiles every bundle with WebAssembly source maps, so browser devtools step through the Java sources. |
 | `make bundles-release` | Compiles release bundles and checks their size budgets. |
-| `make app` | Compiles each program in `vendor/<name>/` into the bundle `<name>`. Set `APP` to build one. |
+| `make app` | Compiles each program in `vendor/<name>/` into the bundle `<name>`. Set `APP` to build one, `BACKENDS` (`wasm`, `jspi`, `js`) to build only some backends, and `FAST_ANALYSIS=1` to compile faster. |
 | `make vendor` | Fetches the programs shared as submodules in `.gitmodules`. |
 | `make minecraft` | Downloads Minecraft versions from Mojang into `vendor/<version>/`. Set `MINECRAFT` to one or more versions. |
 | `make playground` | Compiles javac and TeaVM to WebAssembly for the playground. |

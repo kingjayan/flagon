@@ -42,6 +42,10 @@ The build:
 
 `APP` limits the build to one program, so the site lists only that one.
 
+`BACKENDS` limits the build to some backends, for a faster edit loop: `make app APP=<name> BACKENDS=jspi`. It takes a comma list of `wasm`, `jspi` and `js`. Other backends keep their last build.
+
+`FAST_ANALYSIS=1` compiles about 2.5 times faster, and the bundle grows about 10%. It uses TeaVM's coarse call graph, like the `fastAnalysis` setting.
+
 ### Files beside the JARs
 
 Folders in `vendor/<name>/` other than `deps/` ship with the bundle. The program reads their files by path from the working directory `/`. They are read-only. See [Shipped files](compatibility.md#shipped-files).
@@ -227,6 +231,8 @@ public final class BrowserCatalog {
 | `-Pflagon.release` | Release build: optimized, obfuscated, shrunk with `wasm-opt`. |
 | `-Pflagon.debug` | WebAssembly keeps its names and gets a source map and the Java sources. Skips `wasm-opt`. |
 | `-Pflagon.html` | Also writes each build as one HTML file. |
+| `-Pflagon.backends=list` | Builds only these backends: a comma list of `wasm`, `jspi` and `js`. Defaults to all. |
+| `-Pflagon.fastAnalysis` | Sets `fastAnalysis` for every bundle. |
 | `-Pflagon.preserve=globs` | Classes that only a classpath scan names. Defaults to `preserve.txt` for a program in `vendor/`. |
 | `-Pflagon.app.reflect=globs` | Narrows the constructors `make app` keeps. |
 | `-Pflagon.wasmOpt=path` | The `wasm-opt` that release builds run. Defaults to the one on `PATH`. |
