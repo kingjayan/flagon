@@ -51,6 +51,7 @@ export default defineConfig({
                 '**/http.spec.ts',
                 '**/image.spec.ts',
                 '**/jdkgaps.spec.ts',
+                '**/landing.spec.ts',
                 '**/liveness.spec.ts',
                 '**/locale.spec.ts',
                 '**/lwjgl3.spec.ts',
