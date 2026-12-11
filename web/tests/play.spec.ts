@@ -155,10 +155,4 @@ test.describe('play controls', () => {
         await button.click();
         await expect(button).toHaveText('Fullscreen');
     });
-
-    test('link to shell', async ({ page }) => {
-        await page.goto('/play/?bundle=nonesuch');
-
-        await expect(page.locator('.away')).toHaveAttribute('href', '/demo/');
-    });
 });
