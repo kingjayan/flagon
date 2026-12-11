@@ -41,7 +41,9 @@ public final class WrapInitErrors implements TeaVMPlugin, ClassHolderTransformer
             }
         }
         MethodHolder init = type.getMethod(CLINIT);
-        if (init != null && init.getProgram() != null) {
+        // bundles without jdk-classlib, like wasi, keep raw errors
+        if (init != null && init.getProgram() != null
+                && context.getHierarchy().getClassSource().get(INIT) != null) {
             wrap(init.getProgram());
         }
     }
