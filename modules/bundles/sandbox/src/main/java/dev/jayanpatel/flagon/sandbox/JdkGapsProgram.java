@@ -29,10 +29,14 @@ import java.net.Proxy;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.nio.channels.Selector;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.spi.FileSystemProvider;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
@@ -136,6 +140,12 @@ public final class JdkGapsProgram implements Program {
         }
 
         try {
+            console.info("jdkgaps: a failed class setup gave " + FailingSetup.VALUE);
+        } catch (ExceptionInInitializerError failed) {
+            console.info("jdkgaps: a failed class setup wraps " + failed.getCause().getMessage());
+        }
+
+        try {
             console.info("jdkgaps: a missing stream skips " + skip(new MissingStream()));
         } catch (NoClassDefFoundError missing) {
             console.info("jdkgaps: a missing stream fails where it is made");
@@ -205,6 +215,19 @@ public final class JdkGapsProgram implements Program {
         console.info("jdkgaps: making a directory twice leaves a directory "
                 + Files.isDirectory(made));
 
+        FileSystemProvider jar = FileSystemProvider.installedProviders().stream()
+                .filter(provider -> provider.getScheme().equals("jar")).findFirst().orElseThrow();
+        Path zip = made.resolve("made.zip");
+        try (FileSystem packed = jar.newFileSystem(zip, Map.of("create", "true"))) {
+            Path entry = packed.getPath("/inner/note.txt");
+            Files.createDirectories(entry.getParent());
+            Files.writeString(entry, "zipped");
+        }
+        try (FileSystem unpacked = FileSystems.newFileSystem(zip)) {
+            console.info("jdkgaps: a jar file system reads back "
+                    + Files.readString(unpacked.getPath("/inner/note.txt")));
+        }
+
         List<String> hooks = new CopyOnWriteArrayList<>(List.of("kept", "gone"));
         hooks.removeIf("gone"::equals);
         console.info("jdkgaps: a copy-on-write list filters to " + hooks);
@@ -242,5 +265,13 @@ public final class JdkGapsProgram implements Program {
 
     private static boolean describe(InetAddress address) {
         return address instanceof Inet6Address && address.isLoopbackAddress();
+    }
+
+    private static final class FailingSetup {
+        static final int VALUE = fail();
+
+        private static int fail() {
+            throw new IllegalStateException("setup");
+        }
     }
 }
