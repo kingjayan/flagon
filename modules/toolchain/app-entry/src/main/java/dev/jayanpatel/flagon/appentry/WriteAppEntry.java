@@ -82,6 +82,7 @@ public final class WriteAppEntry {
             Files.createDirectories(listed.getParent());
             Files.write(listed, classes);
             Files.write(listed.resolveSibling("preserved.txt"), log4jPlugins(jars));
+            Files.write(listed.resolveSibling("reflected.txt"), NativeReflection.listed(jars));
 
             System.out.println(classes.size() + " classes may be constructed by reflection");
 
