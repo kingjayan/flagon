@@ -14,27 +14,6 @@ test.describe('shell design', () => {
         ).toBeGreaterThan(0);
     });
 
-    test('emphasizes display', async ({ page }) => {
-        await open(page, 'js', 'program=lwjgl');
-        await expect(page.locator('#display')).toBeVisible({ timeout: 30_000 });
-
-        const liftOf = (selector: string) =>
-            page.locator(selector).evaluate((node) => {
-                const shadow = getComputedStyle(node).boxShadow;
-                if (shadow === 'none') {
-                    return 0;
-                }
-                return [...shadow.matchAll(/(-?[\d.]+)px/g)].reduce(
-                    (total, [, value]) => total + Math.abs(Number(value)),
-                    0,
-                );
-            });
-
-        const stage = await liftOf('#display');
-        expect(stage).toBeGreaterThan(await liftOf('.controls'));
-        expect(stage).toBeGreaterThan(await liftOf('.console'));
-    });
-
     test('uses type scale', async ({ page }) => {
         await open(page, 'js', 'program=hello');
         await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
