@@ -18,11 +18,9 @@ Flagon compiles desktop Java bytecode into browser-native WebAssembly GC and Jav
 
 ## Status
 
-Try the demos and the Java playground at [flagon-nu.vercel.app](https://flagon-nu.vercel.app). The playground compiles with javac and TeaVM in the browser; build it with `make playground`. The [docs](https://flagon-nu.vercel.app/docs/) are on the same site.
+Try the demos, read the docs, and explore our Java playground at [flagon-nu.vercel.app](https://flagon-nu.vercel.app). The playground actively compiles with javac and TeaVM in the browser.
 
-Current target is full Minecraft 1.8.9, right now it loads singleplayer worlds in Chromium and Firefox, but is slow and gameplay is pre-beta.
-
-Java threads work on one core so CPU work on threads (such as chunk building) stalls, but gets logged; see [Threads](https://flagon-nu.vercel.app/docs/?page=compatibility#threads).
+Current target is semi-full Minecraft 1.8.9/26.3, right now singleplayer worlds are playable in Chromium and Firefox, but is slow and functionality is pre-beta. See [Threads](https://flagon-nu.vercel.app/docs/?page=compatibility#threads).
 
 >[!IMPORTANT]
 >Flagon is not affiliated with or endorsed by Mojang Studios or Microsoft. It does not distribute Minecraft or any proprietary third-party content. Users must independently supply their own JAR files and assets, and are responsible for ensuring they have the necessary rights to use them. Flagon is not intended to facilitate software piracy or copyright infringement.
@@ -35,7 +33,7 @@ Java threads work on one core so CPU work on threads (such as chunk building) st
 - **WebGPU** (WGSL) option
 - 3.0: Opus, bgfx, EGL, **assimp** support
 - Native C backend with executable outputs (jpackage wrapper instead of TeaVM?)
-- extended support to other TeaVM gaps(true OS threads and locks, java.util.concurrent, JNI, FFM, AWT, Swing, JavaFX, ImageIO) and C interops(**stb**, jemalloc, libffi)
+- extended support to other TeaVM gaps(true OS threads and locks, java.util.concurrent, JNI, FFM, AWT, Swing, JavaFX, ImageIO) and C interops(jemalloc, libffi)
 
 ## Quickstart
 
@@ -47,7 +45,7 @@ make bundles # Compile and output bundles
 make dev     # Start dev server at http://127.0.0.1:5273
 ```
 
-To test a standalone JAR without setup, put it in `vendor/<name>/` and run `make app` (see [Packaging](https://flagon-nu.vercel.app/docs/?page=packaging#from-vendor)).
+To test a standalone JAR without setup, drop it in `vendor/<name>/` and run `make app` (see [Packaging](https://flagon-nu.vercel.app/docs/?page=packaging#from-vendor)).
 
 >[!NOTE]
 >**Networking (`make serve`):** host static build with the WSS-to-TCP bridge (see [Socket proxy](https://flagon-nu.vercel.app/docs/?page=packaging#socket-proxy)).
