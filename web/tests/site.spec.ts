@@ -45,17 +45,17 @@ test.describe('public site', () => {
         await page.goto('/demo/?view=demos&backend=js');
         const code = page.locator('#code');
         await expect(code).toHaveAttribute('href', SOURCE_ROOT + DEMOS[0]!.source);
-        await page.locator('#program').selectOption('sandbox/audio');
-        await expect(code).toHaveAttribute('href', /AudioDemoProgram\.java$/);
+        await page.locator('#program').selectOption('example/echo');
+        await expect(code).toHaveAttribute('href', /EchoGame\.java$/);
     });
 
     test('runs linked demo', async ({ page }) => {
         await page.goto('/demo/?view=demos&backend=js');
-        await page.locator('#program').selectOption('sandbox/files');
+        await page.locator('#program').selectOption('example/snake');
         await page.locator('#run').click();
 
-        await expect(page).toHaveURL(/bundle=sandbox&backend=js&program=files&view=demos/);
-        await expect(page.locator('#program')).toHaveValue('sandbox/files');
+        await expect(page).toHaveURL(/bundle=example&backend=js&program=snake&view=demos/);
+        await expect(page.locator('#program')).toHaveValue('example/snake');
     });
 });
 
