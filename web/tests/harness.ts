@@ -5,7 +5,7 @@ export const BACKENDS = ['js', 'wasm'] as const;
 export type Backend = (typeof BACKENDS)[number];
 
 export async function open(page: Page, backend: Backend, query: string): Promise<void> {
-    await page.goto(`/?preserve=1&backend=${backend}${query ? `&${query}` : ''}`);
+    await page.goto(`/demo/?preserve=1&backend=${backend}${query ? `&${query}` : ''}`);
 }
 
 export function watchForFailures(page: Page): { failures: string[] } {

@@ -1,0 +1,87 @@
+@import './base.css';
+
+body {
+  display: grid;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--bar-ink);
+  background-color: var(--bar);
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+  font: var(--body) / 1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.landing {
+  align-self: center;
+  width: min(100% - 3rem, 60rem);
+  margin: 0 auto;
+  padding: 4rem 0;
+}
+
+.mark {
+  display: block;
+  width: 4.5rem;
+  height: auto;
+}
+
+h1 {
+  margin: 1.5rem 0 2.5rem;
+  font-size: clamp(4.5rem, 16vw, 11rem);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.09em;
+  height: 0.09em;
+  margin-left: 0.06em;
+  background: var(--night-accent);
+  animation: blink 1.1s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid rgb(255 255 255 / 0.15);
+}
+
+.destinations a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  font-size: var(--title);
+  font-weight: 500;
+  color: var(--bar-ink);
+  text-decoration: none;
+  transition: color 120ms ease-out;
+}
+
+.destinations a:hover {
+  color: var(--night-accent);
+}
+
+.index {
+  font-family: var(--mono);
+  font-size: var(--small);
+  color: var(--bar-muted);
+}
+
+@media (max-width: 40rem) {
+  .destinations {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .destinations a + a {
+    border-top: 1px solid rgb(255 255 255 / 0.15);
+  }
+}

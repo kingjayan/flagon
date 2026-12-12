@@ -1,8 +1,8 @@
 # API reference
 
-Every public type in `runtime`, `platform/api`, `platform/browser`, `platform/wasi`, `platform/web` and `@Reflectable`. The [stable API](packaging.md#stable-api) is `FlagonRuntime`, the program types, `BrowserPlatform.create` and `@Reflectable`. Everything else may change between releases.
+This page lists every public type in `runtime`, `platform/api`, `platform/browser`, `platform/wasi`, `platform/web` and `@Reflectable`. Only the [stable API](packaging.md#stable-api) is fixed: `FlagonRuntime`, the program types, `BrowserPlatform.create` and `@Reflectable`. Anything else may change between releases.
 
-`platform/api` holds the host contracts and the targets of the build's JDK reroutes. Application code does not call the reroute targets: the build sends JDK calls to them.
+`platform/api` holds the host contracts and the targets of the build's JDK reroutes. Application code never calls the reroute targets directly. The build sends JDK calls to them.
 
 ## dev.jayanpatel.flagon.runtime
 
@@ -18,7 +18,7 @@ class ConsoleStreams
 
 ### FlagonRuntime
 
-Boots a platform and runs one program. `boot` installs the platform, routes `System.out` and URLs, picks the program from the first argument, runs it, and reports each phase to the host. It returns 0, or -1 when a phase throws.
+Starts a platform and runs one program. `boot` installs the platform, routes `System.out` and URLs, picks the program from the first argument, runs it and reports each phase to the host. It returns 0, or -1 if a phase throws.
 
 ```java
 class FlagonRuntime
@@ -39,7 +39,7 @@ class MainProgram implements Program
 
 ### MainProgram.Main
 
-A `main(String[])` method. Use a method reference, so the compiler keeps the call graph.
+A `main(String[])` method. Pass a method reference, so the compiler can keep the call graph.
 
 ```java
 interface MainProgram.Main
@@ -69,7 +69,7 @@ class ProgramCatalog
 
 ### ProgramRegistry
 
-The programs in a bundle, in registration order. The first is the default.
+The programs in a bundle, in the order they were registered. The first one is the default.
 
 ```java
 class ProgramRegistry
@@ -164,7 +164,7 @@ enum ConsoleSink.Level
 
 ### Names
 
-Objects under the small integer names GL and AL hand out. A freed name is used again before a new one.
+Maps the small integer names that GL and AL hand out to objects. A freed name is reused before a new one is made.
 
 ```java
 class Names<T> implements Iterable<T>
@@ -236,11 +236,11 @@ class UnsupportedCapabilityException extends RuntimeException
 
 ## dev.jayanpatel.flagon.platform reroute targets
 
-The build rewrites JDK calls to these methods. A call on an instance passes the instance as the first argument.
+The build rewrites JDK calls into calls to these methods. For an instance method, the instance becomes the first argument.
 
 ### Arrays
 
-`java.lang.reflect.Array` calls TeaVM lacks. The build reroutes them here.
+`java.lang.reflect.Array` calls that TeaVM lacks. The build reroutes them here.
 
 ```java
 class Arrays
@@ -400,7 +400,7 @@ class Methods
 
 ### Packages
 
-`Package` manifest attributes. Each returns `null`: a bundle has no manifest.
+`Package` manifest attributes. Each one returns `null`, because a bundle has no manifest.
 
 ```java
 class Packages
@@ -424,7 +424,7 @@ class Patterns
 
 ### ReflectionWatch
 
-Wraps member listings. When a class was not kept for reflection, it logs how to keep it.
+Wraps member listings. If a class was not kept for reflection, it logs how to keep it.
 
 ```java
 class ReflectionWatch
@@ -483,7 +483,7 @@ interface Resources.Source
 
 ### Resources.Fetcher
 
-Starts the download of a file kept beside the pack, by its SHA-256 name. It must not wait.
+Starts downloading a file kept beside the pack, by its SHA-256 name. It must return without waiting.
 
 ```java
 interface Resources.Fetcher
@@ -581,7 +581,7 @@ class Audio
 
 ### AudioDevice
 
-A mixer: sources play PCM buffers at positions in space. Buffers and sources are integer names.
+A mixer, where sources play PCM buffers at positions in space. Buffers and sources are integer names.
 
 ```java
 interface AudioDevice
@@ -686,7 +686,7 @@ enum DistanceModel
 
 ### Doppler
 
-The Doppler pitch shift from source and listener velocities. Web Audio has none.
+The Doppler pitch shift from the source and listener velocities, which Web Audio does not provide.
 
 ```java
 class Doppler
@@ -697,7 +697,7 @@ class Doppler
 
 ### SilentAudioDevice
 
-An `AudioDevice` that plays nothing and keeps time. For tests and hosts without audio.
+An `AudioDevice` that plays nothing but keeps time, for tests and hosts without audio.
 
 ```java
 class SilentAudioDevice implements AudioDevice
@@ -744,7 +744,7 @@ interface DisplaySurface
 
 ### FilePaths
 
-Absolute `/`-separated paths, resolved without a store.
+Absolute paths separated by `/`, resolved without a store.
 
 ```java
 class FilePaths
@@ -1766,7 +1766,7 @@ interface Fetch
 
 ### Fetch.Request
 
-One request. `timeoutMillis` 0 waits without limit. With `followRedirects` false, a redirect fails.
+One request. A `timeoutMillis` of 0 waits with no limit. If `followRedirects` is false, a redirect fails.
 
 ```java
 record Fetch.Request(String method, String url, List<Map.Entry<String, String>> headers,
@@ -1775,7 +1775,7 @@ record Fetch.Request(String method, String url, List<Map.Entry<String, String>> 
 
 ### Fetch.Response
 
-The whole answer. `url` is where it came from after redirects. Header names are lowercase.
+The whole response. `url` is where it came from after redirects, and header names are lowercase.
 
 ```java
 record Fetch.Response(int status, String url, Map<String, List<String>> headers, byte[] body)
@@ -1834,7 +1834,7 @@ class NetworkException extends RuntimeException
 
 ### UnavailableNetwork
 
-The `Network` of a host without one. Every connect throws.
+The `Network` of a host that has no network. Every connect throws.
 
 ```java
 class UnavailableNetwork implements Network
@@ -1843,7 +1843,7 @@ class UnavailableNetwork implements Network
 
 ## dev.jayanpatel.flagon.platform.workers
 
-Bundle workers: the running bundle started again in a Web Worker, which runs one catalog program and talks to its parent by messages.
+Bundle workers. A worker is the running bundle started again in a Web Worker. It runs one catalog program and talks to its parent through messages.
 
 ```java
 Channel echo = Platforms.get().workers().spawn("worker-echo");
@@ -1877,7 +1877,7 @@ record Message(String text, byte[] data)
 
 ### Workers
 
-Starts workers and finds the parent. A worker has no display and no audio output. Its console lines reach the parent's console, prefixed with the program id.
+Starts workers and finds the parent. A worker has no display and no audio output. Its console lines show up in the parent's console, prefixed with the program id.
 
 ```java
 interface Workers
@@ -1891,7 +1891,7 @@ interface Workers
 
 ### WasiPlatform
 
-The headless `Platform` of a [WASI component](packaging.md#wasi): stdio, clocks, arguments and files. `create` takes the arguments `main` received. `java.io` works below the first preopened directory, as `/`, or in memory when there is none.
+The `Platform` of a [WASI component](packaging.md#wasi), with no display: stdio, clocks, arguments and files. `create` takes the arguments that `main` received. `java.io` works below the first preopened directory, as `/`, or in memory if there is none.
 
 ```java
 class WasiPlatform implements Platform
@@ -1918,7 +1918,7 @@ class BrowserConsole implements ConsoleSink
 
 ### BrowserPlatform
 
-The browser `Platform`. `create` takes the arguments `main` received.
+The browser `Platform`. `create` takes the arguments that `main` received.
 
 ```java
 class BrowserPlatform implements Platform
@@ -2005,7 +2005,7 @@ class BrowserDrawing implements Drawing
 
 ### GpuBackend
 
-An optional graphics backend for a canvas that has no context yet. `open` returns null so the canvas falls back to WebGL 2.
+An optional graphics backend for a canvas that has no context yet. If `open` returns null, the canvas uses WebGL 2 instead.
 
 ```java
 interface GpuBackend
@@ -2097,9 +2097,9 @@ class BrowserWorkers implements Workers
 
 ## dev.jayanpatel.flagon.web
 
-`platform/web`: JSO bindings for the web APIs that TeaVM's `jso-apis` lacks, and an IndexedDB store. Add it to a bundle that uses them.
+`platform/web` holds JSO bindings for the web APIs that TeaVM's `jso-apis` lacks, plus an IndexedDB store. Add it to any bundle that uses them.
 
-Each binding tells whether the browser has its API: `isSupported()`, or `get()` that returns null. A method that returns a `JSPromise` does not wait. `Promises.await` waits for it.
+Each binding tells you whether the browser has its API, through `isSupported()` or a `get()` that returns null. A method that returns a `JSPromise` does not wait. Use `Promises.await` to wait for it.
 
 ```java
 RTCPeerConnection peer = new RTCPeerConnection();
@@ -2145,7 +2145,7 @@ final class IndexedDb implements AutoCloseable
     void close();
 ```
 
-The database closes itself when another tab opens a newer version.
+The database closes itself if another tab opens a newer version.
 
 ### IndexedDb.Upgrade
 
@@ -2171,7 +2171,7 @@ final class Schema
 
 ### Store
 
-One object store. Its keys are strings, and its values are bytes or strings. Each call is one transaction. A write returns when it commits.
+One object store. Its keys are strings, and its values are bytes or strings. Each call is its own transaction, and a write returns once it commits.
 
 ```java
 final class Store
@@ -2189,7 +2189,7 @@ final class Store
 
 ## Web API bindings
 
-The members of these types mirror the web APIs. Their names match the API's names. Dictionaries have a static `create` for their required members, and `@JSProperty` setters for the rest.
+The members of these types mirror the web APIs and use the same names. Dictionaries have a static `create` for their required members, and `@JSProperty` setters for the rest.
 
 | Package | API | Types |
 | --- | --- | --- |
@@ -2200,4 +2200,4 @@ The members of these types mirror the web APIs. Their names match the API's name
 | `dev.jayanpatel.flagon.web.bluetooth` | [Web Bluetooth](https://developer.mozilla.org/docs/Web/API/Web_Bluetooth_API) | `Bluetooth`, `RequestDeviceOptions`, `BluetoothLEScanFilter`, `BluetoothDevice`, `BluetoothRemoteGATTServer`, `BluetoothRemoteGATTService`, `BluetoothRemoteGATTCharacteristic`, `BluetoothCharacteristicProperties` |
 | `dev.jayanpatel.flagon.web.usb` | [WebUSB](https://developer.mozilla.org/docs/Web/API/WebUSB_API) | `USB`, `USBDevice`, `USBConfiguration`, `USBDeviceRequestOptions`, `USBDeviceFilter`, `USBControlTransferParameters`, `USBInTransferResult`, `USBOutTransferResult`, `USBConnectionEvent` |
 
-`Bluetooth.requestDevice` and `USB.requestDevice` show a device chooser. Call them from a click or key press, or they reject with `SecurityError`.
+`Bluetooth.requestDevice` and `USB.requestDevice` show a device chooser. Call them from a click or key press. Otherwise they reject with `SecurityError`.

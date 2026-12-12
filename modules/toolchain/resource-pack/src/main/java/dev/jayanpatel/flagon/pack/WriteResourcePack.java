@@ -98,15 +98,17 @@ public final class WriteResourcePack {
                 .toArray(String[]::new));
         Map<String, Item> files = collect(given);
         Files.createDirectories(pack.getParent());
-        Map<String, byte[]> shrunk = options.vorbisQuality() == null ? Map.of()
-                : shrink(files, new Vorbis(Vorbis.ffmpeg(options.vorbisQuality()),
-                        options.cache()), "vorbis-q" + options.vorbisQuality());
+        Map<String, byte[]> replaced = new LinkedHashMap<>(MergedResources.of(sourcesIn(given)));
+        if (options.vorbisQuality() != null) {
+            replaced.putAll(shrink(files, new Vorbis(Vorbis.ffmpeg(options.vorbisQuality()),
+                    options.cache()), "vorbis-q" + options.vorbisQuality()));
+        }
         Path apart = apartOf(pack);
         clear(apart);
         // gzipped whole; the browser inflates as it streams
         try (OutputStream out = new GZIPOutputStream(
                 new BufferedOutputStream(Files.newOutputStream(pack), BUFFER), BUFFER)) {
-            write(files, shrunk, options, apart, out);
+            write(files, replaced, options, apart, out);
         }
         System.out.println(files.isEmpty()
                 ? "no resources in " + given + ", so the bundle carries an empty pack"
