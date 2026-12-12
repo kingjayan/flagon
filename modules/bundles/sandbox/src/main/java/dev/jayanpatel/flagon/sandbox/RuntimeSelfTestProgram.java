@@ -345,6 +345,12 @@ public final class RuntimeSelfTestProgram implements Program {
         }
         check("getMethods lists declared methods first", ReflectedByFactoryChild.class,
                 firstCreate);
+        try {
+            check("getField finds inherited fields", ReflectedByFactory.class,
+                    ReflectedByFactoryChild.class.getField("KIND").getDeclaringClass());
+        } catch (NoSuchFieldException failed) {
+            check("getField finds inherited fields", "no failure", "threw " + failed);
+        }
         check("annotated fields survive", 2, Reflected.class.getDeclaredFields().length);
         check("annotated constructors survive", 2,
                 Reflected.class.getDeclaredConstructors().length);

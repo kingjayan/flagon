@@ -264,8 +264,8 @@ public final class TClass<T> extends TObject implements TGenericDeclaration, TTy
         return result;
     }
 
-    private TField findField(String name, Set<String> visited) {
-        if (!visited.add(name)) {
+    private TField findField(String name, Set<TClass<?>> visited) {
+        if (!visited.add(this)) {
             return null;
         }
 
