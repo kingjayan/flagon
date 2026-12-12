@@ -1,6 +1,7 @@
 import dev.jayanpatel.flagon.build.BundleExtension
 import dev.jayanpatel.flagon.build.DownloadFile
 import dev.jayanpatel.flagon.build.FlagonVersions
+import dev.jayanpatel.flagon.build.LargeCompiles
 import dev.jayanpatel.flagon.build.WASI_ADAPTER_SHA256
 import dev.jayanpatel.flagon.build.WASI_ADAPTER_URL
 import dev.jayanpatel.flagon.build.RunMain
@@ -186,6 +187,16 @@ val generateWasmJspi = tasks.register<GenerateWasmGCTask>("generateWasmJspi") {
     debugInformation.set(false)
     properties.putAll(generateWasmGC.flatMap { it.properties })
     properties.put("flagon.jspi", "true")
+}
+
+val largeCompiles = gradle.sharedServices.registerIfAbsent(LargeCompiles.NAME, LargeCompiles::class) {
+    maxParallelUsages.set(1)
+}
+// the project script sets compilerMemory after this plugin applies
+afterEvaluate {
+    if (bundle.compilerMemory.get() > LargeCompiles.THRESHOLD) {
+        tasks.withType<TeaVMTask>().configureEach { usesService(largeCompiles) }
+    }
 }
 
 tasks.withType<TeaVMTask>().configureEach {
