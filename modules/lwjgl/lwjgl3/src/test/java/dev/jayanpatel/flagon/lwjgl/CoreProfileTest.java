@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jayanpatel.flagon.lwjgl.internal.GLState;
+import dev.jayanpatel.flagon.platform.graphics.EsContext;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +49,15 @@ class CoreProfileTest {
     void reportsGl32() {
         assertEquals(3, GL30.glGetInteger(GL30.GL_MAJOR_VERSION));
         assertEquals(2, GL30.glGetInteger(GL30.GL_MINOR_VERSION));
+    }
+
+    @Test
+    void readsLimits() {
+        device.es = (EsContext) Proxy.newProxyInstance(EsContext.class.getClassLoader(),
+                new Class<?>[] {EsContext.class}, (proxy, method, arguments) ->
+                        new double[] {(int) arguments[0] == 0x8A34 ? 256 : 0});
+        assertEquals(256, GL30.glGetInteger(GL31.GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT));
+        assertEquals(4096, GL30.glGetInteger(GL30.GL_MAX_TEXTURE_SIZE));
     }
 
     @Test

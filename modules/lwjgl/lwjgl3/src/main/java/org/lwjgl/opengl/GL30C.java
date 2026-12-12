@@ -359,8 +359,11 @@ public class GL30C extends GL21 {
             case GL_CONTEXT_FLAGS -> 0;
             case GL_VERTEX_ARRAY_BINDING -> GLState.get().boundVertexArray();
             case GL_FRAMEBUFFER_BINDING -> GLState.get().boundFramebuffer();
-            default -> throw new UnsupportedOperationException(
-                    "GL30.glGetInteger does not emulate 0x" + Integer.toHexString(name));
+            case GL_MAX_DRAW_BUFFERS, GL_MAX_COLOR_ATTACHMENTS, GL_MAX_SAMPLES,
+                 GL_MAX_RENDERBUFFER_SIZE, GL31C.GL_MAX_UNIFORM_BUFFER_BINDINGS,
+                 GL31C.GL_MAX_UNIFORM_BLOCK_SIZE, GL31C.GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT ->
+                    (int) es().getParameter(name)[0];
+            default -> GL11C.glGetInteger(name);
         };
     }
     public static int glGetIntegeri(int name, int index) {
