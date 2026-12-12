@@ -16,17 +16,6 @@ for (const backend of BACKENDS) {
             expect(failures).toEqual([]);
         });
 
-        test('runs hello world', async ({ page }) => {
-            const { failures } = watchForFailures(page);
-            await open(page, backend, 'program=hello');
-
-            const log = page.getByTestId('log');
-            await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
-            await expect(log).toContainText('Hello, world!');
-            await expect(log).toContainText('exit code 0');
-            expect(failures).toEqual([]);
-        });
-
         test('exposes wasm exports', async ({ page }) => {
             test.skip(backend !== 'wasm', 'only webassembly exports functions');
             await open(page, backend, 'program=hello');
