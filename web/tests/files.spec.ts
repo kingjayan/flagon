@@ -36,6 +36,13 @@ for (const backend of BACKENDS) {
             );
         });
 
+        test('seeks via channels', async ({ page }) => {
+            await runDemo(page, backend);
+
+            await expect(page.getByTestId('log')).toContainText('channel read: java.io');
+            await expect(page.getByTestId('log')).toContainText('lock held: true, 6 bytes');
+        });
+
         test('manages files', async ({ page }) => {
             await runDemo(page, backend);
 

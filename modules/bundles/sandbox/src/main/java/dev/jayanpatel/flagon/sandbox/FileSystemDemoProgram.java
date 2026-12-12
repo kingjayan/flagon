@@ -8,7 +8,14 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 
 public final class FileSystemDemoProgram implements Program {
@@ -38,6 +45,7 @@ public final class FileSystemDemoProgram implements Program {
         console.info("run " + count());
         streams(console);
         randomAccess(console);
+        channels(console);
         directories(console);
         console.info("files: done");
     }
@@ -82,6 +90,23 @@ public final class FileSystemDemoProgram implements Program {
             file.seek(0);
             console.info("a missing file opened to write is made: " + region.exists()
                     + ", holding " + file.readInt());
+        }
+    }
+
+    private void channels(ConsoleSink console) throws Exception {
+        try (SeekableByteChannel channel = Files.newByteChannel(Path.of(HOME, "notes.txt"))) {
+            ByteBuffer word = ByteBuffer.allocate(7);
+            channel.position(6).read(word);
+            console.info("channel read: " + new String(word.array(), StandardCharsets.UTF_8));
+        }
+
+        // like minecraft's session.lock
+        Path lock = Path.of(HOME, "session.lock");
+        try (FileChannel channel = FileChannel.open(lock, StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE); FileLock held = channel.tryLock()) {
+            channel.truncate(0);
+            channel.write(ByteBuffer.wrap("locked".getBytes(StandardCharsets.UTF_8)));
+            console.info("lock held: " + held.isValid() + ", " + channel.size() + " bytes");
         }
     }
 
