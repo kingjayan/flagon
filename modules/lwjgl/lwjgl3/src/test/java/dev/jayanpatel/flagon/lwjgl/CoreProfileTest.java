@@ -50,6 +50,15 @@ class CoreProfileTest {
     }
 
     @Test
+    void tracksSwitchlessCaps() {
+        GL30.glEnable(GL32.GL_TEXTURE_CUBE_MAP_SEAMLESS);
+        GL30.glEnable(GL32.GL_PROGRAM_POINT_SIZE);
+        GL30.glDisable(GL32.GL_PROGRAM_POINT_SIZE);
+        assertTrue(GL30.glIsEnabled(GL32.GL_TEXTURE_CUBE_MAP_SEAMLESS));
+        assertFalse(GL30.glIsEnabled(GL32.GL_PROGRAM_POINT_SIZE));
+    }
+
+    @Test
     void indexesExts() {
         device.extensions = "EXT_one EXT_two";
         assertEquals(2, GL30.glGetInteger(GL30.GL_NUM_EXTENSIONS));

@@ -275,6 +275,7 @@ Flagon runs desktop GL 1.1 to 3.3 on WebGL 2.
 | Flat shading | Yes | Uses the last vertex's color, as GL does. |
 | Fog, alpha test | Yes | Handled in the generated shaders. |
 | Logic ops | No effect | WebGL has no logic op stage. Flagon keeps the state, but draws use `GL_COPY`. |
+| Seamless cube maps, program point size, debug output | Fixed | WebGL has no switch for them. Flagon keeps the state, but cube maps are always seamless, `gl_PointSize` always applies, and no debug messages come. |
 | Polygon modes | `GL_FILL` only | No wireframe or point mode. |
 | Textures | Yes | Byte formats convert to RGBA. 16-bit integer channels are not supported. |
 | Mipmaps | Yes | Made with `glGenerateMipmap`. Every minification filter works. |

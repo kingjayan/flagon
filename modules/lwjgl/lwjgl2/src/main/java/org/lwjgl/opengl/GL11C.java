@@ -302,6 +302,10 @@ public class GL11C {
 
     // gl is single-threaded; one scratch vector
     private static final int[] INT_VECTOR = new int[16];
+    private static final int TEXTURE_CUBE_MAP_SEAMLESS = 0x884F;
+    private static final int PROGRAM_POINT_SIZE = 0x8642;
+    private static final int DEBUG_OUTPUT = 0x92E0;
+    private static final int DEBUG_OUTPUT_SYNCHRONOUS = 0x8242;
     private static final float[] FLOAT_VECTOR = new float[16];
 
     static GLState state() {
@@ -430,7 +434,9 @@ public class GL11C {
             case GL_SCISSOR_TEST -> state().setScissorTest(enabled);
             case GL_STENCIL_TEST -> device().setStencilTest(enabled);
             case GL_POLYGON_OFFSET_FILL -> device().setPolygonOffsetFill(enabled);
-            case GL_POLYGON_OFFSET_LINE, GL_POLYGON_OFFSET_POINT, GL11.GL_COLOR_LOGIC_OP ->
+            case GL_POLYGON_OFFSET_LINE, GL_POLYGON_OFFSET_POINT, GL11.GL_COLOR_LOGIC_OP,
+                 TEXTURE_CUBE_MAP_SEAMLESS, PROGRAM_POINT_SIZE, DEBUG_OUTPUT,
+                 DEBUG_OUTPUT_SYNCHRONOUS ->
                     state().setUnstaged(capability, enabled);
             case GL_TEXTURE_2D -> state().setTextureEnabled(enabled);
             case GL11.GL_TEXTURE_GEN_S, GL11.GL_TEXTURE_GEN_T, GL11.GL_TEXTURE_GEN_R,
