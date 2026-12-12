@@ -182,6 +182,7 @@ deploy-private: ## deploy the public site plus release program bundles behind Ve
 		cp -R modules/bundles/app/build/$$program/flagon/. build/private/flagon/ || exit 1; \
 	done
 	cp build/apps/apps.json build/private/flagon/
+	bun $(WEB)/compress-deploy.ts build/private
 	cd build/private && vercel link --yes --project flagon > /dev/null && vercel deploy --yes
 
 dev: ## start the development server on port 5273
