@@ -43,10 +43,12 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText(
                 'jdkgaps: making a directory twice leaves a directory true',
             );
+            await expect(log).toContainText('jdkgaps: a jar file system reads back zipped');
             await expect(log).toContainText('jdkgaps: a copy-on-write list filters to [kept]');
             await expect(log).toContainText('jdkgaps: an array of arrays is 2x3 holding 7');
             await expect(log).toContainText('jdkgaps: a catch for a failed class setup compiles');
             await expect(log).toContainText('jdkgaps: a catch for a missing class compiles');
+            await expect(log).toContainText('jdkgaps: a failed class setup wraps setup');
             await expect(log).toContainText(
                 'jdkgaps: four bytes make an ipv4 address true at 127.0.0.1',
             );
@@ -62,6 +64,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText(
                 'jdkgaps: a reader on a missing class fails where it is made',
             );
+            await expect(log).toContainText('jdkgaps: a probe for var handles finds none');
             await expect(log).toContainText("jdkgaps: a library's annotation reads console 0");
             await expect(log).toContainText(
                 'jdkgaps: with nothing to take a deflater writes its header, 2 bytes, then 0, and an ' +

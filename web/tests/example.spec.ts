@@ -184,7 +184,7 @@ for (const backend of BACKENDS) {
 }
 
 test('rejects unknown bundle', async ({ page }) => {
-    await page.goto('/?bundle=nope');
+    await page.goto('/demo/?bundle=nope');
 
     await expect(page.getByTestId('state')).toHaveText('failed', { timeout: 30_000 });
     await expect(page.getByTestId('log')).toContainText("no bundle named 'nope'");

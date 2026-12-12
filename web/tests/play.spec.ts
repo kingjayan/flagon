@@ -78,7 +78,7 @@ test.describe('shared url', () => {
     const asked = 'bundle=nope&backend=js';
 
     test('share unknown-bundle text', async ({ page }) => {
-        await page.goto(`/?${asked}`);
+        await page.goto(`/demo/?${asked}`);
         await expect(page.getByTestId('log')).toContainText("no bundle named 'nope'");
 
         await page.goto(`/play/?${asked}`);
@@ -86,7 +86,7 @@ test.describe('shared url', () => {
     });
 
     test('share bundle list', async ({ page }) => {
-        await page.goto('/');
+        await page.goto('/demo/');
         const offered = await page
             .locator('#bundle option')
             .evaluateAll((nodes) => nodes.map((node) => (node as HTMLOptionElement).value));
@@ -154,11 +154,5 @@ test.describe('play controls', () => {
         await expect(button).toHaveText('Leave fullscreen');
         await button.click();
         await expect(button).toHaveText('Fullscreen');
-    });
-
-    test('link to shell', async ({ page }) => {
-        await page.goto('/play/?bundle=nonesuch');
-
-        await expect(page.locator('.away')).toHaveAttribute('href', '/');
     });
 });

@@ -60,7 +60,9 @@ public final class ReflectionWatch {
     }
 
     private static boolean wasStripped(Class<?> type) {
-        if (type.isInterface() || type.isArray() || type.isPrimitive() || type.isEnum()) {
+        // hierarchy walks end at Object
+        if (type == Object.class || type.isInterface() || type.isArray() || type.isPrimitive()
+                || type.isEnum()) {
             return false;
         }
         return type.getDeclaredConstructors().length == 0;
