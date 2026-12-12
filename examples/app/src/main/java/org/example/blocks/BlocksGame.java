@@ -43,7 +43,7 @@ public final class BlocksGame {
     private static final String SAVE = "/flagon/blocks-high.txt";
 
     private static final int[] DIGITS = {
-            0x7B6F, 0x2492, 0x73E7, 0x73CF, 0x5BE4, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF,
+            0x7B6F, 0x2492, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF,
     };
 
     private final boolean[] bricks = new boolean[COLUMNS * ROWS];
