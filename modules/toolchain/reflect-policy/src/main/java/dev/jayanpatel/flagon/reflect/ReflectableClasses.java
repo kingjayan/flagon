@@ -16,9 +16,12 @@ import java.io.UncheckedIOException;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -32,6 +35,7 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
     public static final String SERIALIZED = "flagon.reflect.serializable";
     public static final String PRESERVED = "META-INF/flagon/preserved.txt";
     public static final String SCANNED = "flagon.preserve";
+    public static final String REFLECTED = "META-INF/flagon/reflected.txt";
 
     private static final String UNCONSTRUCTED = "dev.jayanpatel.flagon.serial.Unconstructed";
     private static final Set<String> SERIAL_STATICS = Set.of("serialVersionUID",
@@ -68,6 +72,14 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
             selectClasses(present(type -> preserved.contains(type.name())))
                     .foundByName()
                     .reflectableMethods(method -> Modifier.isStatic(method.modifiers()));
+        }
+
+        Map<String, Set<String>> reflected = members(listed(REFLECTED));
+        if (!reflected.isEmpty()) {
+            selectClasses(present(type -> reflected.containsKey(type.name())))
+                    .foundByName()
+                    .reflectableMembers(member -> listsMember(
+                            reflected.get(member.declaringClass().name()), member));
         }
 
         IntrospectClass<?> serializable = environment().findClass("java.io.Serializable");
@@ -136,6 +148,44 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
         }
         return method.isConstructor()
                 || Modifier.isStatic(method.modifiers()) && "valueOf".equals(method.name());
+    }
+
+    // class or class#member lines, as app-entry writes them from graalvm metadata
+    private static Map<String, Set<String>> members(Set<String> lines) {
+        Map<String, Set<String>> members = new HashMap<>();
+        for (String line : lines) {
+            int hash = line.indexOf('#');
+            String type = hash < 0 ? line : line.substring(0, hash);
+            Set<String> named = members.computeIfAbsent(type, unused -> new HashSet<>());
+            if (hash >= 0) {
+                named.add(line.substring(hash + 1));
+            }
+        }
+        return members;
+    }
+
+    private static boolean listsMember(Set<String> named, IntrospectMember member) {
+        if (named == null) {
+            return false;
+        }
+        if (member instanceof IntrospectField field) {
+            return named.contains("*fields") || named.contains(field.name());
+        }
+        IntrospectMethod method = (IntrospectMethod) member;
+        String name = method.isConstructor() ? "<init>" : method.name();
+        StringBuilder signature = new StringBuilder(name).append('(');
+        for (IntrospectParameter parameter : method.parameters()) {
+            if (signature.charAt(signature.length() - 1) != '(') {
+                signature.append(',');
+            }
+            signature.append(typeName(parameter.type()));
+        }
+        return named.contains(method.isConstructor() ? "*constructors" : "*methods")
+                || named.contains(name) || named.contains(signature.append(')').toString());
+    }
+
+    private static String typeName(IntrospectClass<?> type) {
+        return type.isArray() ? typeName(type.componentType()) + "[]" : type.name();
     }
 
     private static void keep(ClassPolicy chosen) {

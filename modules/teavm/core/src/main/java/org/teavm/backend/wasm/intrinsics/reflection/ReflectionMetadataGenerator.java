@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: dedupe repeated types as immutable globals
+// flagon: dedupe repeated types as immutable globals; null generic type for a plain field
 package org.teavm.backend.wasm.intrinsics.reflection;
 
 import java.lang.annotation.Annotation;
@@ -293,8 +293,12 @@ public class ReflectionMetadataGenerator {
             generateAnnotations(builder, annotations);
         }
         if (fieldReflectionStruct.genericTypeIndex() >= 0) {
-            var cls = classes.get(field.getOwnerName());
-            generateGenericType(builder, cls, null, genericType);
+            if (genericType != null) {
+                var cls = classes.get(field.getOwnerName());
+                generateGenericType(builder, cls, null, genericType);
+            } else {
+                builder.nullConst(WasmType.STRUCT);
+            }
         }
 
         builder.structNew(fieldReflectionStruct.structure());
