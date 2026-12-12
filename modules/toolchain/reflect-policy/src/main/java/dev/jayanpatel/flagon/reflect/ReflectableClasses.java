@@ -42,6 +42,10 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
             "serialPersistentFields");
     private static final Set<String> SERIAL_METHODS = Set.of("writeObject", "readObject",
             "readObjectNoData", "writeReplace", "readResolve", "$flagon$reflection");
+    // these read the subclass's generic superclass
+    private static final List<String> TYPE_CAPTURES = List.of(
+            "com.google.common.reflect.TypeCapture", "com.google.gson.reflect.TypeToken",
+            "com.fasterxml.jackson.core.type.TypeReference");
 
     @Override
     protected void setup() {
@@ -91,6 +95,13 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
                     && serialized.stream().anyMatch(glob -> GlobMatch.match(glob, type.name()))))
                     .foundByName()
                     .reflectableMembers(this::serializes);
+        }
+        for (String capture : TYPE_CAPTURES) {
+            IntrospectClass<?> base = environment().findClass(capture);
+            if (base != null) {
+                selectClasses(present(base::isAssignableFrom))
+                        .reflectableMethods(method -> method.name().equals("$flagon$reflection"));
+            }
         }
         selectClasses(present(type -> type.name().equals("java.lang.Throwable")))
                 .reflectableMembers(member -> member.name().equals("message")

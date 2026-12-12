@@ -112,23 +112,24 @@ class ClassFactsTest {
     @Test
     void writesDroppedFacts() throws IOException {
         Set<String> classes = new LinkedHashSet<>();
-        String box = ReflectionLines.write(facts(Box.class), true, false, classes);
+        String box = ReflectionLines.write(facts(Box.class), true, false, false, classes);
         assertTrue(box.contains("S <T::Ljava/lang/Comparable<TT;>;>Ljava/util/ArrayList<TT;>;"),
                 box);
         assertTrue(classes.containsAll(List.of("java/lang/Comparable", "java/util/ArrayList",
                 "java/util/function/Supplier", "java/util/Map", "java/lang/String")),
                 classes::toString);
 
-        String pair = ReflectionLines.write(facts(Pair.class), true, true, new LinkedHashSet<>());
+        String pair = ReflectionLines.write(facts(Pair.class), true, false, true,
+                new LinkedHashSet<>());
         assertTrue(pair.contains("R left Ljava/lang/Object; TA;"), pair);
         assertTrue(pair.contains("R right I -"), pair);
         assertTrue(!pair.contains("U "), "a record's serialVersionUID is 0");
 
-        String shape = ReflectionLines.write(facts(Shape.class), true, false,
+        String shape = ReflectionLines.write(facts(Shape.class), true, false, false,
                 new LinkedHashSet<>());
         assertTrue(shape.contains("P dev/jayanpatel/flagon/shims/ClassFactsTest$Round"), shape);
 
-        String tagged = ReflectionLines.write(facts(Tagged.class), true, false, classes);
+        String tagged = ReflectionLines.write(facts(Tagged.class), true, false, false, classes);
         assertTrue(tagged.contains("D weight()I i7"), tagged);
         assertTrue(tagged.contains("D names()[Ljava/lang/String; [sa,sb%0020c]"), tagged);
         assertTrue(tagged.contains("D kind()Ljava/lang/Class; tLjava/lang/String;"), tagged);
@@ -138,10 +139,17 @@ class ClassFactsTest {
 
         class Inside {
         }
-        String inside = ReflectionLines.write(facts(Inside.class), true, false,
+        String inside = ReflectionLines.write(facts(Inside.class), true, false, false,
                 new LinkedHashSet<>());
         assertTrue(inside.contains("E dev/jayanpatel/flagon/shims/ClassFactsTest "
                 + "writesDroppedFacts ()V"), inside);
+    }
+
+    @Test
+    void writesSigAlone() throws IOException {
+        assertEquals("S <T::Ljava/lang/Comparable<TT;>;>Ljava/util/ArrayList<TT;>;"
+                + "Ljava/util/function/Supplier<Ljava/util/Map<Ljava/lang/String;[TT;>;>;",
+                ReflectionLines.write(facts(Box.class), false, true, false, new LinkedHashSet<>()));
     }
 
     @Test
