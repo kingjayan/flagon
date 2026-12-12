@@ -70,6 +70,7 @@ tasks.register<JavaExec>("spirv") {
 dependencies {
     api(project(":lwjgl:core"))
     api(project(":lwjgl:lwjgl2"))
+    compileOnly(project(":toolchain:reflect-policy"))
     testImplementation(project(path = ":lwjgl:core", configuration = "testFixtures"))
 }
 
