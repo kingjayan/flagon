@@ -25,6 +25,8 @@ public final class GLState implements RenderState {
     public static final int PROJECTION = 0x1701;
     public static final int TEXTURE = 0x1702;
 
+    private static final int TEXTURE_UNITS = 32;
+
     private static GLState current;
 
     private final GraphicsDevice device;
@@ -87,7 +89,10 @@ public final class GLState implements RenderState {
     private int scissorY;
     private int scissorWidth;
     private int scissorHeight;
-    private final int[] boundTexture = new int[VertexArrays.UNITS];
+    private static final int TEXTURE_CUBE_MAP = 0x8513;
+
+    private final int[] boundTexture = new int[TEXTURE_UNITS];
+    private final int[] boundCubeMap = new int[TEXTURE_UNITS];
 
     private static final int PIXEL_STORE_FIRST = 0x0CF0;
     private static final int PIXEL_STORE_NAMES = 0x0D05 - PIXEL_STORE_FIRST + 1;
@@ -201,7 +206,7 @@ public final class GLState implements RenderState {
     private float[] active() {
         return switch (matrixMode) {
             case PROJECTION -> projection;
-            case TEXTURE -> textureMatrices[activeTexture];
+            case TEXTURE -> textureMatrices[fixedUnit()];
             default -> modelView;
         };
     }
@@ -235,7 +240,7 @@ public final class GLState implements RenderState {
     private MatrixStack stack() {
         return switch (matrixMode) {
             case PROJECTION -> projectionStack;
-            case TEXTURE -> textureStacks[activeTexture];
+            case TEXTURE -> textureStacks[fixedUnit()];
             default -> modelViewStack;
         };
     }
@@ -725,32 +730,32 @@ public final class GLState implements RenderState {
     }
 
     public void setTextureEnabled(boolean enabled) {
-        if (textureEnabled[activeTexture] == enabled) {
+        if (isTextureEnabled(activeTexture) == enabled) {
             return;
         }
         revision.bump(Revision.TEXTURE);
-        textureEnabled[activeTexture] = enabled;
+        textureEnabled[fixedUnit()] = enabled;
     }
 
     @Override
     public boolean isTextureEnabled(int unit) {
-        return textureEnabled[unit];
+        return unit < VertexArrays.UNITS && textureEnabled[unit];
     }
 
     public void setTextureEnv(int mode) {
-        environment.setMode(activeTexture, mode);
+        environment.setMode(fixedUnit(), mode);
     }
 
     public void setTextureCombine(int at, int code) {
-        environment.setCode(activeTexture, at, code);
+        environment.setCode(fixedUnit(), at, code);
     }
 
     public void setTextureEnvColor(float red, float green, float blue, float alpha) {
-        environment.setColor(activeTexture, red, green, blue, alpha);
+        environment.setColor(fixedUnit(), red, green, blue, alpha);
     }
 
     public void setTextureScale(boolean alpha, float scale) {
-        environment.setScale(activeTexture, alpha, scale);
+        environment.setScale(fixedUnit(), alpha, scale);
     }
 
     @Override
@@ -759,18 +764,18 @@ public final class GLState implements RenderState {
     }
 
     public void setTextureGenerated(int coordinate, boolean enabled) {
-        generation.setEnabled(activeTexture, coordinate, enabled);
+        generation.setEnabled(fixedUnit(), coordinate, enabled);
     }
 
     public void setTextureGenMode(int coordinate, int mode) {
-        generation.setMode(activeTexture, coordinate, mode);
+        generation.setMode(fixedUnit(), coordinate, mode);
     }
 
     public void setTextureGenPlane(int coordinate, boolean eye, float a, float b, float c,
                                    float d) {
         float[] inverse = eye ? Matrix4.invert(modelView()) : null;
         if (inverse == null) {
-            generation.setPlane(activeTexture, coordinate, eye, a, b, c, d);
+            generation.setPlane(fixedUnit(), coordinate, eye, a, b, c, d);
             return;
         }
         float[] plane = new float[4];
@@ -779,7 +784,7 @@ public final class GLState implements RenderState {
             plane[column] = a * inverse[from] + b * inverse[from + 1] + c * inverse[from + 2]
                     + d * inverse[from + 3];
         }
-        generation.setPlane(activeTexture, coordinate, true, plane[0], plane[1], plane[2],
+        generation.setPlane(fixedUnit(), coordinate, true, plane[0], plane[1], plane[2],
                 plane[3]);
     }
 
@@ -801,8 +806,17 @@ public final class GLState implements RenderState {
     }
 
     public void activeTexture(int unit) {
-        activeTexture = VertexArrays.requireUnit(unit);
+        if (unit < 0 || unit >= TEXTURE_UNITS) {
+            throw new UnsupportedOperationException("texture unit " + unit
+                    + " is out of range; there are " + TEXTURE_UNITS + " units");
+        }
+        activeTexture = unit;
         device.activeTexture(unit);
+    }
+
+    // shaders reach every unit, the fixed-function pipeline only the first few
+    private int fixedUnit() {
+        return VertexArrays.requireUnit(activeTexture);
     }
 
     public int activeTexture() {
@@ -1070,6 +1084,15 @@ public final class GLState implements RenderState {
         device.bindTexture(activeTexture, texture);
     }
 
+    public void bindCubeMap(int texture) {
+        boundCubeMap[activeTexture] = texture;
+        device.es().bindTexture(TEXTURE_CUBE_MAP, texture);
+    }
+
+    public int boundCubeMap() {
+        return boundCubeMap[activeTexture];
+    }
+
     public int boundTexture() {
         return boundTexture[activeTexture];
     }
@@ -1084,9 +1107,12 @@ public final class GLState implements RenderState {
     }
 
     public void deleteTexture(int texture) {
-        for (int unit = 0; unit < VertexArrays.UNITS; unit++) {
+        for (int unit = 0; unit < TEXTURE_UNITS; unit++) {
             if (boundTexture[unit] == texture) {
                 boundTexture[unit] = GraphicsDevice.NO_TEXTURE;
+            }
+            if (boundCubeMap[unit] == texture) {
+                boundCubeMap[unit] = GraphicsDevice.NO_TEXTURE;
             }
         }
         if (texture >= 0 && texture < textures.size()) {
@@ -1095,8 +1121,8 @@ public final class GLState implements RenderState {
         device.deleteTexture(texture);
     }
 
-    public void recordLevelSize(int level, int width, int height) {
-        Texture known = texture(boundTexture(), true);
+    public void recordLevelSize(boolean cube, int level, int width, int height) {
+        Texture known = texture(cube ? boundCubeMap() : boundTexture(), true);
         if (known.levels.length < (level + 1) * 2) {
             known.levels = Arrays.copyOf(known.levels, (level + 1) * 2);
         }
@@ -1113,8 +1139,8 @@ public final class GLState implements RenderState {
         return proxySize;
     }
 
-    public int[] levelSize(int level) {
-        Texture known = texture(boundTexture(), false);
+    public int[] levelSize(boolean cube, int level) {
+        Texture known = texture(cube ? boundCubeMap() : boundTexture(), false);
         if (known == null || known.levels.length < (level + 1) * 2) {
             return NO_LEVEL;
         }
@@ -1180,7 +1206,8 @@ public final class GLState implements RenderState {
             attributeStack.add(new Attributes());
         }
         attributeStack.get(attributeDepth++).hold(this, mask,
-                depthTest, blend, cullFaceEnabled, scissorTest, textureEnabled[activeTexture],
+                depthTest, blend, cullFaceEnabled, scissorTest,
+                isTextureEnabled(activeTexture),
                 alphaTestEnabled,
                 lighting.isEnabled(), lighting.isFogEnabled(), lighting.isColorMaterial(),
                 normalX, normalY, normalZ,
@@ -1394,9 +1421,10 @@ public final class GLState implements RenderState {
             case 0x0BE2 -> blend;
             case 0x0B44 -> cullFaceEnabled;
             case 0x0C11 -> scissorTest;
-            case 0x0DE1 -> textureEnabled[activeTexture];
+            case 0x0DE1 -> isTextureEnabled(activeTexture);
             case 0x0C60, 0x0C61, 0x0C62, 0x0C63 ->
-                    generation.isEnabled(activeTexture, capability - 0x0C60);
+                    activeTexture < VertexArrays.UNITS
+                            && generation.isEnabled(activeTexture, capability - 0x0C60);
             case 0x0BC0 -> alphaTestEnabled;
             case 0x0B50 -> lighting.isEnabled();
             case 0x0B57 -> lighting.isColorMaterial();

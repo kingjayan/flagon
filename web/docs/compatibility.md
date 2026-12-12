@@ -277,7 +277,8 @@ Flagon runs desktop GL 1.1 to 3.3 on WebGL 2.
 | Logic ops | No effect | WebGL has no logic op stage. Flagon keeps the state, but draws use `GL_COPY`. |
 | Seamless cube maps, program point size, debug output | Fixed | WebGL has no switch for them. Flagon keeps the state, but cube maps are always seamless, `gl_PointSize` always applies, and no debug messages come. |
 | Polygon modes | `GL_FILL` only | No wireframe or point mode. |
-| Textures | Yes | Byte formats convert to RGBA. 16-bit integer channels are not supported. |
+| Textures | Yes | `GL_TEXTURE_2D` and cube maps. Byte color formats convert to RGBA, and other formats must be valid in OpenGL ES 3.0. `GL_TEXTURE_COMPARE_MODE` works on depth textures. `GL_TEXTURE_LOD_BIAS` has no effect. |
+| Texture buffers | Yes | `glTexBuffer` copies the buffer into a 2D texture, so call it again after the buffer changes. |
 | Mipmaps | Yes | Made with `glGenerateMipmap`. Every minification filter works. |
 | Framebuffers | Yes | Several colour attachments with `glDrawBuffers`, `glReadBuffer`, `glBlitFramebuffer` and `glClearBuffer`. `gl_FragData` becomes an output array. |
 | Uniform blocks, samplers | Yes | |

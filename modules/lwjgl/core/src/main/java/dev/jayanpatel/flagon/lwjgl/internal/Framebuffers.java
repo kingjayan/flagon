@@ -21,6 +21,8 @@ public final class Framebuffers {
     public static final int INCOMPLETE_DIMENSIONS = 0x8CD9;
     public static final int UNSUPPORTED = 0x8CDD;
     public static final int TEXTURE_2D = 0x0DE1;
+    private static final int TEXTURE_CUBE_MAP_POSITIVE_X = 0x8515;
+    private static final int TEXTURE_CUBE_MAP_NEGATIVE_Z = 0x851A;
     public static final int DEPTH_COMPONENT = 0x1902;
     public static final int DEPTH_STENCIL = 0x84F9;
     public static final int DEPTH_COMPONENT16 = 0x81A5;
@@ -73,7 +75,9 @@ public final class Framebuffers {
     public static void attachTexture(int target, int attachment, int textureTarget, int texture,
                                      int level, String call) {
         requireTarget(target, call);
-        if (onContext(target, attachment)) {
+        boolean face = textureTarget >= TEXTURE_CUBE_MAP_POSITIVE_X
+                && textureTarget <= TEXTURE_CUBE_MAP_NEGATIVE_Z;
+        if (face || onContext(target, attachment)) {
             GLState.get().device().es().framebufferTexture2D(target, attachment, textureTarget,
                     texture, level);
             return;

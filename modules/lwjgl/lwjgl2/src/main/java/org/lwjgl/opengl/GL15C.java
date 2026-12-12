@@ -40,8 +40,13 @@ public class GL15C extends GL14 {
     public static final int GL_QUERY_RESULT = 0x8866;
     public static final int GL_QUERY_RESULT_AVAILABLE = 0x8867;
 
+    private static final int TEXTURE_BUFFER = 0x8C2A;
+    private static final int COPY_WRITE_BUFFER = 0x8F37;
+
     private static int pixelPack;
     private static int pixelUnpack;
+    private static int copyWrite;
+    private static int textureBuffer;
 
     public static final int GL_ARRAY_BUFFER = 0x8892;
     public static final int GL_ELEMENT_ARRAY_BUFFER = 0x8893;
@@ -63,8 +68,27 @@ public class GL15C extends GL14 {
         }
     }
     public static void glDeleteBuffers(int buffer) {
+        if (buffer != 0) {
+            unbind(buffer);
+        }
         GLState.get().deleteBuffer(buffer);
     }
+
+    private static void unbind(int buffer) {
+        if (pixelPack == buffer) {
+            pixelPack = 0;
+        }
+        if (pixelUnpack == buffer) {
+            pixelUnpack = 0;
+        }
+        if (copyWrite == buffer) {
+            copyWrite = 0;
+        }
+        if (textureBuffer == buffer) {
+            glBindBuffer(TEXTURE_BUFFER, 0);
+        }
+    }
+
     public static void glDeleteBuffers(IntBuffer buffers) {
         for (int i = buffers.position(); i < buffers.limit(); i++) {
             glDeleteBuffers(buffers.get(i));
@@ -79,15 +103,34 @@ public class GL15C extends GL14 {
             pixelPack = buffer;
         } else if (target == GL21C.GL_PIXEL_UNPACK_BUFFER) {
             pixelUnpack = buffer;
+        } else if (target == COPY_WRITE_BUFFER) {
+            copyWrite = buffer;
+        } else if (target == TEXTURE_BUFFER) {
+            textureBuffer = buffer;
+            es().bindBuffer(COPY_WRITE_BUFFER, buffer == 0 ? copyWrite : buffer);
+            return;
         }
         es().bindBuffer(target, buffer);
     }
+
+    // webgl has no texture buffer target, so it shares the copy write one
+    static int bound(int target) {
+        if (target == TEXTURE_BUFFER) {
+            es().bindBuffer(COPY_WRITE_BUFFER, textureBuffer);
+            return COPY_WRITE_BUFFER;
+        }
+        if (target == COPY_WRITE_BUFFER && textureBuffer != 0) {
+            es().bindBuffer(COPY_WRITE_BUFFER, copyWrite);
+        }
+        return target;
+    }
+
     public static void glBufferData(int target, long size, int usage) {
         if (size < 0 || size > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("buffer size out of range: " + size);
         }
         if (!tracked(target)) {
-            es().bufferData(target, size, usage);
+            es().bufferData(bound(target), size, usage);
             return;
         }
         GLState.get().device().bufferData(target(target, "glBufferData"), (int) size,
@@ -121,7 +164,7 @@ public class GL15C extends GL14 {
     static void upload(int target, Buffer data, int usage) {
         byte[] bytes = Buffers.readRemaining(data);
         if (!tracked(target)) {
-            es().bufferData(target, bytes, usage);
+            es().bufferData(bound(target), bytes, usage);
             return;
         }
         GLState.get().device().bufferData(target(target, "glBufferData"), bytes, bytes.length,
@@ -133,7 +176,7 @@ public class GL15C extends GL14 {
         }
         byte[] bytes = Buffers.readRemaining(data);
         if (!tracked(target)) {
-            es().bufferSubData(target, offset, bytes);
+            es().bufferSubData(bound(target), offset, bytes);
             return;
         }
         GLState.get().device().bufferSubData(target(target, "glBufferSubData"), (int) offset,
@@ -149,13 +192,6 @@ public class GL15C extends GL14 {
 
     static boolean boundPixelPack() {
         return pixelPack != 0;
-    }
-
-    static void refusePixelUnpack(String call) {
-        if (pixelUnpack != 0) {
-            throw new UnsupportedOperationException(call + " does not read from a pixel unpack "
-                    + "buffer here; unbind GL_PIXEL_UNPACK_BUFFER and pass the pixels");
-        }
     }
 
     static BufferTarget target(int target, String call) {
@@ -267,7 +303,7 @@ public class GL15C extends GL14 {
 
     static void readBack(int target, long offset, Buffer data) {
         byte[] read = new byte[data.remaining() * Buffers.elementSize(data)];
-        es().getBufferSubData(target, offset, read);
+        es().getBufferSubData(bound(target), offset, read);
         Buffers.write(data, read);
     }
 
@@ -290,20 +326,21 @@ public class GL15C extends GL14 {
             case GL_WRITE_ONLY -> 0x0002;
             default -> 0x0003;
         };
-        return MappedBuffers.map(es(), target, 0, glGetBufferParameteri(target, GL_BUFFER_SIZE),
-                bits);
+        return MappedBuffers.map(es(), bound(target), 0,
+                glGetBufferParameteri(target, GL_BUFFER_SIZE), bits);
     }
 
     public static boolean glUnmapBuffer(int target) {
-        return MappedBuffers.unmap(es(), target);
+        return MappedBuffers.unmap(es(), bound(target));
     }
 
     public static int glGetBufferParameteri(int target, int pname) {
-        long mapped = MappedBuffers.parameter(target, pname);
+        int held = bound(target);
+        long mapped = MappedBuffers.parameter(held, pname);
         if (mapped >= 0) {
             return pname == GL_BUFFER_ACCESS ? access((int) mapped) : (int) mapped;
         }
-        return (int) es().getBufferParameter(target, pname);
+        return (int) es().getBufferParameter(held, pname);
     }
 
     private static int access(int bits) {
@@ -323,7 +360,7 @@ public class GL15C extends GL14 {
     }
 
     public static long glGetBufferPointer(int target, int pname) {
-        ByteBuffer mapped = MappedBuffers.mapped(target);
+        ByteBuffer mapped = MappedBuffers.mapped(bound(target));
         return mapped == null ? 0 : Addresses.of(mapped);
     }
 

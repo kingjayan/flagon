@@ -10,6 +10,12 @@ public final class GlslTranslator {
     private static final String FRAGMENT_DATA = "flagon_FragData";
     private static final int DRAW_BUFFERS = 4;
 
+    // es gives these no default precision
+    private static final String[] IMPRECISE_SAMPLERS = {
+            "sampler3D", "sampler2DShadow", "samplerCubeShadow", "sampler2DArray",
+            "sampler2DArrayShadow", "isampler2D", "isampler3D", "isamplerCube", "isampler2DArray",
+            "usampler2D", "usampler3D", "usamplerCube", "usampler2DArray",
+    };
     private static final String[][] SAMPLER_CALLS = {
             {"texture2DProjLod", "textureProjLod"},
             {"texture2DLodEXT", "textureLod"},
@@ -67,6 +73,11 @@ public final class GlslTranslator {
                 injected.append("precision highp float;\n");
             }
             injected.append(fragmentOutput(bare));
+        }
+        for (String sampler : IMPRECISE_SAMPLERS) {
+            if (indexOfWord(bare, sampler, 0) >= 0) {
+                injected.append("precision highp ").append(sampler).append(";\n");
+            }
         }
         injected.append(BufferSamplers.helpers(floatsBare));
 

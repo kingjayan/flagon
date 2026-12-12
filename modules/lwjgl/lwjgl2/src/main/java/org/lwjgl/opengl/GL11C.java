@@ -302,6 +302,7 @@ public class GL11C {
 
     // gl is single-threaded; one scratch vector
     private static final int[] INT_VECTOR = new int[16];
+    private static final int TEXTURE_BINDING_CUBE_MAP = 0x8514;
     private static final int TEXTURE_CUBE_MAP_SEAMLESS = 0x884F;
     private static final int PROGRAM_POINT_SIZE = 0x8642;
     private static final int DEBUG_OUTPUT = 0x92E0;
@@ -593,6 +594,11 @@ public class GL11C {
     public static void glCopyTexSubImage2D(int target, int level, int x, int y,
                                            int framebufferX, int framebufferY,
                                            int width, int height) {
+        if (Textures.isCube(target)) {
+            es().copyTexSubImage2D(target, level, x, y, framebufferX, framebufferY, width,
+                    height);
+            return;
+        }
         requireTexture2D(target, "glCopyTexSubImage2D");
         state().refuseWhileRecording("glCopyTexSubImage2D");
         requireLevel(level);
@@ -643,6 +649,7 @@ public class GL11C {
             case GL12.GL_MAX_ELEMENTS_VERTICES, GL12.GL_MAX_ELEMENTS_INDICES -> Integer.MAX_VALUE;
             case GL_MATRIX_MODE -> state().matrixMode();
             case GL_TEXTURE_BINDING_2D -> state().boundTexture();
+            case TEXTURE_BINDING_CUBE_MAP -> state().boundCubeMap();
             case GL_DEPTH_FUNC -> compareEnum(state().depthFunc());
             case GL_BLEND_SRC -> blendEnum(state().blendSource());
             case GL_BLEND_DST -> blendEnum(state().blendDestination());
@@ -962,6 +969,11 @@ public class GL11C {
         state().deleteTexture(texture);
     }
     public static void glBindTexture(int target, int texture) {
+        if (Textures.isCube(target)) {
+            state().refuseWhileRecording("glBindTexture");
+            state().bindCubeMap(texture);
+            return;
+        }
         requireTexture2D(target, "glBindTexture");
         if (recording() && state().record(Ops.BIND_TEXTURE, texture)) {
             return;
@@ -969,6 +981,11 @@ public class GL11C {
         state().bindTexture(texture);
     }
     public static void glTexParameteri(int target, int name, int value) {
+        if (Textures.isDirectParameter(target, name)) {
+            state().refuseWhileRecording("glTexParameteri");
+            Textures.parameter(target, name, value);
+            return;
+        }
         requireTexture2D(target, "glTexParameteri");
         state().refuseWhileRecording("glTexParameteri");
         switch (name) {
@@ -993,6 +1010,11 @@ public class GL11C {
     public static void glTexParameterf(int target, int name, float value) {
         if (name != GL_TEXTURE_MIN_LOD && name != GL_TEXTURE_MAX_LOD) {
             glTexParameteri(target, name, (int) value);
+            return;
+        }
+        if (Textures.isCube(target)) {
+            state().refuseWhileRecording("glTexParameterf");
+            Textures.parameter(target, name, value);
             return;
         }
         requireTexture2D(target, "glTexParameterf");
@@ -1029,18 +1051,22 @@ public class GL11C {
                                     + ": a pixel is read here in the order it lies");
                 }
             }
+            // image skips and heights, which only 3d uploads read
+            case 0x806B, 0x806C, 0x806D, 0x806E -> {
+            }
             default -> throw new UnsupportedOperationException(
                     "glPixelStorei does not emulate parameter 0x" + Integer.toHexString(name));
         }
     }
     public static int glGetTexLevelParameteri(int target, int level, int name) {
         boolean proxy = target == GL_PROXY_TEXTURE_2D;
-        if (!proxy) {
+        boolean cube = Textures.isCube(target);
+        if (!proxy && !cube) {
             requireTexture2D(target, "glGetTexLevelParameteri");
         }
         state().refuseWhileRecording("glGetTexLevelParameteri");
         requireLevel(level);
-        int[] size = proxy ? state().proxySize() : state().levelSize(level);
+        int[] size = proxy ? state().proxySize() : state().levelSize(cube, level);
         return switch (name) {
             case GL_TEXTURE_WIDTH -> size[0];
             case GL_TEXTURE_HEIGHT -> size[1];
@@ -1067,7 +1093,7 @@ public class GL11C {
         state().refuseWhileRecording("glGetTexImage");
         requireLevel(level);
         requireRgbaBytes(format, type);
-        int[] size = state().levelSize(level);
+        int[] size = state().levelSize(false, level);
         if (size[0] == 0 || size[1] == 0) {
             throw new IllegalStateException(
                     "glGetTexImage: nothing was uploaded to level " + level + " of the bound "
@@ -1137,11 +1163,16 @@ public class GL11C {
         if (proxied(target, level, width, height)) {
             return;
         }
+        if (Textures.isDirect(target, format, type)) {
+            Textures.image(target, level, internalFormat, width, height, format, type,
+                    Textures.bytes(GLViews.of(pixels)));
+            return;
+        }
         requireTexture2D(target, "glTexImage2D");
         state().refuseWhileRecording("glTexImage2D");
         requireLevel(level);
         requireRgbaBytes(format, type);
-        state().recordLevelSize(level, width, height);
+        state().recordLevelSize(false, level, width, height);
         device().textureImageArgb(level, width, height, pixels, width * height);
         rebuildMipmaps();
     }
@@ -1151,18 +1182,22 @@ public class GL11C {
         if (proxied(target, level, width, height)) {
             return;
         }
+        if (Textures.isDirect(target, format, type)) {
+            Textures.image(target, level, internalFormat, width, height, format, type, pixels);
+            return;
+        }
         requireTexture2D(target, "glTexImage2D");
         state().refuseWhileRecording("glTexImage2D");
         requireLevel(level);
         requirePixelType(type, format, "glTexImage2D");
         // null data reserves the level, e.g. for a color attachment
-        state().recordLevelSize(level, width, height);
+        state().recordLevelSize(false, level, width, height);
         if (pixels == null) {
             device().textureStorage(level, width, height);
             return;
         }
         device().textureImage(level, width, height,
-                readRgba(pixels, width * height, format, "glTexImage2D"));
+                readRgba(pixels, width, height, format, "glTexImage2D"));
         rebuildMipmaps();
     }
     public static void glTexImage2D(int target, int level, int internalFormat, int width,
@@ -1171,11 +1206,16 @@ public class GL11C {
         if (proxied(target, level, width, height)) {
             return;
         }
+        if (Textures.isDirect(target, format, type)) {
+            Textures.image(target, level, internalFormat, width, height, format, type,
+                    Textures.bytes(pixels));
+            return;
+        }
         requireTexture2D(target, "glTexImage2D");
         state().refuseWhileRecording("glTexImage2D");
         requireLevel(level);
         requireRgbaBytes(format, type);
-        state().recordLevelSize(level, width, height);
+        state().recordLevelSize(false, level, width, height);
         if (pixels == null) {
             device().textureStorage(level, width, height);
             return;
@@ -1186,16 +1226,26 @@ public class GL11C {
     }
     public static void glTexSubImage2D(int target, int level, int x, int y, int width, int height,
                                        int format, int type, ByteBuffer pixels) {
+        if (Textures.isDirect(target, format, type)) {
+            Textures.subImage(target, level, x, y, width, height, format, type,
+                    pixels);
+            return;
+        }
         requireTexture2D(target, "glTexSubImage2D");
         state().refuseWhileRecording("glTexSubImage2D");
         requireLevel(level);
         requirePixelType(type, format, "glTexSubImage2D");
         device().textureSubImage(level, x, y, width, height,
-                readRgba(pixels, width * height, format, "glTexSubImage2D"));
+                readRgba(pixels, width, height, format, "glTexSubImage2D"));
         rebuildMipmaps();
     }
     public static void glTexSubImage2D(int target, int level, int x, int y, int width, int height,
                                        int format, int type, IntBuffer pixels) {
+        if (Textures.isDirect(target, format, type)) {
+            Textures.subImage(target, level, x, y, width, height, format, type,
+                    Textures.bytes(pixels));
+            return;
+        }
         requireTexture2D(target, "glTexSubImage2D");
         state().refuseWhileRecording("glTexSubImage2D");
         requireLevel(level);
@@ -1206,6 +1256,11 @@ public class GL11C {
     }
     public static void glTexSubImage2D(int target, int level, int x, int y, int width, int height,
                                        int format, int type, int[] pixels) {
+        if (Textures.isDirect(target, format, type)) {
+            Textures.subImage(target, level, x, y, width, height, format, type,
+                    Textures.bytes(GLViews.of(pixels)));
+            return;
+        }
         requireTexture2D(target, "glTexSubImage2D");
         state().refuseWhileRecording("glTexSubImage2D");
         requireLevel(level);
@@ -1218,16 +1273,24 @@ public class GL11C {
             device().generateMipmap();
         }
     }
-    static byte[] readRgba(ByteBuffer pixels, int pixelCount, int format, String call) {
+    static byte[] readRgba(ByteBuffer pixels, int width, int height, int format, String call) {
         int step = components(format, call);
-        if (format == GL_RGBA) {
-            byte[] rgba = new byte[pixelCount * 4];
-            pixels.duplicate().get(rgba);
-            return rgba;
+        int row = width * step;
+        int stride = Textures.rowBytes(step, width);
+        int start = pixels.position() + Textures.unpack(GL_UNPACK_SKIP_ROWS) * stride
+                + Textures.unpack(GL_UNPACK_SKIP_PIXELS) * step;
+        byte[] read = format == GL_RGBA ? new byte[row * height] : scratch(row * height);
+        ByteBuffer source = pixels.duplicate();
+        if (stride == row) {
+            source.position(start);
+            source.get(read, 0, row * height);
+        } else {
+            for (int y = 0; y < height; y++) {
+                source.position(start + y * stride);
+                source.get(read, y * row, row);
+            }
         }
-        byte[] read = scratch(pixelCount * step);
-        pixels.duplicate().get(read, 0, pixelCount * step);
-        return toRgba(read, pixelCount, format, step);
+        return format == GL_RGBA ? read : toRgba(read, width * height, format, step);
     }
 
     // shared scratch for narrow formats
@@ -1276,6 +1339,13 @@ public class GL11C {
         throw new UnsupportedOperationException(
                 call + " emulates GL_UNSIGNED_BYTE pixels, and GL_UNSIGNED_INT_8_8_8_8_REV for a "
                         + "four-component format, got 0x" + Integer.toHexString(type));
+    }
+    static boolean isColor(int format) {
+        return switch (format) {
+            case GL_RGBA, GL12.GL_BGRA, GL_RGB, GL12.GL_BGR, GL_LUMINANCE_ALPHA, GL_LUMINANCE,
+                 GL_ALPHA -> true;
+            default -> false;
+        };
     }
     static int components(int format, String call) {
         return switch (format) {
@@ -1663,25 +1733,32 @@ public class GL11C {
     }
 
     public static void glGetTexImage(int target, int level, int format, int type, long pixels) {
-        int[] size = state().levelSize(level);
+        int[] size = state().levelSize(false, level);
         glGetTexImage(target, level, format, type,
                 Addresses.bytes(pixels, size[0] * size[1] * 4));
     }
 
     public static void glTexImage2D(int target, int level, int internalformat, int width,
                                     int height, int border, int format, int type, long pixels) {
-        GL15C.refusePixelUnpack("glTexImage2D");
+        if (GL15C.pixelUnpackBuffer() != 0) {
+            Textures.image(target, level, internalformat, width, height, format, type, pixels);
+            return;
+        }
         glTexImage2D(target, level, internalformat, width, height, border, format, type,
                 pixels == 0 ? null : Addresses.bytes(pixels,
-                        PixelSizes.bytes(format, type, width, height, 1)));
+                        Textures.span(format, type, width, height)));
     }
 
     public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset,
                                        int width, int height, int format, int type,
                                        long pixels) {
-        GL15C.refusePixelUnpack("glTexSubImage2D");
+        if (GL15C.pixelUnpackBuffer() != 0) {
+            Textures.subImage(target, level, xoffset, yoffset, width, height, format, type,
+                    pixels);
+            return;
+        }
         glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type,
-                Addresses.bytes(pixels, PixelSizes.bytes(format, type, width, height, 1)));
+                Addresses.bytes(pixels, Textures.span(format, type, width, height)));
     }
 
     public static void glGetBooleanv(int pname, ByteBuffer data) {

@@ -175,7 +175,8 @@ public class GL31C extends GL30 {
 
     public static void glCopyBufferSubData(int readTarget, int writeTarget, long readOffset,
                                            long writeOffset, long size) {
-        es().copyBufferSubData(readTarget, writeTarget, readOffset, writeOffset, size);
+        es().copyBufferSubData(bound(readTarget), bound(writeTarget), readOffset, writeOffset,
+                size);
     }
 
     public static int glGetUniformBlockIndex(int program, CharSequence uniformBlockName) {
