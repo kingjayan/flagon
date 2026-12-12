@@ -109,6 +109,7 @@ These JDK calls act differently in a browser:
 | `FileInputStream.getChannel`, `FileOutputStream.getChannel` | Return a `FileChannel` over the file. |
 | `Charset.isSupported` | True for the charsets TeaVM carries. |
 | `HexFormat` | Works. |
+| Static initializers | An exception from a static initializer in your code throws `ExceptionInInitializerError`, as on the JVM. |
 
 ### Class libraries
 

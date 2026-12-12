@@ -139,6 +139,12 @@ public final class JdkGapsProgram implements Program {
         }
 
         try {
+            console.info("jdkgaps: a failed class setup gave " + FailingSetup.VALUE);
+        } catch (ExceptionInInitializerError failed) {
+            console.info("jdkgaps: a failed class setup wraps " + failed.getCause().getMessage());
+        }
+
+        try {
             console.info("jdkgaps: a missing stream skips " + skip(new MissingStream()));
         } catch (NoClassDefFoundError missing) {
             console.info("jdkgaps: a missing stream fails where it is made");
@@ -251,5 +257,13 @@ public final class JdkGapsProgram implements Program {
 
     private static boolean describe(InetAddress address) {
         return address instanceof Inet6Address && address.isLoopbackAddress();
+    }
+
+    private static final class FailingSetup {
+        static final int VALUE = fail();
+
+        private static int fail() {
+            throw new IllegalStateException("setup");
+        }
     }
 }
