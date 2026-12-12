@@ -73,7 +73,7 @@ if (
     (manifest.javaVersion?.majorVersion ?? 8) >= 17 &&
     !existsSync(join(program, 'bundle.properties'))
 ) {
-    writeFileSync(join(program, 'bundle.properties'), 'fastAnalysis=true\ncompilerMemory=11264\n');
+    writeFileSync(join(program, 'bundle.properties'), 'fastAnalysis=true\ncompilerMemory=8192\n');
 }
 
 const wanted = new Map<string, Download>();
