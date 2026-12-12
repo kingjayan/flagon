@@ -45,8 +45,12 @@ const LISTS: Record<string, string> = {
     'preserve.txt': 'org.apache.logging.log4j.core.pattern.*\n',
     // paulscode calls its sound libraries by name
     'reflect.txt': 'paulscode.sound.libraries.*\n',
-    // load after start
-    'apart.txt': 'minecraft/lang/*.lang\nassets/minecraft/textures/gui/presets/*\n',
+    // load after start, except what the game reads first
+    'apart.txt':
+        'minecraft/lang/*.lang\nassets/minecraft/textures/gui/presets/*\n' +
+        '!assets/minecraft/lang/en_us.json\n!assets/indexes/*.json\n' +
+        '!minecraft/resourcepacks/*.zip\n!minecraft/font/*.zip\n!minecraft/sounds.json\n' +
+        '!minecraft/textures/gui/title/background/*\n',
     // no java serialization
     'serial.txt': '',
 };

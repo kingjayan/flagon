@@ -39,11 +39,13 @@ public final class WriteResourcePack {
     record Item(Path source, String entry, boolean shipped) {
     }
 
-    record Options(Integer vorbisQuality, int apartFrom, List<Pattern> apart, Path cache) {
+    record Options(Integer vorbisQuality, int apartFrom, List<Pattern> apart,
+                   List<Pattern> inside, Path cache) {
         static Options parse(String[] args) {
             Integer quality = null;
             int apartFrom = 0;
             List<Pattern> apart = new ArrayList<>();
+            List<Pattern> inside = new ArrayList<>();
             Path cache = null;
             for (String arg : args) {
                 String value = arg.substring(arg.indexOf('=') + 1);
@@ -53,8 +55,11 @@ public final class WriteResourcePack {
                     apartFrom = Integer.parseInt(value);
                 } else if (arg.startsWith("--apart=")) {
                     for (String glob : value.split(",")) {
-                        if (!glob.isBlank()) {
-                            apart.add(glob(glob.trim()));
+                        String trimmed = glob.trim();
+                        if (trimmed.startsWith("!")) {
+                            inside.add(glob(trimmed.substring(1)));
+                        } else if (!trimmed.isEmpty()) {
+                            apart.add(glob(trimmed));
                         }
                     }
                 } else if (!arg.startsWith("--")) {
@@ -66,7 +71,8 @@ public final class WriteResourcePack {
             if (quality != null && cache == null) {
                 throw new IllegalArgumentException("--vorbis-quality needs a cache folder");
             }
-            return new Options(quality, apartFrom, List.copyOf(apart), cache);
+            return new Options(quality, apartFrom, List.copyOf(apart), List.copyOf(inside),
+                    cache);
         }
     }
 
@@ -276,7 +282,7 @@ public final class WriteResourcePack {
     }
 
     static void write(Map<String, Item> files, OutputStream out) throws IOException {
-        write(files, Map.of(), new Options(null, 0, List.of(), null), null, out);
+        write(files, Map.of(), new Options(null, 0, List.of(), List.of(), null), null, out);
     }
 
     private record Packed(String name, Item item, byte[] raw, boolean apart) {
@@ -328,12 +334,17 @@ public final class WriteResourcePack {
 
     private static boolean isApart(String name, byte[] raw, Map<String, List<String>> indexed,
                                    Options options) {
-        if (options.apartFrom() > 0 && raw.length >= options.apartFrom()) {
-            return true;
-        }
         List<String> names = new ArrayList<>(List.of(name));
         names.addAll(indexed.getOrDefault(name, List.of()));
-        return options.apart().stream()
+        if (matches(options.inside(), names)) {
+            return false;
+        }
+        return options.apartFrom() > 0 && raw.length >= options.apartFrom()
+                || matches(options.apart(), names);
+    }
+
+    private static boolean matches(List<Pattern> globs, List<String> names) {
+        return globs.stream()
                 .anyMatch(glob -> names.stream().anyMatch(one -> glob.matcher(one).matches()));
     }
 

@@ -58,7 +58,7 @@ Some libraries find their own classes by scanning the classpath. Log4j 2, for ex
 
 If a library calls methods or reads fields by name, list its classes in `reflect.txt`. `make app` also reads the GraalVM reflection metadata that a JAR ships under `META-INF/native-image/`.
 
-`apart.txt` lists resources that load after the program starts, outside the pack. A glob matches a resource name, or the name that a launcher asset index gives an object. Use it for files the program does not read at startup.
+`apart.txt` lists resources that load after the program starts, outside the pack. A glob matches a resource name, or the name that a launcher asset index gives an object. Use it for files the program does not read at startup. A line that starts with `!` keeps its matches in the pack at any size.
 
 `serial.txt` lists the `Serializable` classes that `ObjectOutputStream` and `ObjectInputStream` handle. Without this file, the build keeps the fields of every `Serializable` class. On a large program, that can use up the compiler's memory. An empty file keeps none, and `make minecraft` writes an empty one.
 
