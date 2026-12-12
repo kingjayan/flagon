@@ -11,7 +11,9 @@ import dev.jayanpatel.flagon.platform.UnsupportedCapabilityException;
 import dev.jayanpatel.flagon.platform.display.DisplaySurface;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.opengl.GL;
@@ -245,21 +247,23 @@ public class SDLVideo {
     public static final int SDL_HITTEST_RESIZE_BOTTOMLEFT = 8;
     public static final int SDL_HITTEST_RESIZE_LEFT = 9;
 
-    static final int WINDOW_ID = 1;
     private static final int DISPLAY_ID = 1;
     private static final float REFRESH_RATE = 60f;
     private static final int DEFAULT_WIDTH = 854;
     private static final int DEFAULT_HEIGHT = 480;
-    private static final ByteBuffer WINDOW = ByteBuffer.allocateDirect(1);
     private static final ByteBuffer CONTEXT = ByteBuffer.allocateDirect(1);
     private static final Map<Integer, Integer> ATTRIBUTES = new HashMap<>();
     private static final SDL_DisplayMode DESKTOP =
             new SDL_DisplayMode(MemoryUtil.memCalloc(SDL_DisplayMode.SIZEOF));
 
+    // every window shares the page's one surface; the newest takes input
+    private static final List<Opened> OPENED = new ArrayList<>();
+
     private static DisplaySurface surface;
     private static long window;
-    private static long created;
+    private static long current;
     private static long context;
+    private static int nextId = 1;
     private static String title = "";
     private static int swapInterval;
 
@@ -272,6 +276,10 @@ public class SDLVideo {
 
     static long window() {
         return window;
+    }
+
+    static int windowID() {
+        return SDL_GetWindowID(window);
     }
 
     public static String SDL_GetCurrentVideoDriver() {
@@ -343,33 +351,49 @@ public class SDLVideo {
     }
 
     public static long SDL_CreateWindow(CharSequence title, int w, int h, long flags) {
-        if (window != MemoryUtil.NULL) {
-            SDLError.SDL_SetError("the page holds one window and it is already open");
+        if (surface == null && !openSurface(title.toString(), w, h)) {
             return MemoryUtil.NULL;
         }
+        if (!OPENED.isEmpty() && (flags & SDL_WINDOW_HIDDEN) == 0) {
+            surface.setSize(w, h);
+            SDLVideo.title = title.toString();
+            surface.setTitle(SDLVideo.title);
+        }
+        Opened opened = new Opened(nextId++, flags);
+        OPENED.add(opened);
+        window = opened.address();
+        return window;
+    }
+
+    private static boolean openSurface(String title, int w, int h) {
         Platform platform = Platforms.get();
         if (!platform.hasDisplay()) {
-            SDLError.SDL_SetError("this host cannot open a display");
-            return MemoryUtil.NULL;
+            return SDLError.SDL_SetError("this host cannot open a display");
         }
-        SDLVideo.title = title.toString();
+        SDLVideo.title = title;
         try {
-            surface = platform.display(w, h, SDLVideo.title);
+            surface = platform.display(w, h, title);
         } catch (UnsupportedCapabilityException refused) {
-            SDLError.SDL_SetError(refused.getMessage());
-            return MemoryUtil.NULL;
+            return SDLError.SDL_SetError(refused.getMessage());
         }
         surface.graphics().viewport(0, 0, surface.width(), surface.height());
         GLState.attach(surface.graphics());
         InputState.attach(surface.input());
         SDLEvents.opened(surface);
-        created = flags;
-        window = Addresses.of(WINDOW);
-        return window;
+        return true;
     }
 
     public static void SDL_DestroyWindow(long window) {
-        if (window != SDLVideo.window || surface == null) {
+        Opened closing = opened(window);
+        if (closing == null) {
+            return;
+        }
+        OPENED.remove(closing);
+        if (current == window) {
+            current = MemoryUtil.NULL;
+        }
+        if (!OPENED.isEmpty()) {
+            SDLVideo.window = OPENED.get(OPENED.size() - 1).address();
             return;
         }
         InputState.detach();
@@ -382,19 +406,29 @@ public class SDLVideo {
     }
 
     public static int SDL_GetWindowID(long window) {
-        return window == SDLVideo.window && window != MemoryUtil.NULL ? WINDOW_ID : 0;
+        Opened opened = opened(window);
+        return opened == null ? 0 : opened.id;
     }
 
     public static long SDL_GetWindowFromID(int id) {
-        return id == WINDOW_ID ? window : MemoryUtil.NULL;
+        for (Opened opened : OPENED) {
+            if (opened.id == id) {
+                return opened.address();
+            }
+        }
+        return MemoryUtil.NULL;
     }
 
     public static long SDL_GetWindowFlags(long window) {
-        DisplaySurface open = surface(window);
-        if (open == null) {
+        Opened opened = opened(window);
+        if (opened == null) {
             return 0L;
         }
-        long flags = created & (SDL_WINDOW_OPENGL | SDL_WINDOW_VULKAN) | SDL_WINDOW_RESIZABLE;
+        long flags = opened.flags & (SDL_WINDOW_OPENGL | SDL_WINDOW_VULKAN) | SDL_WINDOW_RESIZABLE;
+        if (opened.hidden) {
+            return flags | SDL_WINDOW_HIDDEN;
+        }
+        DisplaySurface open = surface;
         if (open.isFullscreen()) {
             flags |= SDL_WINDOW_FULLSCREEN;
         }
@@ -478,10 +512,19 @@ public class SDLVideo {
     }
 
     public static boolean SDL_ShowWindow(long window) {
-        return true;
+        return hide(window, false);
     }
 
     public static boolean SDL_HideWindow(long window) {
+        return hide(window, true);
+    }
+
+    private static boolean hide(long window, boolean hidden) {
+        Opened opened = opened(window);
+        if (opened == null) {
+            return noWindow();
+        }
+        opened.hidden = hidden;
         return true;
     }
 
@@ -560,11 +603,12 @@ public class SDLVideo {
     }
 
     public static boolean SDL_GL_MakeCurrent(long window, long context) {
+        current = context == MemoryUtil.NULL ? MemoryUtil.NULL : window;
         return true;
     }
 
     public static long SDL_GL_GetCurrentWindow() {
-        return window;
+        return current == MemoryUtil.NULL ? window : current;
     }
 
     public static long SDL_GL_GetCurrentContext() {
@@ -595,7 +639,16 @@ public class SDLVideo {
     }
 
     static DisplaySurface surface(long window) {
-        return window == SDLVideo.window && window != MemoryUtil.NULL ? surface : null;
+        return opened(window) == null ? null : surface;
+    }
+
+    private static Opened opened(long window) {
+        for (Opened opened : OPENED) {
+            if (window != MemoryUtil.NULL && opened.address() == window) {
+                return opened;
+            }
+        }
+        return null;
     }
 
     private static SDL_DisplayMode desktop() {
@@ -612,6 +665,23 @@ public class SDLVideo {
 
     private static boolean noWindow() {
         return SDLError.SDL_SetError("no sdl window is open");
+    }
+
+    private static final class Opened {
+        private final ByteBuffer handle = ByteBuffer.allocateDirect(1);
+        private final int id;
+        private final long flags;
+        private boolean hidden;
+
+        Opened(int id, long flags) {
+            this.id = id;
+            this.flags = flags;
+            hidden = (flags & SDL_WINDOW_HIDDEN) != 0;
+        }
+
+        long address() {
+            return Addresses.of(handle);
+        }
     }
 
     private static void put(IntBuffer target, int value) {

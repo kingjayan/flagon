@@ -219,8 +219,7 @@ public class SDLEvents {
 
     public static long SDL_GetWindowFromEvent(SDL_Event event) {
         return event.type() >= SDL_EVENT_WINDOW_FIRST
-                && event.window().windowID() == SDLVideo.WINDOW_ID
-                ? SDLVideo.window() : MemoryUtil.NULL;
+                ? SDLVideo.SDL_GetWindowFromID(event.window().windowID()) : MemoryUtil.NULL;
     }
 
     private static void push(int type, long timestamp, Consumer<SDL_Event> fill) {
@@ -250,7 +249,7 @@ public class SDLEvents {
     }
 
     private static void sized(int type, long now, int width, int height) {
-        push(type, now, event -> event.window().windowID(SDLVideo.WINDOW_ID)
+        push(type, now, event -> event.window().windowID(SDLVideo.windowID())
                 .data1(width).data2(height));
     }
 
@@ -264,14 +263,14 @@ public class SDLEvents {
             SDLKeyboard.press(scancode, down);
             short mod = SDLKeyboard.SDL_GetModState();
             push(down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP, now, event -> event.key()
-                    .windowID(SDLVideo.WINDOW_ID).scancode(scancode).key(keycode).mod(mod)
+                    .windowID(SDLVideo.windowID()).scancode(scancode).key(keycode).mod(mod)
                     .down(down).repeat(repeat));
             char character = key.character();
             if (down && character != KeyEvent.NO_CHARACTER && !Character.isISOControl(character)
                     && SDLKeyboard.SDL_TextInputActive(SDLVideo.window())) {
                 String text = String.valueOf(character);
                 push(SDL_EVENT_TEXT_INPUT, now, event -> event.text(SDL_TextInputEvent.TEXT, text)
-                        .text().windowID(SDLVideo.WINDOW_ID));
+                        .text().windowID(SDLVideo.windowID()));
             }
         }
     }
@@ -286,7 +285,7 @@ public class SDLEvents {
                 byte button = SDLMouse.buttonOf(mouse.button());
                 boolean down = mouse.isPressed();
                 push(down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP, now,
-                        event -> event.button().windowID(SDLVideo.WINDOW_ID).button(button)
+                        event -> event.button().windowID(SDLVideo.windowID()).button(button)
                                 .down(down).clicks((byte) 1).x(x).y(y));
             }
             if (mouse.deltaX() != 0 || mouse.deltaY() != 0) {
@@ -294,13 +293,13 @@ public class SDLEvents {
                 float yrel = -mouse.deltaY();
                 int state = SDLMouse.buttons(input);
                 push(SDL_EVENT_MOUSE_MOTION, now, event -> event.motion()
-                        .windowID(SDLVideo.WINDOW_ID).state(state).x(x).y(y).xrel(xrel)
+                        .windowID(SDLVideo.windowID()).state(state).x(x).y(y).xrel(xrel)
                         .yrel(yrel));
             }
             if (mouse.wheel() != 0) {
                 float notches = mouse.wheel() / 120f;
                 push(SDL_EVENT_MOUSE_WHEEL, now, event -> event.wheel()
-                        .windowID(SDLVideo.WINDOW_ID).y(notches)
+                        .windowID(SDLVideo.windowID()).y(notches)
                         .integer_y((int) notches).mouse_x(x).mouse_y(y));
             }
         }

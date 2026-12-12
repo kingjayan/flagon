@@ -250,7 +250,7 @@ The GL classes inherit in a single chain: `GL11C`, `GL11`, `GL12C`, `GL12` and s
 
 ### SDL3
 
-- Like GLFW, `org.lwjgl.sdl` has one window on the canvas. `SDL_PollEvent` returns window, keyboard, text, mouse and wheel events.
+- `org.lwjgl.sdl` windows share the canvas, and the newest window gets input. `SDL_PollEvent` returns window, keyboard, text, mouse and wheel events.
 - `SDL_ShowMessageBox` writes to stderr and picks the first button. `SDL_OpenURL` fails. The clipboard holds text, and only inside the page.
 
 ### STB
