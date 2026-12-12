@@ -89,7 +89,7 @@ Some limits remain. Proxy classes do not serialize. `HashMap` writes a bucket co
 The build puts every non-class file from the JARs into `<bundle>.pack`, gzipped. The page streams the pack along with the bundle and keeps it in Cache Storage.
 
 - `getResourceAsStream` reads from the pack. `Class.getResourceAsStream` looks up a relative name next to the class.
-- `getResource` returns a `flagon:` URL for a file in the pack, and `null` for other names. `openStream` on the URL reads the file.
+- `getResource` returns a `flagon:` URL for a file in the pack, and `null` for other names. `openStream` on the URL reads the file. `Path.of(url.toURI())` gives a path in a read-only file system over the pack.
 - `getResources` returns at most one URL. A bundle holds one copy of each name, taken from the first JAR. The exceptions are `META-INF/services` lists and Log4j `Log4j2Plugins.dat` caches: the build merges these from every JAR into one file.
 - Files of `apartFrom` size or larger, and files named in `vendor/<name>/apart.txt`, load in the background after the program starts, smallest first. Reading one before it arrives throws `IOException`. Reads never wait, because the reader may hold a lock. On later visits, files already in the browser cache are ready before the program starts.
 
@@ -122,7 +122,7 @@ These JDK calls behave differently in a browser:
 | `java.awt.image`, `javax.imageio` | `BufferedImage` with the integer, byte and gray types. `ImageIO` reads PNG in Java, and JPEG, GIF, BMP, WebP and interlaced PNG with the browser. It writes PNG. | Writing other formats. `ImageReader` and `ImageWriter`. |
 | `java.awt.datatransfer` | A clipboard inside the page. | The system clipboard. |
 | `java.nio.channels` | `FileChannel`. `Selector.open()` with no keys, where `select` waits for its timeout or `wakeup`. That is enough for a Netty event loop to run tasks and local channels. | `SocketChannel`, `ServerSocketChannel`, `DatagramChannel`. |
-| `java.nio.file` | The `jar` provider opens and creates zip files as file systems. A zip file loads into memory and is written back on `close()`. | Symbolic links, file stores, watch services. |
+| `java.nio.file` | The `jar` provider opens and creates zip files as file systems. The `flagon` provider reads the resource pack. A zip file loads into memory and is written back on `close()`. | Symbolic links, file stores, watch services. |
 | `javax.sound.midi` | The types. | Any device. `MidiSystem` throws `MidiUnavailableException`. |
 | `javax.xml.parsers`, `org.w3c.dom` | `DocumentBuilder` parses XML into a DOM. | Schema validation, XSLT. |
 | `java.sql` | `Date`, `Time`, `Timestamp`. | JDBC. |

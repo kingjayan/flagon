@@ -1,4 +1,4 @@
-package dev.jayanpatel.flagon.zipfs;
+package dev.jayanpatel.flagon.entryfs;
 
 import java.io.IOException;
 import java.net.URI;
@@ -11,11 +11,11 @@ import java.nio.file.WatchService;
 import java.util.ArrayList;
 import java.util.List;
 
-final class ZipPath implements Path {
-    private final ZipFileSystem fs;
+final class EntryPath implements Path {
+    private final EntryFileSystem fs;
     private final String path;
 
-    ZipPath(ZipFileSystem fs, String path) {
+    EntryPath(EntryFileSystem fs, String path) {
         this.fs = fs;
         this.path = clean(path);
     }
@@ -45,19 +45,19 @@ final class ZipPath implements Path {
         return names;
     }
 
-    private ZipPath of(List<String> names, boolean absolute) {
-        return new ZipPath(fs, (absolute ? "/" : "") + String.join("/", names));
+    private EntryPath of(List<String> names, boolean absolute) {
+        return new EntryPath(fs, (absolute ? "/" : "") + String.join("/", names));
     }
 
-    private static ZipPath checked(Path other) {
-        if (!(other instanceof ZipPath zip)) {
+    private static EntryPath checked(Path other) {
+        if (!(other instanceof EntryPath zip)) {
             throw new ProviderMismatchException();
         }
         return zip;
     }
 
     @Override
-    public ZipFileSystem getFileSystem() {
+    public EntryFileSystem getFileSystem() {
         return fs;
     }
 
@@ -68,14 +68,14 @@ final class ZipPath implements Path {
 
     @Override
     public Path getRoot() {
-        return isAbsolute() ? new ZipPath(fs, "/") : null;
+        return isAbsolute() ? new EntryPath(fs, "/") : null;
     }
 
     @Override
     public Path getFileName() {
         ArrayList<String> names = names();
         return names.isEmpty() ? (path.isEmpty() ? this : null)
-                : new ZipPath(fs, names.get(names.size() - 1));
+                : new EntryPath(fs, names.get(names.size() - 1));
     }
 
     @Override
@@ -108,7 +108,7 @@ final class ZipPath implements Path {
 
     @Override
     public boolean startsWith(Path other) {
-        ZipPath prefix = checked(other);
+        EntryPath prefix = checked(other);
         ArrayList<String> names = names();
         ArrayList<String> start = prefix.names();
         return prefix.isAbsolute() == isAbsolute() && start.size() <= names.size()
@@ -117,7 +117,7 @@ final class ZipPath implements Path {
 
     @Override
     public boolean endsWith(Path other) {
-        ZipPath suffix = checked(other);
+        EntryPath suffix = checked(other);
         if (suffix.isAbsolute()) {
             return equals(suffix);
         }
@@ -145,16 +145,16 @@ final class ZipPath implements Path {
 
     @Override
     public Path resolve(Path other) {
-        ZipPath child = checked(other);
+        EntryPath child = checked(other);
         if (child.isAbsolute() || path.isEmpty()) {
             return child;
         }
-        return child.path.isEmpty() ? this : new ZipPath(fs, path + "/" + child.path);
+        return child.path.isEmpty() ? this : new EntryPath(fs, path + "/" + child.path);
     }
 
     @Override
     public Path relativize(Path other) {
-        ZipPath target = checked(other);
+        EntryPath target = checked(other);
         if (target.isAbsolute() != isAbsolute()) {
             throw new IllegalArgumentException("one path is absolute and the other is not");
         }
@@ -175,17 +175,17 @@ final class ZipPath implements Path {
 
     @Override
     public URI toUri() {
-        return URI.create("jar:" + fs.zip().toUri() + "!" + toAbsolutePath());
+        return fs.uriOf(toAbsolutePath().toString());
     }
 
     @Override
     public Path toAbsolutePath() {
-        return isAbsolute() ? this : new ZipPath(fs, "/" + path);
+        return isAbsolute() ? this : new EntryPath(fs, "/" + path);
     }
 
     @Override
     public Path toRealPath(LinkOption... options) throws IOException {
-        ZipPath real = (ZipPath) toAbsolutePath().normalize();
+        EntryPath real = (EntryPath) toAbsolutePath().normalize();
         fs.checkExists(real);
         return real;
     }
@@ -203,7 +203,7 @@ final class ZipPath implements Path {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof ZipPath zip && zip.fs == fs && zip.path.equals(path);
+        return other instanceof EntryPath zip && zip.fs == fs && zip.path.equals(path);
     }
 
     @Override
@@ -218,6 +218,6 @@ final class ZipPath implements Path {
 
     // the key of the entry this path names
     String key() {
-        return ((ZipPath) toAbsolutePath().normalize()).path;
+        return ((EntryPath) toAbsolutePath().normalize()).path;
     }
 }

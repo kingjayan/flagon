@@ -1,10 +1,9 @@
-package dev.jayanpatel.flagon.zipfs;
+package dev.jayanpatel.flagon.entryfs;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.channels.ClosedChannelException;
 import java.nio.channels.NonWritableChannelException;
@@ -14,14 +13,10 @@ import java.nio.file.CopyOption;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileStore;
-import java.nio.file.FileSystem;
-import java.nio.file.FileSystemAlreadyExistsException;
-import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.ProviderMismatchException;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -38,87 +33,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// the jar scheme: zip and jar files as file systems
-public final class ZipFileSystemProvider extends FileSystemProvider {
-    private final HashMap<Path, ZipFileSystem> open = new HashMap<>();
-
-    @Override
-    public String getScheme() {
-        return "jar";
-    }
-
-    @Override
-    public FileSystem newFileSystem(Path path, Map<String, ?> env) throws IOException {
-        return new ZipFileSystem(this, path, "true".equals(String.valueOf(env.get("create"))));
-    }
-
-    @Override
-    public FileSystem newFileSystem(URI uri, Map<String, ?> env) throws IOException {
-        Path zip = zipOf(uri);
-        if (open.containsKey(zip)) {
-            throw new FileSystemAlreadyExistsException(uri.toString());
-        }
-        ZipFileSystem made = (ZipFileSystem) newFileSystem(zip, env);
-        // no lock: green threads switch only at pauses, so recheck after the read
-        if (open.putIfAbsent(zip, made) != null) {
-            throw new FileSystemAlreadyExistsException(uri.toString());
-        }
-        return made;
-    }
-
-    @Override
-    public FileSystem getFileSystem(URI uri) {
-        ZipFileSystem found = open.get(zipOf(uri));
-        if (found == null) {
-            throw new FileSystemNotFoundException(uri.toString());
-        }
-        return found;
-    }
-
-    @Override
-    public Path getPath(URI uri) {
-        String spec = uri.getSchemeSpecificPart();
-        int bang = spec.indexOf("!/");
-        return getFileSystem(uri).getPath(bang < 0 ? "/" : spec.substring(bang + 1));
-    }
-
-    // jar:file:/a.zip!/entry names /a.zip
-    private static Path zipOf(URI uri) {
-        if (!"jar".equalsIgnoreCase(uri.getScheme())) {
-            throw new IllegalArgumentException("not a jar URI: " + uri);
-        }
-        String spec = uri.getSchemeSpecificPart();
-        int bang = spec.indexOf("!/");
-        return Paths.get(URI.create(bang < 0 ? spec : spec.substring(0, bang)))
-                .toAbsolutePath().normalize();
-    }
-
-    void closed(ZipFileSystem fs) {
-        open.values().remove(fs);
-    }
-
-    private static ZipPath checked(Path path) {
-        if (!(path instanceof ZipPath zip)) {
+// file operations over the entries of an EntryFileSystem
+abstract class EntryFileSystemProvider extends FileSystemProvider {
+    private static EntryPath checked(Path path) {
+        if (!(path instanceof EntryPath entry)) {
             throw new ProviderMismatchException();
         }
-        return zip;
+        return entry;
     }
 
     @Override
     public InputStream newInputStream(Path path, OpenOption... options) throws IOException {
-        ZipPath zip = checked(path);
-        return zip.getFileSystem().newInputStream(zip);
+        EntryPath entry = checked(path);
+        return entry.getFileSystem().newInputStream(entry);
     }
 
     @Override
     public OutputStream newOutputStream(Path path, OpenOption... options) throws IOException {
-        ZipPath zip = checked(path);
+        EntryPath entry = checked(path);
         Set<OpenOption> chosen = Set.of(options);
         boolean createNew = chosen.contains(StandardOpenOption.CREATE_NEW);
         boolean append = chosen.contains(StandardOpenOption.APPEND);
-        byte[] start = append && zip.getFileSystem().isFile(zip.key())
-                ? zip.getFileSystem().read(zip) : new byte[0];
-        zip.getFileSystem().write(zip, start, createNew);
+        byte[] start = append && entry.getFileSystem().isFile(entry.key())
+                ? entry.getFileSystem().read(entry) : new byte[0];
+        entry.getFileSystem().write(entry, start, createNew);
         return new ByteArrayOutputStream() {
             {
                 write(start, 0, start.length);
@@ -126,7 +64,7 @@ public final class ZipFileSystemProvider extends FileSystemProvider {
 
             @Override
             public void close() throws IOException {
-                zip.getFileSystem().write(zip, toByteArray(), false);
+                entry.getFileSystem().write(entry, toByteArray(), false);
             }
         };
     }
@@ -134,21 +72,21 @@ public final class ZipFileSystemProvider extends FileSystemProvider {
     @Override
     public SeekableByteChannel newByteChannel(Path path, Set<? extends OpenOption> options,
                                               FileAttribute<?>... attrs) throws IOException {
-        ZipPath zip = checked(path);
+        EntryPath entry = checked(path);
         boolean writing = options.contains(StandardOpenOption.WRITE)
                 || options.contains(StandardOpenOption.APPEND);
         if (!writing) {
-            return new Channel(zip, zip.getFileSystem().read(zip), false);
+            return new Channel(entry, entry.getFileSystem().read(entry), false);
         }
-        boolean exists = zip.getFileSystem().isFile(zip.key());
+        boolean exists = entry.getFileSystem().isFile(entry.key());
         if (!exists && !options.contains(StandardOpenOption.CREATE)
                 && !options.contains(StandardOpenOption.CREATE_NEW)) {
             throw new NoSuchFileException(path.toString());
         }
         byte[] start = exists && !options.contains(StandardOpenOption.TRUNCATE_EXISTING)
-                ? zip.getFileSystem().read(zip) : new byte[0];
-        zip.getFileSystem().write(zip, start, options.contains(StandardOpenOption.CREATE_NEW));
-        Channel channel = new Channel(zip, start, true);
+                ? entry.getFileSystem().read(entry) : new byte[0];
+        entry.getFileSystem().write(entry, start, options.contains(StandardOpenOption.CREATE_NEW));
+        Channel channel = new Channel(entry, start, true);
         if (options.contains(StandardOpenOption.APPEND)) {
             channel.position(start.length);
         }
@@ -157,14 +95,14 @@ public final class ZipFileSystemProvider extends FileSystemProvider {
 
     // a file's bytes, stored back on close
     private static final class Channel implements SeekableByteChannel {
-        private final ZipPath path;
+        private final EntryPath path;
         private final boolean writable;
         private byte[] bytes;
         private int size;
         private int position;
         private boolean open = true;
 
-        Channel(ZipPath path, byte[] bytes, boolean writable) {
+        Channel(EntryPath path, byte[] bytes, boolean writable) {
             this.path = path;
             this.bytes = bytes.clone();
             this.size = bytes.length;
@@ -250,10 +188,10 @@ public final class ZipFileSystemProvider extends FileSystemProvider {
     public DirectoryStream<Path> newDirectoryStream(Path dir,
                                                     DirectoryStream.Filter<? super Path> filter)
             throws IOException {
-        ZipPath zip = checked(dir);
+        EntryPath entry = checked(dir);
         List<Path> listed = new ArrayList<>();
-        for (String child : zip.getFileSystem().children(zip.key())) {
-            Path path = zip.resolve(child.substring(child.lastIndexOf('/') + 1));
+        for (String child : entry.getFileSystem().children(entry.key())) {
+            Path path = entry.resolve(child.substring(child.lastIndexOf('/') + 1));
             if (filter.accept(path)) {
                 listed.add(path);
             }
@@ -272,20 +210,20 @@ public final class ZipFileSystemProvider extends FileSystemProvider {
 
     @Override
     public void createDirectory(Path dir, FileAttribute<?>... attrs) throws IOException {
-        ZipPath zip = checked(dir);
-        zip.getFileSystem().createDirectory(zip);
+        EntryPath entry = checked(dir);
+        entry.getFileSystem().createDirectory(entry);
     }
 
     @Override
     public void delete(Path path) throws IOException {
-        ZipPath zip = checked(path);
-        zip.getFileSystem().delete(zip);
+        EntryPath entry = checked(path);
+        entry.getFileSystem().delete(entry);
     }
 
     @Override
     public void copy(Path source, Path target, CopyOption... options) throws IOException {
-        ZipPath from = checked(source);
-        ZipPath to = checked(target);
+        EntryPath from = checked(source);
+        EntryPath to = checked(target);
         if (from.getFileSystem().isDirectory(from.key())) {
             to.getFileSystem().createDirectory(to);
             return;
@@ -316,13 +254,13 @@ public final class ZipFileSystemProvider extends FileSystemProvider {
 
     @Override
     public FileStore getFileStore(Path path) {
-        throw new UnsupportedOperationException("a zip file system has no file store");
+        throw new UnsupportedOperationException("an entry file system has no file store");
     }
 
     @Override
     public void checkAccess(Path path, AccessMode... modes) throws IOException {
-        ZipPath zip = checked(path);
-        zip.getFileSystem().checkExists(zip);
+        EntryPath entry = checked(path);
+        entry.getFileSystem().checkExists(entry);
     }
 
     @Override
@@ -339,11 +277,11 @@ public final class ZipFileSystemProvider extends FileSystemProvider {
         if (type != BasicFileAttributes.class) {
             throw new UnsupportedOperationException(type.getName());
         }
-        ZipPath zip = checked(path);
-        zip.getFileSystem().checkExists(zip);
-        String key = zip.key();
-        boolean directory = zip.getFileSystem().isDirectory(key);
-        long size = zip.getFileSystem().size(key);
+        EntryPath entry = checked(path);
+        entry.getFileSystem().checkExists(entry);
+        String key = entry.key();
+        boolean directory = entry.getFileSystem().isDirectory(key);
+        long size = entry.getFileSystem().size(key);
         return (A) new Attributes(key, directory, size);
     }
 
@@ -416,6 +354,6 @@ public final class ZipFileSystemProvider extends FileSystemProvider {
 
     @Override
     public void setAttribute(Path path, String attribute, Object value, LinkOption... options) {
-        throw new UnsupportedOperationException("zip entries keep no attributes");
+        throw new UnsupportedOperationException("entry entries keep no attributes");
     }
 }
