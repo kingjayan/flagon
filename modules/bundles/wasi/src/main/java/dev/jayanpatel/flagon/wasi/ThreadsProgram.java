@@ -23,9 +23,9 @@ public final class ThreadsProgram implements Program {
         long start = System.nanoTime();
         for (String name : new String[] {"slow", "quick", "middle"}) {
             int millis = switch (name) {
-                case "slow" -> 300;
-                case "middle" -> 200;
-                default -> 100;
+                case "slow" -> 600;
+                case "middle" -> 400;
+                default -> 200;
             };
             Thread thread = new Thread(() -> {
                 try {
@@ -43,6 +43,6 @@ public final class ThreadsProgram implements Program {
         }
         long took = (System.nanoTime() - start) / 1_000_000;
         System.out.println("woke in order: " + String.join(", ", woke));
-        System.out.println("together, not one after another: " + (took >= 300 && took < 600));
+        System.out.println("together, not one after another: " + (took >= 600 && took < 1000));
     }
 }
