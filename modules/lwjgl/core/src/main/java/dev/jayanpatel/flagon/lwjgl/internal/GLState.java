@@ -16,7 +16,9 @@ import dev.jayanpatel.flagon.platform.graphics.Winding;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class GLState implements RenderState {
     public static final int MODELVIEW = 0x1700;
@@ -133,9 +135,10 @@ public final class GLState implements RenderState {
     private final Lighting lighting = new Lighting(revision);
     private final TextureEnvironment environment = new TextureEnvironment(revision);
     private final TextureGeneration generation = new TextureGeneration(revision);
-    private boolean colorLogicOp;
-    private boolean polygonOffsetLine;
-    private boolean polygonOffsetPoint;
+    // logic op, line and point offset, seamless cube maps, program point size, debug output
+    private static final Set<Integer> UNSTAGED =
+            Set.of(0x0BF2, 0x2A02, 0x2A01, 0x884F, 0x8642, 0x92E0, 0x8242);
+    private final Set<Integer> unstaged = new HashSet<>();
     private float normalX;
     private float normalY;
     private float normalZ = 1.0f;
@@ -786,12 +789,14 @@ public final class GLState implements RenderState {
     }
 
     public void setUnstaged(int capability, boolean enabled) {
-        switch (capability) {
-            case 0x0BF2 -> colorLogicOp = enabled;
-            case 0x2A02 -> polygonOffsetLine = enabled;
-            case 0x2A01 -> polygonOffsetPoint = enabled;
-            default -> throw new IllegalArgumentException(
+        if (!UNSTAGED.contains(capability)) {
+            throw new IllegalArgumentException(
                     "0x" + Integer.toHexString(capability) + " has a stage to set");
+        }
+        if (enabled) {
+            unstaged.add(capability);
+        } else {
+            unstaged.remove(capability);
         }
     }
 
@@ -1379,6 +1384,9 @@ public final class GLState implements RenderState {
     }
 
     public boolean isEnabled(int capability) {
+        if (UNSTAGED.contains(capability)) {
+            return unstaged.contains(capability);
+        }
         return switch (capability) {
             case 0x0BA1 -> normalize;
             case 0x803A -> rescaleNormal;
@@ -1393,9 +1401,6 @@ public final class GLState implements RenderState {
             case 0x0B50 -> lighting.isEnabled();
             case 0x0B57 -> lighting.isColorMaterial();
             case 0x0B60 -> lighting.isFogEnabled();
-            case 0x0BF2 -> colorLogicOp;
-            case 0x2A02 -> polygonOffsetLine;
-            case 0x2A01 -> polygonOffsetPoint;
             case 0x4000, 0x4001, 0x4002, 0x4003, 0x4004, 0x4005, 0x4006, 0x4007 ->
                     lighting.isLightEnabled(capability - 0x4000);
             default -> throw new UnsupportedOperationException(

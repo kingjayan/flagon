@@ -269,6 +269,7 @@ Desktop GL 1.1 to 3.3, drawn with WebGL 2.
 | Flat shading | Yes | Takes the last vertex's color, as GL does. |
 | Fog, alpha test | Yes | Done in the generated shaders. |
 | Logic ops | No effect | WebGL has no logic op stage. The state is kept and draws use `GL_COPY`. |
+| Seamless cube maps, program point size, debug output | Fixed | WebGL has no switch for them. The state is kept: cube maps are always seamless, `gl_PointSize` always applies, and no debug messages come. |
 | Polygon modes | `GL_FILL` only | No wireframe or point mode. |
 | Textures | Yes | Byte formats convert to RGBA. No 16-bit integer channels. |
 | Mipmaps | Yes | Through `glGenerateMipmap`. All minification filters. |
