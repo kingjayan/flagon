@@ -1,6 +1,7 @@
 package org.lwjgl.system;
 
 import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.reflect.Reflectable;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -255,6 +256,15 @@ public final class MemoryUtil {
 
     public static void memPutAddress(long address, long value) {
         memPutLong(address, value);
+    }
+
+    // minecraft reads the allocator by reflection, as lwjgl names it
+    @Reflectable
+    static final class LazyInit {
+        static final MemoryAllocator ALLOCATOR = PAGE;
+
+        private LazyInit() {
+        }
     }
 
     // lwjgl's allocator over page memory; there are no native function pointers

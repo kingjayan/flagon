@@ -15,11 +15,11 @@ public class TMethodHandles {
     }
 
     public static Lookup lookup() {
-        throw unsupported();
+        return new Lookup();
     }
 
     public static Lookup publicLookup() {
-        throw unsupported();
+        return new Lookup();
     }
 
     public static TVarHandle byteArrayViewVarHandle(Class<?> type, ByteOrder order) {
