@@ -264,8 +264,8 @@ public final class TClass<T> extends TObject implements TGenericDeclaration, TTy
         return result;
     }
 
-    private TField findField(String name, Set<String> visited) {
-        if (!visited.add(name)) {
+    private TField findField(String name, Set<TClass<?>> visited) {
+        if (!visited.add(this)) {
             return null;
         }
 
@@ -602,10 +602,16 @@ public final class TClass<T> extends TObject implements TGenericDeclaration, TTy
         while (ClassInfo.hasNext()) {
             var cls = ClassInfo.next();
             var name = cls.name();
-            if (name != null) {
+            if (name != null && !unnamed(name.getStringObject())) {
                 nameMap.put(name.getStringObject(), (TClass<?>) (Object) cls.classObject());
             }
         }
+    }
+
+    // flagon: a page has no method handles, so libraries that probe by name take their fallback
+    private static boolean unnamed(String name) {
+        return name.equals("java.lang.invoke.MethodHandle") || name.equals("java.lang.invoke.MethodHandles")
+                || name.equals("java.lang.invoke.VarHandle");
     }
 
     @SuppressWarnings("unused")

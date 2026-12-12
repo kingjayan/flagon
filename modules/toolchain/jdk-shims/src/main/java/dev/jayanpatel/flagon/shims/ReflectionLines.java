@@ -11,13 +11,14 @@ final class ReflectionLines {
     private ReflectionLines() {
     }
 
-    static String write(ClassFacts facts, boolean full, boolean serializable, Set<String> classes) {
+    static String write(ClassFacts facts, boolean full, boolean generic, boolean serializable,
+                        Set<String> classes) {
         List<String> lines = new ArrayList<>();
+        if ((full || generic) && facts.signature != null) {
+            lines.add("S " + facts.signature);
+            new Names(facts.signature, classes).classSignature();
+        }
         if (full) {
-            if (facts.signature != null) {
-                lines.add("S " + facts.signature);
-                new Names(facts.signature, classes).classSignature();
-            }
             if (facts.enclosingOwner != null) {
                 lines.add("E " + facts.enclosingOwner + " " + orDash(facts.enclosingMethod) + " "
                         + orDash(facts.enclosingDescriptor));

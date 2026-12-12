@@ -1,6 +1,7 @@
 import dev.jayanpatel.flagon.build.BundleExtension
 import dev.jayanpatel.flagon.build.DownloadFile
 import dev.jayanpatel.flagon.build.FlagonVersions
+import dev.jayanpatel.flagon.build.LargeCompiles
 import dev.jayanpatel.flagon.build.WASI_ADAPTER_SHA256
 import dev.jayanpatel.flagon.build.WASI_ADAPTER_URL
 import dev.jayanpatel.flagon.build.RunMain
@@ -66,6 +67,8 @@ configurations.named("implementation") {
 val bundlesDir = layout.buildDirectory.dir("flagon")
 val releaseBuild = providers.gradleProperty("flagon.release").isPresent
 val debugBuild = providers.gradleProperty("flagon.debug").isPresent
+// precise analysis is most of a compile
+val fastAnalysis = providers.gradleProperty("flagon.fastAnalysis").isPresent
 // wasm-opt would drop debug info
 val shrinking = releaseBuild && !debugBuild
 fun shrinks(variant: String): Provider<Boolean> =
@@ -172,26 +175,39 @@ tasks.withType<GenerateJavaScriptTask>().configureEach { sourceFiles.setFrom() }
 
 val generateWasmJspi = tasks.register<GenerateWasmGCTask>("generateWasmJspi") {
     description = "compile this module to webassembly gc that pauses with jspi"
-    classpath.from(generateWasmGC.map { it.classpath })
-    mainClass.set(generateWasmGC.flatMap { it.mainClass })
+    // copy wasm's settings, not a mapped task provider: that would wait for the wasm compile
+    val wasm = generateWasmGC.get()
+    classpath.from(wasm.classpath)
+    mainClass.set(wasm.mainClass)
     outputDir.set(wasmDir("jspi").map { it.asFile })
     targetFileName.set(bundle.bundleName.map { "$it.wasm" })
-    optimization.set(generateWasmGC.flatMap { it.optimization })
-    obfuscated.set(generateWasmGC.flatMap { it.obfuscated })
-    strict.set(generateWasmGC.flatMap { it.strict })
-    asyncEnabled.set(generateWasmGC.flatMap { it.asyncEnabled })
-    sourceMap.set(generateWasmGC.flatMap { it.sourceMap })
-    sourceFilePolicy.set(generateWasmGC.flatMap { it.sourceFilePolicy })
-    sourceFiles.from(generateWasmGC.map { it.sourceFiles })
+    optimization.set(wasm.optimization)
+    obfuscated.set(wasm.obfuscated)
+    strict.set(wasm.strict)
+    asyncEnabled.set(wasm.asyncEnabled)
+    sourceMap.set(wasm.sourceMap)
+    sourceFilePolicy.set(wasm.sourceFilePolicy)
+    sourceFiles.from(wasm.sourceFiles)
     debugInformation.set(false)
-    properties.putAll(generateWasmGC.flatMap { it.properties })
+    properties.putAll(wasm.properties)
     properties.put("flagon.jspi", "true")
+}
+
+val largeCompiles = gradle.sharedServices.registerIfAbsent(LargeCompiles.NAME, LargeCompiles::class) {
+    maxParallelUsages.set(1)
+}
+// the project script sets compilerMemory after this plugin applies
+afterEvaluate {
+    if (bundle.compilerMemory.get() > LargeCompiles.THRESHOLD) {
+        tasks.withType<TeaVMTask>().configureEach { usesService(largeCompiles) }
+    }
 }
 
 tasks.withType<TeaVMTask>().configureEach {
     outOfProcess.set(true)
     processMemory.set(bundle.compilerMemory)
-    fastGlobalAnalysis.set(bundle.fastAnalysis)
+    val fast = fastAnalysis
+    fastGlobalAnalysis.set(bundle.fastAnalysis.map { it || fast })
     daemonClasspath.setFrom(teavmCompiler)
     outputs.cacheIf { true }
     val rest = classpath.from.toTypedArray()
@@ -214,7 +230,9 @@ val writeCatalog = tasks.register<RunMain>("writeCatalog") {
 val writeResourcePack = tasks.register<RunMain>("writeResourcePack") {
     description = "pack the files the bundle serves beside its classes"
     val out = layout.buildDirectory.file(bundle.bundleName.map { "flagon/$it.pack" })
-    runtimeClasspath.from(mainSources.runtimeClasspath, bundleTools)
+    // the program's classes don't change the pack
+    runtimeClasspath.from(bundleTools)
+    dependsOn(mainSources.processResourcesTaskName)
     mainClass.set("dev.jayanpatel.flagon.pack.WriteResourcePack")
     inputs.files(bundle.resourcesFrom).withPropertyName("resources").optional()
         .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -295,43 +313,46 @@ fun html(backend: String, compile: Any): Provider<List<TaskProvider<WriteHtml>>>
     return bundle.html.map { if (it) listOf(write) else listOf() }
 }
 
-val built = listOf(
-    writeCatalog,
-    writeResourcePack,
-    optimizedWasm,
-    optimizedJspi,
-    html("wasm", optimizedWasm),
-    html("jspi", optimizedJspi),
+val backendTasks = mapOf(
+    "wasm" to listOf(optimizedWasm, html("wasm", optimizedWasm)),
+    "jspi" to listOf(optimizedJspi, html("jspi", optimizedJspi)),
+    "js" to listOf(generateJavaScript, html("js", generateJavaScript), writeTypes),
 )
-val javaScriptHtml = html("js", generateJavaScript)
+val backends = providers.gradleProperty("flagon.backends").orNull
+    ?.split(",")?.map(String::trim)?.filter(String::isNotEmpty)
+    ?: backendTasks.keys.toList()
+require(backends.isNotEmpty() && backendTasks.keys.containsAll(backends)) {
+    "flagon.backends takes a comma list of ${backendTasks.keys.joinToString()}, not '$backends'"
+}
 
 tasks.register("bundle") {
     group = "flagon"
-    description = "compile this module to webassembly gc and to javascript"
-    dependsOn(built, generateJavaScript, javaScriptHtml, writeTypes)
+    description = "compile this module to webassembly gc and to javascript (-Pflagon.backends picks some)"
+    dependsOn(writeCatalog, writeResourcePack, backends.map(backendTasks::getValue))
 }
 
 tasks.register("bundleFast") {
     group = "flagon"
     description = "compile this module to webassembly gc only"
-    dependsOn(built)
+    dependsOn(writeCatalog, writeResourcePack, backendTasks.getValue("wasm"), backendTasks.getValue("jspi"))
 }
 
 val wasiDir = layout.buildDirectory.dir("wasi")
 val generateWasi = tasks.register<GenerateWasmGCTask>("generateWasi") {
     description = "compile this module to a webassembly gc core module that imports wasi preview 1"
-    classpath.from(generateWasmGC.map { it.classpath })
+    val wasm = generateWasmGC.get()
+    classpath.from(wasm.classpath)
     mainClass.set(bundle.wasiMainClass.orElse(bundle.mainClass))
     outputDir.set(layout.buildDirectory.dir("teavm/wasi").map { it.asFile })
     targetFileName.set(bundle.bundleName.map { "$it.core.wasm" })
-    optimization.set(generateWasmGC.flatMap { it.optimization })
+    optimization.set(wasm.optimization)
     // wasm-tools rejects teavm's name section
     obfuscated.set(true)
-    strict.set(generateWasmGC.flatMap { it.strict })
-    asyncEnabled.set(generateWasmGC.flatMap { it.asyncEnabled })
+    strict.set(wasm.strict)
+    asyncEnabled.set(wasm.asyncEnabled)
     sourceMap.set(false)
     debugInformation.set(false)
-    properties.putAll(generateWasmGC.flatMap { it.properties })
+    properties.putAll(wasm.properties)
     properties.put("flagon.wasi", "true")
 }
 

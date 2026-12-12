@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -45,8 +46,14 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     public static final String UNCONSTRUCTED = "dev.jayanpatel.flagon.serial.Unconstructed";
     private static final String SERIALIZABLE = "java.io.Serializable";
     private static final String EXTERNALIZABLE = "java.io.Externalizable";
+    // these read the subclass's generic superclass
+    private static final String[] TYPE_CAPTURES = {"com.google.common.reflect.TypeCapture",
+        "com.google.gson.reflect.TypeToken", "com.fasterxml.jackson.core.type.TypeReference"};
+
+    private static final String REFLECTED = "META-INF/flagon/reflected.txt";
 
     private final List<String> patterns = new ArrayList<>();
+    private final Set<String> reflected = new HashSet<>();
     private final List<String> serialized = new ArrayList<>();
     private ClassLoader loader;
 
@@ -54,6 +61,10 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     public void install(TeaVMHost host) {
         loader = BuildClasspath.of(host);
         globs(host.getProperties().getProperty(PATTERNS, ""), patterns);
+        for (String line : KeepNamedClasses.listed(loader, REFLECTED)) {
+            int member = line.indexOf('#');
+            reflected.add(member < 0 ? line : line.substring(0, member));
+        }
         // unset serializes every class
         globs(host.getProperties().getProperty(SERIALIZED, "**"), serialized);
         host.add(this);
@@ -70,7 +81,8 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
         boolean serial = !type.hasModifier(ElementModifier.INTERFACE)
                 && matches(serialized, name)
                 && hierarchy.isSuperType(SERIALIZABLE, name, false);
-        if (!full && !serial) {
+        boolean generic = !full && capturesType(hierarchy, name);
+        if (!full && !generic && !serial) {
             return;
         }
         byte[] bytes = read(name);
@@ -79,7 +91,7 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
         }
         ClassFacts facts = ClassFacts.read(bytes);
         Set<String> classes = new LinkedHashSet<>();
-        String data = ReflectionLines.write(facts, full, serial, classes);
+        String data = ReflectionLines.write(facts, full, generic, serial, classes);
         if (!data.isEmpty()) {
             type.addMethod(method(data, classes, context));
         }
@@ -128,7 +140,17 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     }
 
     private boolean reflectable(ClassHolder type) {
-        return type.getAnnotations().get(REFLECTABLE) != null || matches(patterns, type.getName());
+        return type.getAnnotations().get(REFLECTABLE) != null || matches(patterns, type.getName())
+                || reflected.contains(type.getName());
+    }
+
+    private static boolean capturesType(ClassHierarchy hierarchy, String name) {
+        for (String capture : TYPE_CAPTURES) {
+            if (hierarchy.isSuperType(capture, name, false)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean matches(List<String> globs, String name) {

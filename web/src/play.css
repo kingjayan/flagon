@@ -103,7 +103,6 @@ body {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
-  box-shadow: 0 8px 24px -8px var(--umbra);
   opacity: 0;
   transition: opacity 150ms ease-out;
 }
@@ -129,12 +128,10 @@ body {
   border: 1px solid var(--line);
   border-radius: 7px;
   padding: 0.35rem 0.7rem;
-  box-shadow: 0 1px 0 var(--umbra);
   cursor: pointer;
   text-decoration: none;
   transition:
     transform 60ms ease-out,
-    box-shadow 60ms ease-out,
     border-color 120ms ease-out;
 }
 
@@ -146,12 +143,10 @@ body {
 .controls button:active:not(:disabled),
 .away:active {
   transform: translateY(1px);
-  box-shadow: none;
 }
 
 .controls button:disabled {
   cursor: default;
-  box-shadow: none;
   opacity: 0.45;
 }
 

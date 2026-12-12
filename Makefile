@@ -7,11 +7,14 @@ BUNDLES := $(WEB)/public/flagon
 ARGS ?=
 MINECRAFT ?= 1.8.9
 APP ?=
+BACKENDS ?=
+FAST_ANALYSIS ?=
 N ?= 3
 ENGINES ?= chromium firefox
 
 PROGRAMS := $(sort $(patsubst vendor/%/,%,$(dir $(wildcard vendor/*/*.jar))))
 APP_FLAG := $(if $(APP),-Pflagon.app=$(APP))
+BUILD_FLAGS := $(if $(BACKENDS),-Pflagon.backends=$(BACKENDS)) $(if $(FAST_ANALYSIS),-Pflagon.fastAnalysis)
 
 
 .PHONY: help setup deps browsers fast bundles app vendor verify-bundles \
@@ -36,12 +39,12 @@ fast: ## compile the fast development bundles
 	@$(MAKE) verify-bundles
 	@echo "Fast bundles built. Run 'make bundles' for the full build."
 
-bundles: ## compile Java to WebAssembly and JavaScript
-	$(GRADLE) bundles
+bundles: ## compile Java to WebAssembly and JavaScript (BACKENDS=wasm,jspi,js for some, FAST_ANALYSIS=1)
+	$(GRADLE) $(BUILD_FLAGS) bundles
 	@$(MAKE) verify-bundles
 
 debug: ## compile the bundles with WebAssembly source maps for browser devtools
-	$(GRADLE) -Pflagon.debug bundles
+	$(GRADLE) -Pflagon.debug $(BUILD_FLAGS) bundles
 	@$(MAKE) verify-bundles
 
 playground: ## compile javac and TeaVM to wasm for the in-browser playground
@@ -50,12 +53,12 @@ playground: ## compile javac and TeaVM to wasm for the in-browser playground
 	mkdir -p $(BUNDLES)
 	cp -R web/playground/compiler/build/dist $(BUNDLES)/playground
 
-app: ## build each program in vendor/<name>/ as the bundle <name> (APP=name for one)
+app: ## build each program in vendor/<name>/ as the bundle <name> (APP=name, BACKENDS=jspi, FAST_ANALYSIS=1)
 	@test -n "$(PROGRAMS)" || { \
 		echo "no programs in vendor/; put each one's JARs in vendor/<name>/"; \
 		exit 1; \
 	}
-	$(GRADLE) $(APP_FLAG) bundles
+	$(GRADLE) $(APP_FLAG) $(BUILD_FLAGS) bundles
 	@$(MAKE) verify-bundles
 	@echo "Built $(or $(APP),$(PROGRAMS)) into $(BUNDLES)/"
 	@echo "Run 'make dev' and open http://localhost:5273/"

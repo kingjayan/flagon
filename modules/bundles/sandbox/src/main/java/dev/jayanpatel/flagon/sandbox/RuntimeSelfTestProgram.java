@@ -345,6 +345,12 @@ public final class RuntimeSelfTestProgram implements Program {
         }
         check("getMethods lists declared methods first", ReflectedByFactoryChild.class,
                 firstCreate);
+        try {
+            check("getField finds inherited fields", ReflectedByFactory.class,
+                    ReflectedByFactoryChild.class.getField("KIND").getDeclaringClass());
+        } catch (NoSuchFieldException failed) {
+            check("getField finds inherited fields", "no failure", "threw " + failed);
+        }
         check("annotated fields survive", 2, Reflected.class.getDeclaredFields().length);
         check("annotated constructors survive", 2,
                 Reflected.class.getDeclaredConstructors().length);
@@ -372,6 +378,11 @@ public final class RuntimeSelfTestProgram implements Program {
                     "dev.jayanpatel.flagon.sandbox.ReflectedByPattern", named.getName());
             check("invoking on it", "named by pattern",
                     named.getDeclaredMethod("greet").invoke(made));
+            check("an annotated plain field keeps its annotation", "plain",
+                    named.getField("greeting").getAnnotation(org.example.library.Named.class)
+                            .value());
+            check("a generic field keeps its type", "java.util.List<java.lang.String>",
+                    named.getField("names").getGenericType().getTypeName());
         } catch (ReflectiveOperationException failed) {
             check("a class named by the build reflects", "no failure", "threw " + failed);
         }

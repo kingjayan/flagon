@@ -1,16 +1,16 @@
 # Packaging
 
-A browser cannot load a JAR at run time. The build links the application, its libraries and Flagon into one bundle ahead of time.
+A browser cannot load a JAR while a page runs. So the build links the application, its libraries and Flagon into one bundle first.
 
-There are three ways to make a bundle:
+You can make a bundle in three ways:
 
-- **`vendor/`**: put each program's JARs in a folder under `vendor/` and run `make app`. No build files.
-- **A bundle module**: a Gradle module in this repository that applies the `flagon.bundle` plugin. Use it for several programs, your own entry point or custom settings.
-- **Your own project**: a Gradle build outside this repository that applies the published `dev.jayanpatel.flagon.bundle` plugin. See [From your own project](#from-your-own-project).
+- Put each program's JARs in a folder under `vendor/` and run `make app`. You write no build files.
+- Write a bundle module: a Gradle module in this repository that applies the `flagon.bundle` plugin. Pick this for several programs, your own entry point or custom settings.
+- Use your own project: a Gradle build outside this repository that applies the published `dev.jayanpatel.flagon.bundle` plugin. See [From your own project](#from-your-own-project).
 
 ## From vendor/
 
-Each folder under `vendor/` that holds a JAR is a program. The folder name is the bundle name:
+Each folder under `vendor/` that holds a JAR is one program, and the folder name becomes the bundle name:
 
 ```text
 vendor/
@@ -27,40 +27,44 @@ vendor/
     my-tool.jar      a program without libraries
 ```
 
-1. Put the program's JAR in `vendor/<name>/` and its runtime libraries in `vendor/<name>/deps/`. Leave out the desktop LWJGL JARs and natives: Flagon supplies `org.lwjgl.*`.
-2. Run `make app` to build every program, or `make app APP=<name>` to build one.
+1. Put the program's JAR in `vendor/<name>/` and its runtime libraries in `vendor/<name>/deps/`. Leave out the desktop LWJGL JARs and natives, because Flagon supplies `org.lwjgl.*`.
+2. Run `make app` to build every program, or `make app APP=<name>` to build only one.
 3. Run `make dev` and open `/play/?bundle=<name>`.
 
-A name uses letters, digits, `.`, `_` and `-`, and is not `sandbox`, `pausing`, `example` or `wasi`.
+A name can use letters, digits, `.`, `_` and `-`. It cannot be `sandbox`, `pausing`, `example` or `wasi`.
 
-The build:
+The build then:
 
-1. Merges the program's JARs in file name order, then the JARs in `deps/`. For a duplicate class, the first JAR wins.
-2. Finds the entry point from the `Main-Class` manifest header, or from a class with a `main` method.
-3. Writes a direct entry point, so the call graph survives tree shaking.
+1. Merges the program's JARs in file name order, then the JARs in `deps/`. If two JARs hold the same class, the first one wins.
+2. Finds the entry point from the `Main-Class` manifest header, or else from a class with a `main` method.
+3. Writes a direct entry point, so tree shaking keeps the whole call graph.
 4. Compiles the `<name>` bundle for every backend and lists it in `/flagon/apps.json`.
 
-`APP` limits the build to one program, so the site lists only that one.
+With `APP` set, the build makes only that program, and the site lists only that one.
+
+`BACKENDS` limits the build to some backends, for a faster edit loop: `make app APP=<name> BACKENDS=jspi`. It takes a comma list of `wasm`, `jspi` and `js`. Other backends keep their last build.
+
+`FAST_ANALYSIS=1` compiles about 2.5 times faster, and the bundle grows about 10%. It uses TeaVM's coarse call graph, like the `fastAnalysis` setting.
 
 ### Files beside the JARs
 
-Folders in `vendor/<name>/` other than `deps/` ship with the bundle. The program reads their files by path from the working directory `/`. They are read-only. See [Shipped files](compatibility.md#shipped-files).
+Every folder in `vendor/<name>/` except `deps/` ships with the bundle. The program reads these files by path from the working directory `/`, and it cannot change them. See [Shipped files](compatibility.md#shipped-files).
 
 ### Glob lists
 
-These files sit in the program's folder.
+These files go in the program's folder.
 
-Some libraries find their own classes by scanning the classpath. Log4j 2 finds its pattern converters this way. List the packages such a library scans in `preserve.txt`.
+Some libraries find their own classes by scanning the classpath. Log4j 2, for example, finds its pattern converters this way. List the packages such a library scans in `preserve.txt`.
 
-A library that calls methods or reads fields by name needs its classes in `reflect.txt`.
+If a library calls methods or reads fields by name, list its classes in `reflect.txt`. `make app` also reads the GraalVM reflection metadata that a JAR ships under `META-INF/native-image/`.
 
-`apart.txt` lists resources that load after the program starts, outside the pack. A glob matches a resource name, or the name a launcher asset index gives an object. Use it for files the program does not read at startup.
+`apart.txt` lists resources that load after the program starts, outside the pack. A glob matches a resource name, or the name that a launcher asset index gives an object. Use it for files the program does not read at startup.
 
-`serial.txt` lists the `Serializable` classes that `ObjectOutputStream` and `ObjectInputStream` handle. Without the file, the build keeps the fields of every `Serializable` class, which can exhaust the compiler's memory on a large program. An empty file keeps none. `make minecraft` writes an empty one.
+`serial.txt` lists the `Serializable` classes that `ObjectOutputStream` and `ObjectInputStream` handle. Without this file, the build keeps the fields of every `Serializable` class. On a large program, that can use up the compiler's memory. An empty file keeps none, and `make minecraft` writes an empty one.
 
-The files take one glob per line. `*` stops at a package boundary and `**` does not. A line that starts with `#` is a comment.
+Each file takes one glob per line. `*` stops at a package boundary, but `**` does not. A line that starts with `#` is a comment.
 
-`bundle.properties` sets `compilerMemory` and `fastAnalysis` for the program, one `key=value` per line. `make minecraft` sets `fastAnalysis=true` and `compilerMemory=11264` for versions that need Java 17 or later.
+`bundle.properties` sets `compilerMemory` and `fastAnalysis` for the program, one `key=value` per line. For versions that need Java 17 or later, `make minecraft` sets `fastAnalysis=true` and `compilerMemory=8192`.
 
 ```text
 # vendor/my-tool/reflect.txt
@@ -70,15 +74,15 @@ com.example.model.**
 
 ### Constructors
 
-`make app` keeps the constructors of the classes that the JARs can get a `Class` object of without an instance, so `Class.newInstance` and `Constructor.newInstance` work for them:
+Some code gets a `Class` object without an instance, then calls `Class.newInstance` or `Constructor.newInstance`. So `make app` keeps the constructors of every class that the JARs name in one of these ways:
 
-- a class literal, such as `Foo.class`;
-- a string that holds a class name, as `Class.forName` takes it;
-- a class name in a file under `META-INF/`, such as a service list;
-- a type argument in a class's generic signature, as a Gson `TypeToken` subclass has;
-- a field type of a class above, which Gson constructs.
+- A class literal, such as `Foo.class`.
+- A string that holds a class name, as `Class.forName` takes it.
+- A class name in a file under `META-INF/`, such as a service list.
+- A type argument in a class's generic signature, as in a Gson `TypeToken` subclass.
+- A field type of one of the classes above, because Gson constructs those.
 
-A class found only by a name built at run time needs a line in `reflect.txt`. `make app` logs the count. It warns past 10,000 constructors and stops past 50,000. Narrow it to your packages:
+If code finds a class only by a name it builds at run time, add that class to `reflect.txt`. `make app` logs how many constructors it keeps. It warns above 10,000 and stops above 50,000. To keep fewer, narrow the search to your packages:
 
 ```bash
 ./gradlew bundles "-Pflagon.app.reflect=com.example.**"
@@ -86,36 +90,38 @@ A class found only by a name built at run time needs a line in `reflect.txt`. `m
 
 ### Audio
 
-`make app` re-encodes Ogg Vorbis files at quality 0 through `ffmpeg`. It keeps the original where the new file saves less than 15%. Files of 256 KiB or more, such as music, load after the program starts, smallest first.
+`make app` re-encodes Ogg Vorbis files at quality 0 with `ffmpeg`. If the new file is less than 15% smaller, it keeps the original. Files of 256 KiB or more, such as music, load after the program starts, smallest first.
 
 ### Minecraft
 
-`make minecraft` downloads any client version Mojang lists into `vendor/<version>/`: the client JAR, the libraries that run in a browser into `deps/`, and the assets in the launcher's layout. It leaves out LWJGL, JInput and platform natives, which Flagon replaces. It checks each file's SHA-1 and skips files it already has, so a rerun only fetches what is missing, and removes JARs the version no longer lists. It writes the three glob files when the folder has none. Languages other than English and the world preset images load after the game starts.
+`make minecraft` downloads any client version that Mojang lists into `vendor/<version>/`. It gets the client JAR, puts the libraries that can run in a browser in `deps/`, and stores the assets in the launcher's layout. It leaves out LWJGL, JInput and the platform natives, because Flagon replaces them.
+
+It checks the SHA-1 of each file and skips files it already has, so a second run only fetches what is missing. It also deletes JARs that the version no longer lists. If the folder has no glob files, it writes the three of them. Languages other than English and the world preset images load after the game starts.
 
 ```bash
 make minecraft MINECRAFT="1.8.9 1.12.2"
 make app APP=1.8.9
 ```
 
-If `.gitmodules` lists `vendor/<version>`, `make minecraft` fetches that submodule first, so its glob files win.
+If `.gitmodules` lists `vendor/<version>`, `make minecraft` fetches that submodule first, so the submodule's glob files take priority.
 
 ### Sharing a program
 
-A program other contributors test with is a Git submodule in `vendor/<name>/`. Its repository holds the program's folder: the JAR, `deps/` and the glob files. `vendor/` is ignored, so add it with `-f`:
+To share a program with other contributors, make it a Git submodule in `vendor/<name>/`. Its repository holds the program's folder: the JAR, `deps/` and the glob files. Git ignores `vendor/`, so add the submodule with `-f`:
 
 ```bash
 git submodule add -f https://example.com/my-tool.git vendor/my-tool
 ```
 
-Run `make vendor` to fetch every shared program, then `make app`. Share a program only if its license allows redistribution. Minecraft is not shared this way: each contributor downloads it from Mojang.
+Run `make vendor` to fetch every shared program, then run `make app`. Only share a program if its license lets you pass it on. Minecraft is not shared this way. Each contributor downloads it from Mojang.
 
 ## Bundle modules
 
-A bundle module is a Gradle module that applies `flagon.bundle`. `examples/bundle` is a complete example.
+A bundle module is a Gradle module that applies `flagon.bundle`. For a complete example, see `examples/bundle`.
 
 ### 1. Add the module
 
-Add the module to `settings.gradle.kts`, and add its path to `bundleProjects` in the root `build.gradle.kts` so `make bundles` copies its output into the site.
+Add the module to `settings.gradle.kts`. Then add its path to `bundleProjects` in the root `build.gradle.kts`, so `make bundles` copies its output into the site.
 
 ```kotlin
 // your-bundle/build.gradle.kts
@@ -139,11 +145,11 @@ bundle {
 }
 ```
 
-The desktop LWJGL JARs must not be on the bundle's classpath. They hide Flagon's `org.lwjgl.*` classes and break the build.
+Keep the desktop LWJGL JARs off the bundle's classpath. They hide Flagon's `org.lwjgl.*` classes and break the build.
 
-Add the class libraries the application needs:
+Then add the class libraries that the application needs:
 
-| Module | Adds |
+| Module | What it adds |
 | --- | --- |
 | `:toolchain:jdk-shims` | Reroutes JDK calls that TeaVM lacks. Add it to every application bundle. |
 | `:toolchain:jdk-classlib` | Java serialization, `java.lang.management`, `javax.xml.parsers`, `java.sql` dates and small stubs. |
@@ -159,7 +165,7 @@ Add the class libraries the application needs:
 
 ### 2. Write the entry point
 
-The entry point registers each program and boots the runtime. Use method references, so the compiler sees the call graph.
+The entry point registers each program and starts the runtime. Use method references, so the compiler can see the call graph.
 
 ```java
 package com.example;
@@ -182,11 +188,11 @@ public final class BrowserMain {
 }
 ```
 
-The page picks a program with `?program=`. With no program, the runtime runs the first one. The rest of the arguments go to the program.
+The page picks a program with `?program=`. If the page names none, the runtime runs the first one. The program gets the remaining arguments.
 
 ### 3. Write the catalog
 
-The catalog lists the bundle's programs for the page. The build runs the catalog class on the JVM, never in the page.
+The catalog tells the page which programs the bundle has. The build runs the catalog class on the JVM. It never runs in the page.
 
 ```java
 public final class BrowserCatalog {
@@ -198,7 +204,7 @@ public final class BrowserCatalog {
 
 ### Settings
 
-| Setting | Default | Use |
+| Setting | Default | What it does |
 | --- | --- | --- |
 | `bundleName` | the module name without `bundle-` | The output file names. |
 | `mainClass` | none | The entry point. Required. |
@@ -209,12 +215,12 @@ public final class BrowserCatalog {
 | `reflectConverted` | empty | Classes that keep `valueOf(String)` and their `(String)` constructor, for option parsers. |
 | `reflectSerializable` | `**` | Globs of the `Serializable` classes that Java serialization handles. A program in `vendor/` reads its `serial.txt`. |
 | `compilerMemory` | 1024 | The TeaVM heap in MB. A program in `vendor/` gets 4096. |
-| `fastAnalysis` | false | Uses TeaVM's coarse call graph, which fits large programs. Release builds then optimize less. |
-| `vorbisQuality` | unset | Re-encodes Ogg Vorbis at this quality. Unset keeps the files. |
-| `apartFrom` | 0 | Resources this size in bytes or larger load beside the pack. 0 keeps all of them in it. |
+| `fastAnalysis` | false | Uses TeaVM's coarse call graph, which suits large programs. Release builds then optimize less. |
+| `vorbisQuality` | unset | Re-encodes Ogg Vorbis at this quality. When unset, the files stay as they are. |
+| `apartFrom` | 0 | Resources of this size in bytes or larger load beside the pack. 0 keeps every resource in the pack. |
 | `apart` | empty | Globs of resources that load beside the pack at any size. A program in `vendor/` reads its `apart.txt`. |
 | `html` | `-Pflagon.html` | Also writes each build as one HTML file. |
-| `webgpu` | false | Draws with [WebGPU](compatibility.md#webgpu) where the browser has it, else WebGL 2, and runs [Vulkan](compatibility.md#vulkan) on WebGPU. Adds the backend to the bundle. |
+| `webgpu` | false | Adds the WebGPU backend to the bundle. It draws with [WebGPU](compatibility.md#webgpu) if the browser has it and WebGL 2 if not, and runs [Vulkan](compatibility.md#vulkan) on WebGPU. |
 | `preserve` | `-Pflagon.preserve` | Globs of classes that only a classpath scan names. A program in `vendor/` reads its `preserve.txt`. |
 | `wasmOpt` | `-Pflagon.wasmOpt`, then the `PATH` | The binaryen `wasm-opt` that release builds run. In this repository, the one in `web/node_modules`. |
 | `shrinkCoroutineWasm` | true | Runs `wasm-opt` on the coroutine WebAssembly in release builds. |
@@ -222,11 +228,13 @@ public final class BrowserCatalog {
 
 ### Gradle properties
 
-| Property | Use |
+| Property | What it does |
 | --- | --- |
-| `-Pflagon.release` | Release build: optimized, obfuscated, shrunk with `wasm-opt`. |
-| `-Pflagon.debug` | WebAssembly keeps its names and gets a source map and the Java sources. Skips `wasm-opt`. |
+| `-Pflagon.release` | Makes a release build. It is optimized, obfuscated and shrunk with `wasm-opt`. |
+| `-Pflagon.debug` | Keeps names in the WebAssembly and adds a source map and the Java sources. Skips `wasm-opt`. |
 | `-Pflagon.html` | Also writes each build as one HTML file. |
+| `-Pflagon.backends=list` | Builds only these backends: a comma list of `wasm`, `jspi` and `js`. Defaults to all. |
+| `-Pflagon.fastAnalysis` | Sets `fastAnalysis` for every bundle. |
 | `-Pflagon.preserve=globs` | Classes that only a classpath scan names. Defaults to `preserve.txt` for a program in `vendor/`. |
 | `-Pflagon.app.reflect=globs` | Narrows the constructors `make app` keeps. |
 | `-Pflagon.wasmOpt=path` | The `wasm-opt` that release builds run. Defaults to the one on `PATH`. |
@@ -235,9 +243,9 @@ public final class BrowserCatalog {
 
 ## From your own project
 
-Flagon publishes its modules and the `dev.jayanpatel.flagon.bundle` plugin to GitHub Packages. GitHub Packages needs a token with `read:packages`, also for public packages. Put it in `~/.gradle/gradle.properties` as `flagonUsername` and `flagonPassword`. `examples/standalone` is a complete project. `make standalone` builds it against the local Maven repository.
+Flagon publishes its modules and the `dev.jayanpatel.flagon.bundle` plugin to GitHub Packages. GitHub Packages needs a token with `read:packages`, even for public packages. Put it in `~/.gradle/gradle.properties` as `flagonUsername` and `flagonPassword`. For a complete project, see `examples/standalone`. `make standalone` builds it against the local Maven repository.
 
-Run Gradle on JDK 25. The patched TeaVM and the Flagon build tools are Java 25 classes, and they run in the Gradle JVM. Set `toolchainVersion=25` in `gradle/gradle-daemon-jvm.properties`.
+Run Gradle on JDK 25. The patched TeaVM and the Flagon build tools are Java 25 classes, and they run inside the Gradle JVM. Set `toolchainVersion=25` in `gradle/gradle-daemon-jvm.properties`.
 
 ```kotlin
 // settings.gradle.kts
@@ -280,32 +288,32 @@ bundle {
 }
 ```
 
-`FlagonVersions.flagon` is the plugin's version, so the modules match it. `dev.jayanpatel.flagon:flagon` holds the runtime, the platforms, LWJGL and the class libraries. The plugin adds `dev.jayanpatel.flagon:toolchain` and `dev.jayanpatel.flagon:teavm` itself.
+`FlagonVersions.flagon` is the plugin's own version, so the modules always match the plugin. `dev.jayanpatel.flagon:flagon` holds the runtime, the platforms, LWJGL and the class libraries. The plugin adds `dev.jayanpatel.flagon:toolchain` and `dev.jayanpatel.flagon:teavm` on its own.
 
-The entry point, the catalog and the settings are the same as in a [bundle module](#bundle-modules). The tasks are `bundle` and `bundleFast`.
+Write the entry point, the catalog and the settings as for a [bundle module](#bundle-modules). The build tasks are `bundle` and `bundleFast`.
 
 ## Output
 
 Each bundle writes these files to `build/flagon/`. `make bundles` copies them to `web/public/flagon/`.
 
-| File | Contents |
+| File | What it holds |
 | --- | --- |
-| `wasm/<name>.wasm` | WebAssembly GC. Pauses with a coroutine rewrite. |
-| `jspi/<name>.wasm` | WebAssembly GC. Pauses with JSPI, so it is smaller and faster. |
+| `wasm/<name>.wasm` | WebAssembly GC that pauses through a coroutine rewrite. |
+| `jspi/<name>.wasm` | WebAssembly GC that pauses through JSPI. It is smaller and faster. |
 | `wasm/<name>.wasm.map`, `wasm/src/` | The source map and the Java sources it points to, in `-Pflagon.debug` builds. The same for `jspi/`. |
 | `js/<name>.js` | JavaScript, for browsers without WebAssembly GC. |
 | `<name>.pack` | The resource pack: every non-class file, gzipped. |
 | `<name>.files/` | Resources of `apartFrom` size or larger, or named in `apart.txt`, by SHA-256. |
-| `html/<name>.<backend>.html` | One file with the loader, the code and the resources, with `html` set. The backend is `js`, `wasm` or `jspi`. Opens without a server. `?program=<id>` picks the program. No workers or TCP. |
+| `html/<name>.<backend>.html` | With `html` set, one file that holds the loader, the code and the resources. The backend is `js`, `wasm` or `jspi`. It opens without a server, and `?program=<id>` picks the program. It has no workers and no TCP. |
 | `<name>.catalog.json` | The program list, when `catalogClass` is set. |
 
-Serve all of them. The page picks the backend at load time.
+Serve all of these files. The page picks a backend when it loads.
 
 ## WASI
 
-The `wasi` task builds a bundle module as a WASI preview 2 component, with no JavaScript in it. It needs [wasm-tools](https://github.com/bytecodealliance/wasm-tools). `bundles/wasi` is a complete example, and `make wasi` builds it and runs its programs under wasmtime.
+The `wasi` task builds a bundle module as a WASI preview 2 component that holds no JavaScript. It needs [wasm-tools](https://github.com/bytecodealliance/wasm-tools). For a complete example, see `bundles/wasi`. `make wasi` builds it and runs its programs under wasmtime.
 
-The entry point boots on `WasiPlatform` and exits with the status `boot` returns:
+The entry point starts on `WasiPlatform` and exits with the status that `boot` returns:
 
 ```kotlin
 dependencies {
@@ -331,7 +339,7 @@ public static void main(String[] arguments) {
 wasmtime run -W gc=y,function-references=y,exceptions=y --dir ./data::/ build/wasi/tool.wasm game --verbose
 ```
 
-The first argument picks the program, as `?program=` does in a page. A static method with `@Export` that takes and returns only primitives is a function of the component, which runs with no program started:
+The first argument picks the program, as `?program=` does in a page. A static `@Export` method that takes and returns only primitives becomes a function of the component. You can call it without starting a program:
 
 ```java
 @Export(name = "checksum")
@@ -342,17 +350,17 @@ public static long checksum(int seed) { ... }
 wasmtime run -W gc=y,function-references=y,exceptions=y --invoke 'checksum(7)' build/wasi/tool.wasm
 ```
 
-Export names are kebab case. An export that takes or returns an object fails the build. A bundle that reaches browser code also fails the build, which names the methods that reach it. See [WASI](compatibility.md#wasi) for what runs.
+Export names are in kebab case. An export that takes or returns an object fails the build. So does a bundle that reaches browser code, and the error names the methods that reach it. See [WASI](compatibility.md#wasi) for what runs.
 
 ## Deploy
 
-The output is static. Any static host serves it. A program that opens sockets also needs the socket proxy.
+The output is static, so any static host can serve it. A program that opens sockets also needs the socket proxy.
 
 ### Socket proxy
 
-A page cannot open TCP connections. Flagon sends each socket over a WebSocket to `/__flagon/tcp` on the page's origin. The proxy opens the TCP or TLS connection.
+A page cannot open TCP connections. So Flagon sends each socket over a WebSocket to `/__flagon/tcp` on the page's origin, and the proxy opens the TCP or TLS connection.
 
-`make dev` includes a proxy that reaches only its own loopback ports. For production, serve the site and the proxy together:
+`make dev` includes a proxy that can reach only its own loopback ports. In production, serve the site and the proxy together:
 
 ```bash
 make build-site
@@ -361,26 +369,26 @@ cd web && bun run proxy -- --root dist --host 0.0.0.0 --port 8080 \
   --allow game.example.com:25565
 ```
 
-Open the page with `?proxytoken=<token>`. The socket sends it as a `flagon.<base64url>` WebSocket subprotocol.
+Open the page with `?proxytoken=<token>`. The socket sends the token as a `flagon.<base64url>` WebSocket subprotocol.
 
-| Option | Default | Use |
+| Option | Default | What it does |
 | --- | --- | --- |
-| `--root` | `dist` | The folder to serve. |
-| `--host` | `127.0.0.1` | The bind address. A non-loopback address needs `--token`. |
-| `--port` | `8080` | The port. |
-| `--token` | none | The token each connection must send. |
-| `--allow` | `localhost:*`, `127.0.0.1:*`, `[::1]:*` | Destinations as `host:port`. `*` matches any port. Repeat or separate with commas. |
-| `--origin` | the page's own origin | Extra origins that may connect. |
-| `--allowed-host` | the bind address | Extra `Host` header values to accept. |
-| `--tls-ca` | none | Extra trusted CA certificates (PEM) for TLS destinations. |
+| `--root` | `dist` | Sets the folder to serve. |
+| `--host` | `127.0.0.1` | Sets the bind address. A non-loopback address needs `--token`. |
+| `--port` | `8080` | Sets the port. |
+| `--token` | none | Sets the token that each connection must send. |
+| `--allow` | `localhost:*`, `127.0.0.1:*`, `[::1]:*` | Lists the destinations as `host:port`. `*` matches any port. Repeat the option or separate entries with commas. |
+| `--origin` | the page's own origin | Adds origins that may connect. |
+| `--allowed-host` | the bind address | Adds `Host` header values to accept. |
+| `--tls-ca` | none | Adds trusted CA certificates (PEM) for TLS destinations. |
 
 ### Embedding
 
-A host page loads a bundle and sets `window.__flagonHost` to receive its events. See [Host bridge](architecture.md#host-bridge).
+A host page loads a bundle and sets `window.__flagonHost` to get its events. See [Host bridge](architecture.md#host-bridge).
 
-The `@Export` methods of a WebAssembly bundle are on `globalThis.__flagonExports` once it starts. They take and return numbers, with no JavaScript between, so `__flagonExports.add(40, 2)` calls Java directly.
+Once a WebAssembly bundle starts, its `@Export` methods are on `globalThis.__flagonExports`. They take and return numbers with no JavaScript in between, so `__flagonExports.add(40, 2)` calls Java directly.
 
-A JavaScript bundle is an ES module. It exports `main`, the static `@JSExport` methods of the main class, and each class with `@JSExport` members. `js/<name>.d.ts` declares these for TypeScript, with the JSO interfaces they name:
+A JavaScript bundle is an ES module. It exports `main`, the static `@JSExport` methods of the main class, and each class that has `@JSExport` members. `js/<name>.d.ts` declares them for TypeScript, along with the JSO interfaces they use:
 
 ```ts
 import { greet } from './flagon/js/sandbox.js';
@@ -388,19 +396,19 @@ import { greet } from './flagon/js/sandbox.js';
 greet('flagon'); // "Hello, flagon!"
 ```
 
-A method cannot have both `@Export` and `@JSExport`. The WebAssembly bundle would export its name twice and fail to load.
+Do not put both `@Export` and `@JSExport` on one method. The WebAssembly bundle would export the name twice and fail to load.
 
 ## Stable API
 
-These are stable for downstream use. Everything else may change.
+Downstream code can rely on these. Anything else may change.
 
-| Surface | Use |
+| Surface | What it is for |
 | --- | --- |
-| `org.lwjgl.*` | The LWJGL 2 and LWJGL 3 APIs Flagon supports. |
-| `FlagonRuntime.boot` | Starts the runtime. |
-| `Program`, `ProgramRegistry`, `MainProgram`, `ProgramCatalog` | Registers programs. |
-| `BrowserPlatform.create` | Makes the browser platform. |
-| `@Reflectable`, `flagon.reflect.*` | Controls what reflection keeps. |
-| `window.__flagonHost` | The host page bridge. |
-| `dev.jayanpatel.flagon:flagon`, `dev.jayanpatel.flagon:toolchain`, `dev.jayanpatel.flagon:teavm` | Published artifacts. |
+| `org.lwjgl.*` | The LWJGL 2 and LWJGL 3 APIs that Flagon supports. |
+| `FlagonRuntime.boot` | Starting the runtime. |
+| `Program`, `ProgramRegistry`, `MainProgram`, `ProgramCatalog` | Registering programs. |
+| `BrowserPlatform.create` | Making the browser platform. |
+| `@Reflectable`, `flagon.reflect.*` | Choosing what reflection keeps. |
+| `window.__flagonHost` | The bridge to the host page. |
+| `dev.jayanpatel.flagon:flagon`, `dev.jayanpatel.flagon:toolchain`, `dev.jayanpatel.flagon:teavm` | The published artifacts. |
 | `dev.jayanpatel.flagon.bundle` | The bundle plugin and its `bundle` settings. |

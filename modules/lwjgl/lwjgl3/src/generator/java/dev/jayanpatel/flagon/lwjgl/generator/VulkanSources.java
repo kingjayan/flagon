@@ -50,7 +50,9 @@ public final class VulkanSources {
     private static final Pattern VENDOR = Pattern.compile(".*[a-z0-9][A-Z]{2,}");
     // extension structs games chain in, beyond the core ones and their aliases
     private static final Set<String> EXTENSIONS = Set.of("VkPhysicalDeviceMultiDrawPropertiesEXT",
-            "VkDebugUtilsMessengerCreateInfoEXT");
+            "VkPhysicalDeviceMultiDrawFeaturesEXT", "VkMultiDrawInfoEXT",
+            "VkMultiDrawIndexedInfoEXT", "VkPhysicalDevicePortabilitySubsetFeaturesKHR",
+            "VkCalibratedTimestampInfoKHR", "VkDebugUtilsMessengerCreateInfoEXT");
     // callback classes written by hand beside the generated ones
     private static final Set<String> CALLBACKS = Set.of("VkDebugUtilsMessengerCallbackEXT");
     private static final Map<String, String> BUFFERS = Map.of(

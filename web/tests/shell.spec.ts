@@ -218,7 +218,7 @@ async function placeOf(log: Locator): Promise<{ top: number; height: number; sho
 test.describe('app bundle', () => {
     test('lists app bundles', async ({ page }) => {
         await page.route('**/flagon/apps.json', (route) => route.fulfill({ json: ['demo'] }));
-        await page.goto('/');
+        await page.goto('/demo/');
         const options = page.locator('#bundle option');
 
         await expect(options).toHaveCount(3);
@@ -227,7 +227,7 @@ test.describe('app bundle', () => {
 
     test('explains missing app', async ({ page }) => {
         await page.route('**/flagon/apps.json', (route) => route.fulfill({ json: [] }));
-        await page.goto('/?bundle=demo');
+        await page.goto('/demo/?bundle=demo');
         await expect(page.getByTestId('state')).toHaveText('failed', { timeout: 30_000 });
 
         await expect(page.getByTestId('log')).toContainText(
@@ -238,7 +238,7 @@ test.describe('app bundle', () => {
 
 test('logs failed catalog', async ({ page }) => {
     await page.route('**/flagon/sandbox.catalog.json', (route) => route.abort());
-    await page.goto('/?program=hello');
+    await page.goto('/demo/?program=hello');
 
     const line = page.locator('#log .debug', { hasText: 'no catalog for sandbox' });
     await expect(line).toBeVisible({ timeout: 30_000 });
