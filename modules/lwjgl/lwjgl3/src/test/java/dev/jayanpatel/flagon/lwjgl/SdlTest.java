@@ -44,16 +44,33 @@ class SdlTest {
     }
 
     @Test
-    void opensOneWindow() {
-        assertNotEquals(NULL, window);
-        assertEquals(NULL, SDL_CreateWindow("second", 320, 240, 0L));
-
+    void sizesTheWindowToTheSurface() {
         IntBuffer width = IntBuffer.allocate(1);
         IntBuffer height = IntBuffer.allocate(1);
         SDL_GetWindowSizeInPixels(window, width, height);
 
         assertEquals(640, width.get(0));
         assertEquals(360, height.get(0));
+    }
+
+    // like 26.3, which opens hidden gl windows beside the game window
+    @Test
+    void sharesTheSurfaceBetweenWindows() {
+        long hidden = SDL_CreateWindow("test", 320, 240, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+        long game = SDL_CreateWindow("game", 854, 480, SDL_WINDOW_OPENGL);
+        SDL_DestroyWindow(hidden);
+        platform.input().pressKey(Scancode.W, 'w');
+
+        assertNotEquals(NULL, hidden);
+        assertNotEquals(SDL_GetWindowID(window), SDL_GetWindowID(game));
+        assertEquals(1, platform.opened());
+        assertTrue(SDL_PollEvent(event));
+        assertEquals(game, SDL_GetWindowFromEvent(event));
+
+        SDL_DestroyWindow(game);
+
+        assertFalse(platform.destroyed());
+        assertTrue(SDL_GL_SwapWindow(window));
     }
 
     @Test
