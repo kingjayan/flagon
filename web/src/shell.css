@@ -25,6 +25,8 @@ body {
 
 .brand {
   display: flex;
+  color: inherit;
+  text-decoration: none;
   align-items: center;
   gap: 0.65rem;
   min-width: 0;
@@ -102,7 +104,6 @@ h1 {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: var(--card);
 }
 
 .controls {
@@ -115,7 +116,6 @@ h1 {
 
 .stage {
   padding: 0 1rem 1rem;
-  box-shadow: var(--stand);
 }
 
 .console {
@@ -219,11 +219,9 @@ button,
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
-  box-shadow: var(--key);
   cursor: pointer;
   transition:
     transform 60ms ease-out,
-    box-shadow 60ms ease-out,
     background-color 120ms ease-out,
     border-color 120ms ease-out;
 }
@@ -275,12 +273,10 @@ button.primary:hover:not(:disabled) {
 button:active:not(:disabled),
 .tool:active {
   transform: translateY(1px);
-  box-shadow: none;
 }
 
 button:disabled {
   cursor: default;
-  box-shadow: none;
   color: var(--muted);
   background: var(--sunk);
 }
@@ -299,10 +295,6 @@ button:disabled {
 .badge:not([hidden]) {
   display: inline-flex;
   align-items: center;
-  padding: 0.15rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--sunk);
 }
 
 #state::before {
@@ -374,9 +366,8 @@ button:disabled {
 
 .phases {
   list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+  display: grid;
+  gap: 0.2rem;
   margin: 0;
   padding: 0;
   font-family: var(--mono);
@@ -390,9 +381,6 @@ button:disabled {
 .phases li {
   max-width: 100%;
   overflow: hidden;
-  padding: 0.1rem 0.45rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -409,11 +397,6 @@ button:disabled {
 
 .stage canvas:focus {
   outline: none;
-}
-
-.stage canvas:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  outline-offset: 2px;
 }
 
 .log {

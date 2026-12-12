@@ -38,7 +38,13 @@ export default defineConfig({
         watch: { ignored: ['**/playground/{build,compiler,javac,gradle}/**', '**/.gradle/**'] },
     },
     optimizeDeps: {
-        entries: ['index.html', 'play/index.html', 'playground/index.html', 'docs/index.html'],
+        entries: [
+            'index.html',
+            'demo/index.html',
+            'play/index.html',
+            'playground/index.html',
+            'docs/index.html',
+        ],
     },
     preview: {
         host: '127.0.0.1',
@@ -53,7 +59,8 @@ export default defineConfig({
         sourcemap: true,
         rollupOptions: {
             input: {
-                shell: resolve(here, 'index.html'),
+                landing: resolve(here, 'index.html'),
+                shell: resolve(here, 'demo/index.html'),
                 play: resolve(here, 'play/index.html'),
                 playground: resolve(here, 'playground/index.html'),
                 docs: resolve(here, 'docs/index.html'),
