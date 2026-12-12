@@ -6,6 +6,8 @@ import java.nio.MappedByteBuffer;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileAttribute;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 
 public abstract class FileChannel implements SeekableByteChannel, GatheringByteChannel,
@@ -28,18 +30,12 @@ public abstract class FileChannel implements SeekableByteChannel, GatheringByteC
     }
 
     public static FileChannel open(Path path, OpenOption... options) throws IOException {
-        throw refuse();
+        return RandomAccessChannel.open(path, new HashSet<>(Arrays.asList(options)));
     }
 
     public static FileChannel open(Path path, Set<? extends OpenOption> options,
             FileAttribute<?>... attributes) throws IOException {
-        throw refuse();
-    }
-
-    private static UnsupportedOperationException refuse() {
-        return new UnsupportedOperationException(
-                "a page has no file handle to seek over: read the file as a stream instead. see"
-                        + " flagon-nu.vercel.app/docs");
+        return RandomAccessChannel.open(path, options);
     }
 
     public abstract int read(ByteBuffer into, long at) throws IOException;

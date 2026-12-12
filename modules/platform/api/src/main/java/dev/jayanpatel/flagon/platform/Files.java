@@ -2,8 +2,14 @@ package dev.jayanpatel.flagon.platform;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
+import java.nio.channels.SeekableByteChannel;
+import java.nio.file.OpenOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileAttribute;
+import java.util.Set;
 
 public final class Files {
 
@@ -20,6 +26,16 @@ public final class Files {
 
     public static FileChannel getChannel(RandomAccessFile file) {
         throw refuse();
+    }
+
+    public static SeekableByteChannel newByteChannel(Path path, OpenOption... options)
+            throws IOException {
+        return FileChannel.open(path, options);
+    }
+
+    public static SeekableByteChannel newByteChannel(Path path,
+            Set<? extends OpenOption> options, FileAttribute<?>... attributes) throws IOException {
+        return FileChannel.open(path, options, attributes);
     }
 
     private static UnsupportedCapabilityException refuse() {

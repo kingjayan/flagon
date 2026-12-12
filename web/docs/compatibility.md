@@ -104,7 +104,8 @@ These JDK calls act differently in a browser:
 | `ManagementFactory` | Uptime, start time and heap use from the runtime. |
 | `new UUID(long, long)`, `UUID.fromString` | Work. |
 | `Class.isAnonymousClass` | True when the name after the last `$` is all digits. |
-| `FileInputStream.getChannel`, `FileOutputStream.getChannel` | Return a `FileChannel` over the file. |
+| `FileChannel.open`, `Files.newByteChannel` | Seek, read and write the file. `map` throws. Every lock is granted. |
+| `getChannel` on file streams and `RandomAccessFile` | Throws `UnsupportedCapabilityException`. |
 | `Charset.isSupported` | True for the charsets TeaVM carries. |
 | `HexFormat` | Works. |
 

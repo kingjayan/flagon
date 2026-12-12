@@ -358,13 +358,15 @@ class Fields
 
 ### Files
 
-`getChannel` for file streams and `RandomAccessFile`.
+File channels. `Files.newByteChannel` and `getChannel` calls go here.
 
 ```java
 class Files
-    static FileChannel getChannel(FileInputStream stream);
-    static FileChannel getChannel(FileOutputStream stream);
-    static FileChannel getChannel(RandomAccessFile file); // throws: a page has no file handle to seek over
+    static SeekableByteChannel newByteChannel(Path path, OpenOption... options);
+    static SeekableByteChannel newByteChannel(Path path, Set<? extends OpenOption> options, FileAttribute<?>... attributes);
+    static FileChannel getChannel(FileInputStream stream); // throws: a page has no file handle to seek over
+    static FileChannel getChannel(FileOutputStream stream); // throws
+    static FileChannel getChannel(RandomAccessFile file); // throws
 ```
 
 ### KeptClasses
