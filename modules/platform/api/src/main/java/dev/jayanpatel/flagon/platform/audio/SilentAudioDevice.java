@@ -20,6 +20,7 @@ public final class SilentAudioDevice implements AudioDevice {
         SourceState state = SourceState.INITIAL;
         boolean looping;
         boolean relative;
+        DistanceModel distanceModel = DistanceModel.INVERSE_CLAMPED;
         float gain = 1.0f;
         float pitch = 1.0f;
         float referenceDistance = 1.0f;
@@ -38,6 +39,7 @@ public final class SilentAudioDevice implements AudioDevice {
     private final float[] listenerVelocity = new float[3];
     private final float[] listenerOrientation = {0.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f};
     private DistanceModel distanceModel = DistanceModel.INVERSE_CLAMPED;
+    private boolean sourceDistanceModels;
     private float dopplerFactor = Doppler.DEFAULT_FACTOR;
     private float speedOfSound = Doppler.DEFAULT_SPEED_OF_SOUND;
     private float listenerGain = 1.0f;
@@ -318,6 +320,26 @@ public final class SilentAudioDevice implements AudioDevice {
     }
 
     @Override
+    public void useSourceDistanceModels(boolean use) {
+        sourceDistanceModels = use;
+    }
+
+    @Override
+    public boolean usesSourceDistanceModels() {
+        return sourceDistanceModels;
+    }
+
+    @Override
+    public void setSourceDistanceModel(int source, DistanceModel model) {
+        source(source).distanceModel = model;
+    }
+
+    @Override
+    public DistanceModel sourceDistanceModel(int source) {
+        return source(source).distanceModel;
+    }
+
+    @Override
     public void setDopplerFactor(float factor) {
         if (factor < 0.0f) {
             throw new AudioException("doppler factor must not be negative: " + factor);
@@ -424,6 +446,7 @@ public final class SilentAudioDevice implements AudioDevice {
     public void shutdown() {
         objects.clear();
         distanceModel = DistanceModel.INVERSE_CLAMPED;
+        sourceDistanceModels = false;
         dopplerFactor = Doppler.DEFAULT_FACTOR;
         speedOfSound = Doppler.DEFAULT_SPEED_OF_SOUND;
         listenerGain = 1.0f;

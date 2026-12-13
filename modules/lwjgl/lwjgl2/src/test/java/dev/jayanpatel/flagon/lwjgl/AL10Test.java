@@ -349,6 +349,25 @@ class AL10Test {
     }
 
     @Test
+    void setsDistModelPerSource() {
+        int source = AL10.alGenSources();
+        assertTrue(AL10.alIsExtensionPresent("AL_EXT_source_distance_model"));
+        assertFalse(AL10.alIsEnabled(0x200));
+
+        AL10.alEnable(0x200);
+        AL10.alSourcei(source, AL10.AL_DISTANCE_MODEL, AL10.AL_LINEAR_DISTANCE);
+        assertTrue(AL10.alIsEnabled(0x200));
+        assertEquals(DistanceModel.LINEAR, device.sourceDistanceModel(source));
+        assertEquals(AL10.AL_LINEAR_DISTANCE,
+                AL10.alGetSourcei(source, AL10.AL_DISTANCE_MODEL));
+        assertEquals(DistanceModel.INVERSE_CLAMPED, device.distanceModel());
+        assertEquals(AL10.AL_NO_ERROR, AL10.alGetError());
+
+        AL10.alSourcei(source, AL10.AL_DISTANCE_MODEL, 0xD00F);
+        assertEquals(AL10.AL_INVALID_VALUE, AL10.alGetError());
+    }
+
+    @Test
     void setsAllDistModels() {
         AL10.alDistanceModel(AL10.AL_LINEAR_DISTANCE);
         assertEquals(DistanceModel.LINEAR, device.distanceModel());

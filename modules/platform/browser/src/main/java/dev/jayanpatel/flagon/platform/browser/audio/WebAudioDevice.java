@@ -42,6 +42,7 @@ public final class WebAudioDevice implements AudioDevice {
         SourceState state = SourceState.INITIAL;
         boolean looping;
         boolean relative;
+        DistanceModel distanceModel = DistanceModel.INVERSE_CLAMPED;
         float pitch = 1.0f;
         float rate = 1.0f;
         float rolloff = 1.0f;
@@ -136,6 +137,7 @@ public final class WebAudioDevice implements AudioDevice {
     // al shares one name pool for buffers and sources
     private final Names<Object> objects = new Names<>();
     private DistanceModel distanceModel = DistanceModel.INVERSE_CLAMPED;
+    private boolean sourceDistanceModels;
     private float dopplerFactor = Doppler.DEFAULT_FACTOR;
     private float speedOfSound = Doppler.DEFAULT_SPEED_OF_SOUND;
     private final float[] listenerPosition = new float[3];
@@ -527,16 +529,42 @@ public final class WebAudioDevice implements AudioDevice {
     @Override
     public void setDistanceModel(DistanceModel model) {
         distanceModel = model;
-        for (int name = 1; name < objects.size(); name++) {
-            if (objects.get(name) instanceof Source) {
-                applyAttenuation(name);
-            }
-        }
+        applyAttenuation();
     }
 
     @Override
     public DistanceModel distanceModel() {
         return distanceModel;
+    }
+
+    @Override
+    public void useSourceDistanceModels(boolean use) {
+        sourceDistanceModels = use;
+        applyAttenuation();
+    }
+
+    @Override
+    public boolean usesSourceDistanceModels() {
+        return sourceDistanceModels;
+    }
+
+    @Override
+    public void setSourceDistanceModel(int source, DistanceModel model) {
+        source(source).distanceModel = model;
+        applyAttenuation(source);
+    }
+
+    @Override
+    public DistanceModel sourceDistanceModel(int source) {
+        return source(source).distanceModel;
+    }
+
+    private void applyAttenuation() {
+        for (int name = 1; name < objects.size(); name++) {
+            if (objects.get(name) instanceof Source) {
+                applyAttenuation(name);
+            }
+        }
     }
 
     @Override
@@ -593,9 +621,10 @@ public final class WebAudioDevice implements AudioDevice {
     // panner can't switch off; none is rolloff 0
     private void applyAttenuation(int source) {
         Source held = source(source);
-        held.panner.setDistanceModel(curveOf(distanceModel));
+        DistanceModel model = sourceDistanceModels ? held.distanceModel : distanceModel;
+        held.panner.setDistanceModel(curveOf(model));
         held.panner.setRolloffFactor(
-                distanceModel == DistanceModel.NONE ? 0.0f : held.rolloff);
+                model == DistanceModel.NONE ? 0.0f : held.rolloff);
     }
 
     private static String curveOf(DistanceModel model) {
@@ -692,6 +721,7 @@ public final class WebAudioDevice implements AudioDevice {
             }
         }
         objects.clear();
+        useSourceDistanceModels(false);
         setDistanceModel(DistanceModel.INVERSE_CLAMPED);
         setDopplerFactor(Doppler.DEFAULT_FACTOR);
         setSpeedOfSound(Doppler.DEFAULT_SPEED_OF_SOUND);

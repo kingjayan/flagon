@@ -629,6 +629,10 @@ interface AudioDevice
     float speedOfSound();
     float dopplerShift(int source);
     DistanceModel distanceModel();
+    void useSourceDistanceModels(boolean use);
+    boolean usesSourceDistanceModels();
+    void setSourceDistanceModel(int source, DistanceModel model);
+    DistanceModel sourceDistanceModel(int source);
     void setSourceAttenuation(int source, float referenceDistance, float rolloffFactor, float maxDistance);
     float referenceDistance(int source);
     float rolloffFactor(int source);
