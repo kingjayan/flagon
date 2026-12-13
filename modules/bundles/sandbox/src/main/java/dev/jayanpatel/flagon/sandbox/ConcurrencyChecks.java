@@ -29,7 +29,9 @@ import java.util.concurrent.RecursiveAction;
 import java.util.concurrent.RecursiveTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 import java.util.concurrent.locks.StampedLock;
 
 // jvm test pins these to the jdk; browser test matches them
@@ -53,6 +55,7 @@ public final class ConcurrencyChecks {
         check(out, "priority", ConcurrencyChecks::priority);
         check(out, "delay", ConcurrencyChecks::delay);
         check(out, "future", ConcurrencyChecks::future);
+        check(out, "park", ConcurrencyChecks::park);
         return out;
     }
 
@@ -132,6 +135,27 @@ public final class ConcurrencyChecks {
             thrown = expected.getMessage();
         }
         out.add("a failing action throws " + thrown + " and breaks " + failing.isBroken());
+    }
+
+    private static void park(List<String> out) throws Exception {
+        AtomicBoolean ready = new AtomicBoolean();
+        Thread parked = start(() -> {
+            while (!ready.get()) {
+                LockSupport.park("blocker");
+            }
+        });
+        Thread.sleep(10);
+        ready.set(true);
+        LockSupport.unpark(parked);
+        parked.join(1000);
+        out.add("unpark wakes a thread parked on a blocker " + !parked.isAlive());
+
+        Thread early = start(() -> {
+            LockSupport.unpark(Thread.currentThread());
+            LockSupport.park();
+        });
+        early.join(1000);
+        out.add("an early unpark lets the next park return " + !early.isAlive());
     }
 
     private static void exchanger(List<String> out) throws Exception {
