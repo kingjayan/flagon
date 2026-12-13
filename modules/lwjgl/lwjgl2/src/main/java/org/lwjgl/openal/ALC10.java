@@ -32,6 +32,18 @@ public class ALC10 {
     public static final int ALC_ATTRIBUTES_SIZE = 0x1002;
     public static final int ALC_ALL_ATTRIBUTES = 0x1003;
 
+    private static final int ALC_CONNECTED = 0x313;
+    private static final int ALC_HRTF_SOFT = 0x1992;
+    private static final int ALC_HRTF_STATUS_SOFT = 0x1993;
+    private static final int ALC_NUM_HRTF_SPECIFIERS_SOFT = 0x1994;
+    private static final int ALC_OUTPUT_LIMITER_SOFT = 0x199A;
+
+    // pairs, closed by a zero
+    private static final int[] ATTRIBUTES = {
+        ALC_FREQUENCY, 48_000, ALC_REFRESH, 50, ALC_SYNC, 0,
+        ALC11.ALC_MONO_SOURCES, 255, ALC11.ALC_STEREO_SOURCES, 1, 0,
+    };
+
     private static final Map<Long, ALCdevice> DEVICES = new HashMap<>();
     private static final Map<Long, ALCcontext> CONTEXTS = new HashMap<>();
 
@@ -235,8 +247,22 @@ public class ALC10 {
                 return 1;
             case ALC_MINOR_VERSION:
                 return 1;
+            case ALC_CONNECTED:
+                return 1;
             case ALC_ATTRIBUTES_SIZE:
+                return ATTRIBUTES.length;
             case ALC_ALL_ATTRIBUTES:
+                return ATTRIBUTES[0];
+            case ALC_FREQUENCY:
+            case ALC_REFRESH:
+            case ALC_SYNC:
+            case ALC11.ALC_MONO_SOURCES:
+            case ALC11.ALC_STEREO_SOURCES:
+                return attribute(token);
+            case ALC_HRTF_SOFT:
+            case ALC_HRTF_STATUS_SOFT:
+            case ALC_NUM_HRTF_SPECIFIERS_SOFT:
+            case ALC_OUTPUT_LIMITER_SOFT:
                 return 0;
             default:
                 fail(ALC_INVALID_ENUM);
@@ -249,6 +275,10 @@ public class ALC10 {
     }
 
     public static void alcGetInteger(ALCdevice device, int token, IntBuffer value) {
+        if (token == ALC_ALL_ATTRIBUTES) {
+            value.duplicate().put(ATTRIBUTES, 0, Math.min(value.remaining(), ATTRIBUTES.length));
+            return;
+        }
         value.put(value.position(), alcGetInteger(device, token));
     }
 
@@ -257,7 +287,15 @@ public class ALC10 {
     }
 
     public static void alcGetIntegerv(long device, int token, int[] value) {
-        value[0] = alcGetInteger(device, token);
+        alcGetIntegerv(device, token, IntBuffer.wrap(value));
+    }
+
+    private static int attribute(int token) {
+        int at = 0;
+        while (ATTRIBUTES[at] != token) {
+            at += 2;
+        }
+        return ATTRIBUTES[at + 1];
     }
 
     private static void require(ALCcontext context) {

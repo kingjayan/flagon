@@ -16,10 +16,11 @@ public final class EsWaits {
     }
 
     public static int clientWaitSync(EsContext context, int sync, int flags, long timeout) {
-        long deadline = System.nanoTime() + Math.max(0, timeout);
+        long start = System.nanoTime();
         while (true) {
             int status = context.clientWaitSync(sync, flags, 0);
-            if (status != TIMEOUT_EXPIRED || System.nanoTime() >= deadline) {
+            if (status != TIMEOUT_EXPIRED || Long.compareUnsigned(
+                    System.nanoTime() - start, timeout) >= 0) {
                 return status;
             }
             context.flush();
