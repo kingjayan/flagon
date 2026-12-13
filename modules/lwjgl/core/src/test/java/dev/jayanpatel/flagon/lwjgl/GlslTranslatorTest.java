@@ -430,6 +430,39 @@ class GlslTranslatorTest {
     }
 
     @Test
+    void copiesOutputsIndexedByVariable() {
+        String fragment = GlslTranslator.toGlslEs("""
+                #version 330 core
+                layout(location = 0) out vec4 targets[2];
+                void main() {
+                    for (int i = 0; i < 2; i++) {
+                        targets[i] = vec4(float(i));
+                    }
+                }
+                """, ShaderStage.FRAGMENT);
+
+        assertTrue(fragment.contains("layout(location = 0) out vec4 targets[2]; "
+                + "vec4 flagonHeldtargets[2];"), fragment);
+        assertTrue(fragment.contains("flagonHeldtargets[i] = vec4(float(i));"), fragment);
+        assertTrue(fragment.contains("targets[1] = flagonHeldtargets[1];"), fragment);
+        assertTrue(fragment.contains("void flagon_main() {"), fragment);
+    }
+
+    @Test
+    void keepsOutputsIndexedByConstant() {
+        String fragment = GlslTranslator.toGlslEs("""
+                #version 330 core
+                layout(location = 0) out vec4 targets[2];
+                void main() {
+                    targets[0] = vec4(1.0);
+                }
+                """, ShaderStage.FRAGMENT);
+
+        assertFalse(fragment.contains("flagonHeld"), fragment);
+        assertTrue(fragment.contains("precision highp int;"), fragment);
+    }
+
+    @Test
     void rejectsNullSrc() {
         assertThrows(IllegalArgumentException.class,
                 () -> GlslTranslator.toGlslEs(null, ShaderStage.VERTEX));

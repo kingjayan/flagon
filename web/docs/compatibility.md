@@ -292,6 +292,7 @@ Flagon runs desktop GL 1.1 to 3.3 on WebGL 2.
 The translator rewrites desktop GLSL for WebGL 2:
 
 - A shader with `#version` becomes GLSL ES 3.00, and one without becomes GLSL ES 1.00.
+- A fragment output array that takes a variable index becomes a plain array, copied to the output after `main`.
 - Names that ES 3.00 reserves, such as `sample`, get a `flagon_` prefix.
 - Integer literals in float math become float literals.
 - A constant uniform initializer is set after the program links.

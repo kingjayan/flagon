@@ -65,13 +65,18 @@ public final class GlslTranslator {
         String floats = ImplicitFloats.rewrite(renamed, withoutComments(renamed));
         String floatsBare = withoutComments(floats);
         String body = BufferSamplers.rewrite(floats, floatsBare);
+        boolean fragment = stage == ShaderStage.FRAGMENT;
+        if (fragment) {
+            body = FragmentOutputs.rewrite(body, withoutComments(body));
+        }
         String bare = withoutComments(body);
         StringBuilder injected = new StringBuilder();
-        boolean fragment = stage == ShaderStage.FRAGMENT;
         if (fragment) {
             if (!declaresFloatPrecision(bare)) {
                 injected.append("precision highp float;\n");
             }
+            // a uniform must have one precision in both stages, and vertex ints are highp
+            injected.append("precision highp int;\n");
             injected.append(fragmentOutput(bare));
         }
         for (String sampler : IMPRECISE_SAMPLERS) {

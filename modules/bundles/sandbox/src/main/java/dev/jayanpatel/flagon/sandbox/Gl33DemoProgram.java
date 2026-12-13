@@ -19,8 +19,9 @@ public final class Gl33DemoProgram implements Program {
     private static final String VERTEX = """
             #version 330 core
             layout(location = 0) in vec2 position;
+            uniform int shift;
             void main() {
-                gl_Position = vec4(position, 0.0, 1.0);
+                gl_Position = vec4(position + float(shift), 0.0, 1.0);
             }
             """;
 
@@ -30,11 +31,13 @@ public final class Gl33DemoProgram implements Program {
                 vec4 tint;
             };
             uniform uint scale;
-            layout(location = 0) out vec4 first;
-            layout(location = 1) out vec4 second;
+            uniform int shift;
+            layout(location = 0) out vec4 targets[2];
             void main() {
-                first = tint * float(scale);
-                second = vec4(0.0, 1.0, 0.0, 1.0);
+                for (int at = 0; at < 2; at++) {
+                    targets[at + shift] = at == 0 ? tint * float(scale)
+                            : vec4(0.0, 1.0, 0.0, 1.0);
+                }
             }
             """;
 
