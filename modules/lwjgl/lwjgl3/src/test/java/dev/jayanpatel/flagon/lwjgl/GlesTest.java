@@ -142,6 +142,10 @@ class GlesTest {
         assertEquals(GL_TIMEOUT_EXPIRED, glClientWaitSync(sync, 0, 0));
         assertEquals(GL_ALREADY_SIGNALED, glClientWaitSync(sync, 0, 1_000_000_000L));
         assertEquals(3, polls[0]);
+        for (long timeout : new long[] {Long.MAX_VALUE, -1L}) {
+            polls[0] = 0;
+            assertEquals(GL_ALREADY_SIGNALED, glClientWaitSync(sync, 0, timeout));
+        }
     }
 
     @Test
