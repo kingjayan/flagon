@@ -211,7 +211,7 @@ class WriteResourcePackTest {
 
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         WriteResourcePack.write(WriteResourcePack.collect(resources), Map.of(),
-                new WriteResourcePack.Options(null, 10, List.of(), null), apart, bytes);
+                new WriteResourcePack.Options(null, 10, List.of(), List.of(), null), apart, bytes);
 
         ByteBuffer read = ByteBuffer.wrap(bytes.toByteArray());
         read.position(WriteResourcePack.MAGIC.length + 4);
@@ -256,6 +256,24 @@ class WriteResourcePackTest {
     }
 
     @Test
+    void keepsNegatedGlobsInside(@TempDir Path work) throws IOException {
+        Path resources = Files.createDirectory(work.resolve("in"));
+        Files.createDirectory(resources.resolve("lang"));
+        Files.writeString(resources.resolve("lang/en.json"), "english");
+        Files.writeString(resources.resolve("lang/de.json"), "deutsch");
+        var options = WriteResourcePack.Options.parse(new String[] {
+            "--apart-from=5", "--apart=lang/*, !lang/en.json"});
+
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        WriteResourcePack.write(WriteResourcePack.collect(resources), Map.of(), options,
+                work.resolve("app.files"), bytes);
+
+        Map<String, Integer> places = places(bytes.toByteArray());
+        assertEquals(WriteResourcePack.INSIDE, places.get("lang/en.json"));
+        assertEquals(WriteResourcePack.APART, places.get("lang/de.json"));
+    }
+
+    @Test
     void groupsResourcesOfOneKind(@TempDir Path work) throws IOException {
         Files.write(work.resolve("a.ogg"), vorbis(40));
         Files.writeString(work.resolve("b.txt"), "b");
@@ -277,7 +295,8 @@ class WriteResourcePackTest {
 
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         WriteResourcePack.write(WriteResourcePack.collect(work), Map.of(),
-                new WriteResourcePack.Options(null, 5, List.of(), null), work.resolve("apart"),
+                new WriteResourcePack.Options(null, 5, List.of(), List.of(), null),
+                work.resolve("apart"),
                 bytes);
 
         assertEquals(List.of("c.txt", "b.txt", "a.txt"),
