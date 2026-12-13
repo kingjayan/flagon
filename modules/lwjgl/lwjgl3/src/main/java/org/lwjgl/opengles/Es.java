@@ -62,8 +62,8 @@ final class Es {
         return context().getParameter(binding)[0] != 0;
     }
 
-    static byte[] bytes(Buffer data) {
-        return data == null ? null : Buffers.readRemaining(data);
+    static ByteBuffer bytes(Buffer data) {
+        return data == null ? null : Buffers.bytes(data);
     }
 
     static ShortBuffer wrap(short[] values) {
@@ -229,8 +229,8 @@ final class Es {
         if (clientIndices == 0) {
             clientIndices = context.createBuffer();
         }
-        byte[] bytes = bytes(indices);
-        int count = bytes.length / PixelSizes.component(type);
+        ByteBuffer bytes = bytes(indices);
+        int count = bytes.remaining() / PixelSizes.component(type);
         context.bindBuffer(ELEMENT_ARRAY_BUFFER, clientIndices);
         context.bufferData(ELEMENT_ARRAY_BUFFER, bytes, STREAM_DRAW);
         if (instances >= 0) {

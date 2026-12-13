@@ -135,7 +135,8 @@ public final class StagingArrays {
             if (skip(slot, hash(data, elements, offset), emptied)) {
                 return;
             }
-            device.bufferSubData(BufferTarget.ARRAY, offset, data, elements);
+            device.bufferSubData(BufferTarget.ARRAY, offset,
+                    raw.duplicate().limit(toElement).position(fromElement));
         } else {
             throw new IllegalArgumentException(
                     "unsupported buffer type " + client.getClass().getName());

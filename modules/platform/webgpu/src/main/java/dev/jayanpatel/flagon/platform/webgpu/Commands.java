@@ -1,6 +1,7 @@
 package dev.jayanpatel.flagon.platform.webgpu;
 
 import dev.jayanpatel.flagon.platform.browser.js.JsArrays;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import org.teavm.jso.JSObject;
 
@@ -21,7 +22,7 @@ final class Commands {
     Task passEnding;
     // bumped on every submit; resources remember the epoch that last used them
     int epoch = 1;
-    private byte[] arena = new byte[ARENA_START];
+    private ByteBuffer arena = ByteBuffer.allocateDirect(ARENA_START);
     private int arenaUsed;
     private JSObject arenaBuffer;
     // bumped when the arena buffer is replaced, so cached bind groups go stale
@@ -38,7 +39,7 @@ final class Commands {
     Commands(JSObject device) {
         this.device = device;
         this.queue = Gpu.queue(device);
-        arenaBuffer = createArena(arena.length);
+        arenaBuffer = createArena(arena.capacity());
     }
 
     private JSObject createArena(int size) {
@@ -62,7 +63,7 @@ final class Commands {
     }
 
     int arenaSize() {
-        return arena.length;
+        return arena.capacity();
     }
 
     // ends any open pass so copies can be recorded
@@ -83,11 +84,11 @@ final class Commands {
 
     // makes room for allocations of this many bytes without a flush in between
     void reserve(int bytes) {
-        if (aligned(arenaUsed) + bytes > arena.length) {
+        if (aligned(arenaUsed) + bytes > arena.capacity()) {
             if (encoder != null || arenaUsed > 0) {
                 flush();
             }
-            if (bytes > arena.length) {
+            if (bytes > arena.capacity()) {
                 grow(bytes);
             }
         }
@@ -106,23 +107,37 @@ final class Commands {
     }
 
     private void grow(int needed) {
-        int size = arena.length;
+        int size = arena.capacity();
         while (size < needed) {
             size *= 2;
         }
-        arena = new byte[size];
+        arena = ByteBuffer.allocateDirect(size);
         doomed.add(arenaBuffer);
         arenaBuffer = createArena(size);
         arenaGeneration++;
     }
 
-    byte[] arenaBytes() {
-        return arena;
+    int stage(byte[] data) {
+        int at = allocate(Math.max(4, (data.length + 3) & ~3));
+        arena.position(at).put(data);
+        return at;
     }
 
-    int stage(byte[] data, int offset, int length) {
-        int at = allocate(Math.max(4, (length + 3) & ~3));
-        System.arraycopy(data, offset, arena, at, length);
+    int stage(ByteBuffer data) {
+        int at = allocate(Math.max(4, (data.remaining() + 3) & ~3));
+        arena.position(at).put(data.duplicate());
+        return at;
+    }
+
+    // tightly packed rows, spread to the row pitch a texture copy needs
+    int stageRows(ByteBuffer data, int bytesPerRow, int pitch, int rows) {
+        int at = allocate(pitch * rows);
+        ByteBuffer source = data.duplicate();
+        for (int row = 0; row < rows; row++) {
+            int from = data.position() + row * bytesPerRow;
+            source.limit(from + bytesPerRow).position(from);
+            arena.position(at + row * pitch).put(source);
+        }
         return at;
     }
 
@@ -151,7 +166,7 @@ final class Commands {
             endPass();
         }
         if (arenaUsed > 0) {
-            Gpu.writeBuffer(queue, arenaBuffer, 0, JsArrays.bytes(arena, arenaUsed), 0,
+            Gpu.writeBuffer(queue, arenaBuffer, 0, JsArrays.bytes(arena.position(0)), 0,
                     (arenaUsed + 3) & ~3);
             arenaUsed = 0;
         }

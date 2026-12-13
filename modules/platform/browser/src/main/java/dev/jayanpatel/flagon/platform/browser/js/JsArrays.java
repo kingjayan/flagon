@@ -32,6 +32,24 @@ public final class JsArrays {
         return Int8Array.create(whole.getBuffer(), whole.getByteOffset(), length);
     }
 
+    // position to limit; direct buffers are not copied, so use the view before memory can grow
+    public static Int8Array bytes(ByteBuffer values) {
+        if (values.isDirect()) {
+            Int8Array whole = Int8Array.fromJavaBuffer(values);
+            return new Int8Array(whole.getBuffer(), whole.getByteOffset() + values.position(),
+                    values.remaining());
+        }
+        if (copies() || !values.hasArray()) {
+            byte[] copied = new byte[values.remaining()];
+            values.duplicate().get(copied);
+            return bytes(copied, copied.length);
+        }
+        Int8Array whole = Int8Array.fromJavaArray(values.array());
+        return new Int8Array(whole.getBuffer(),
+                whole.getByteOffset() + values.arrayOffset() + values.position(),
+                values.remaining());
+    }
+
     public static Float32Array floats(float[] values, int length) {
         require(length, values.length);
         if (copies()) {
@@ -48,16 +66,6 @@ public final class JsArrays {
         }
         Float32Array whole = Float32Array.fromJavaArray(values);
         return Float32Array.create(whole.getBuffer(), whole.getByteOffset(), length);
-    }
-
-    public static Uint8Array unsignedBytes(byte[] values, int length) {
-        require(length, values.length);
-        if (copies()) {
-            return Uint8Array.create(Int8Array.copyFromJavaArray(prefix(values, length))
-                    .getBuffer());
-        }
-        Int8Array whole = Int8Array.fromJavaArray(values);
-        return Uint8Array.create(whole.getBuffer(), whole.getByteOffset(), length);
     }
 
     public static Int32Array ints(int[] values, int length) {

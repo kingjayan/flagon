@@ -23,6 +23,7 @@ import dev.jayanpatel.flagon.platform.graphics.StencilOp;
 import dev.jayanpatel.flagon.platform.graphics.TextureFilter;
 import dev.jayanpatel.flagon.platform.graphics.TextureWrap;
 import dev.jayanpatel.flagon.platform.graphics.Winding;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.BitSet;
 import org.teavm.jso.JSBody;
@@ -296,30 +297,28 @@ final class WebGpuGraphicsDevice implements ScreenDevice {
     }
 
     @Override
-    public void bufferData(BufferTarget target, byte[] data, int length, BufferUsage usage) {
-        es.bufferData(target(target), length == data.length ? data
-                : Arrays.copyOf(data, length), usage(usage));
+    public void bufferData(BufferTarget target, ByteBuffer data, BufferUsage usage) {
+        es.bufferData(target(target), data, usage(usage));
     }
 
     @Override
     public void bufferData(BufferTarget target, float[] data, int length, BufferUsage usage) {
-        es.bufferData(target(target), bytes(data, length), usage(usage));
+        es.bufferData(target(target), ByteBuffer.wrap(bytes(data, length)), usage(usage));
     }
 
     @Override
     public void bufferData(BufferTarget target, int[] data, int length, BufferUsage usage) {
-        es.bufferData(target(target), bytes(data, length), usage(usage));
+        es.bufferData(target(target), ByteBuffer.wrap(bytes(data, length)), usage(usage));
     }
 
     @Override
-    public void bufferSubData(BufferTarget target, int offsetInBytes, byte[] data, int length) {
-        es.bufferSubData(target(target), offsetInBytes, length == data.length ? data
-                : Arrays.copyOf(data, length));
+    public void bufferSubData(BufferTarget target, int offsetInBytes, ByteBuffer data) {
+        es.bufferSubData(target(target), offsetInBytes, data);
     }
 
     @Override
     public void bufferSubData(BufferTarget target, int offsetInBytes, float[] data, int length) {
-        es.bufferSubData(target(target), offsetInBytes, bytes(data, length));
+        es.bufferSubData(target(target), offsetInBytes, ByteBuffer.wrap(bytes(data, length)));
     }
 
     private static byte[] bytes(float[] values, int count) {
@@ -666,22 +665,23 @@ final class WebGpuGraphicsDevice implements ScreenDevice {
         }
     }
 
-    private static void requirePixels(int width, int height, byte[] rgba) {
+    private static void requirePixels(int width, int height, ByteBuffer rgba) {
         int needed = width * height * 4;
-        if (rgba.length < needed) {
-            throw new IllegalArgumentException("need " + needed + " bytes, got " + rgba.length);
+        if (rgba.remaining() < needed) {
+            throw new IllegalArgumentException("need " + needed + " bytes, got "
+                    + rgba.remaining());
         }
     }
 
     @Override
-    public void textureImage(int level, int width, int height, byte[] rgba) {
+    public void textureImage(int level, int width, int height, ByteBuffer rgba) {
         requirePixels(width, height, rgba);
         es.texImage2D(Gl.TEXTURE_2D, level, Gl.RGBA, width, height, 0, Gl.RGBA,
                 Gl.UNSIGNED_BYTE, rgba);
     }
 
     @Override
-    public void textureSubImage(int level, int x, int y, int width, int height, byte[] rgba) {
+    public void textureSubImage(int level, int x, int y, int width, int height, ByteBuffer rgba) {
         requirePixels(width, height, rgba);
         es.texSubImage2D(Gl.TEXTURE_2D, level, x, y, width, height, Gl.RGBA, Gl.UNSIGNED_BYTE,
                 rgba);
@@ -895,7 +895,7 @@ final class WebGpuGraphicsDevice implements ScreenDevice {
     @Override
     public void textureStorage(int level, int width, int height) {
         es.texImage2D(Gl.TEXTURE_2D, level, Gl.RGBA, width, height, 0, Gl.RGBA,
-                Gl.UNSIGNED_BYTE, (byte[]) null);
+                Gl.UNSIGNED_BYTE, (ByteBuffer) null);
     }
 
     @Override

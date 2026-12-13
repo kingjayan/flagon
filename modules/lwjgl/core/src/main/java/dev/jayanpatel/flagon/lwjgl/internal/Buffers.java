@@ -47,6 +47,20 @@ public final class Buffers {
         return bytes;
     }
 
+    // position to limit as bytes; shares memory with byte buffers and, on wasm, direct buffers
+    public static ByteBuffer bytes(Buffer source) {
+        if (source instanceof ByteBuffer bytes) {
+            return bytes;
+        }
+        int size = elementSize(source);
+        ByteBuffer view = Addresses.linearBytes(source, source.position() * size,
+                source.remaining() * size);
+        if (view != null) {
+            return view;
+        }
+        return ByteBuffer.wrap(readRemaining(source));
+    }
+
     public static void write(Buffer target, byte[] bytes) {
         ByteBuffer source = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
         int at = target.position();

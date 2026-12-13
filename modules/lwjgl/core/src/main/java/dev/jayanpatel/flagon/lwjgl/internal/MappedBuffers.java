@@ -58,9 +58,8 @@ public final class MappedBuffers {
 
     private static void upload(EsContext context, int target, Mapping mapping, int from,
                                int length) {
-        byte[] bytes = new byte[length];
-        mapping.data().duplicate().clear().position(from).get(bytes);
-        context.bufferSubData(target, mapping.offset() + from, bytes);
+        context.bufferSubData(target, mapping.offset() + from,
+                mapping.data().duplicate().clear().position(from).limit(from + length));
     }
 
     public static long parameter(int target, int name) {

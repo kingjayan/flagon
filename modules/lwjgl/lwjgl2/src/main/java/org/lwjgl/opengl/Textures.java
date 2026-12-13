@@ -78,10 +78,9 @@ final class Textures {
                             : GL11C.readRgba(pixels, width, height, format, "glTexImage2D"));
             return;
         }
-        byte[] data = pixels == null ? null : remaining(pixels);
         setUnpack(true);
         es().texImage2D(target, level, sized(internalFormat, type), width, height, 0, format,
-                pixelType(internalFormat, type), data);
+                pixelType(internalFormat, type), pixels);
         setUnpack(false);
     }
 
@@ -104,9 +103,8 @@ final class Textures {
                     GL11C.readRgba(pixels, width, height, format, "glTexSubImage2D"));
             return;
         }
-        byte[] data = remaining(pixels);
         setUnpack(true);
-        es().texSubImage2D(target, level, x, y, width, height, format, type, data);
+        es().texSubImage2D(target, level, x, y, width, height, format, type, pixels);
         setUnpack(false);
     }
 
@@ -194,12 +192,6 @@ final class Textures {
         boolean depth = internalFormat == DEPTH_COMPONENT || internalFormat == DEPTH_COMPONENT32
                 || internalFormat == DEPTH_COMPONENT24;
         return depth && type == GL11C.GL_UNSIGNED_BYTE ? GL11C.GL_UNSIGNED_INT : type;
-    }
-
-    private static byte[] remaining(ByteBuffer pixels) {
-        byte[] bytes = new byte[pixels.remaining()];
-        pixels.duplicate().get(bytes);
-        return bytes;
     }
 
     private static EsContext es() {
