@@ -13,7 +13,6 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: Fiber.jspi() reports the jspi build
 package org.teavm.backend.wasm.transformation;
 
 import org.teavm.model.AccessLevel;
@@ -38,7 +37,6 @@ public class EntryPointTransformation implements ClassHolderTransformer {
     private static final MethodDescriptor MAIN_METHOD = new MethodDescriptor("main", String[].class, void.class);
     private String entryPoint;
     private String entryPointName;
-    private boolean jspi;
     private boolean wasi;
 
     public void setEntryPoint(String entryPoint) {
@@ -47,10 +45,6 @@ public class EntryPointTransformation implements ClassHolderTransformer {
 
     public void setEntryPointName(String entryPointName) {
         this.entryPointName = entryPointName;
-    }
-
-    public void setJspi(boolean jspi) {
-        this.jspi = jspi;
     }
 
     public void setWasi(boolean wasi) {
@@ -70,11 +64,6 @@ public class EntryPointTransformation implements ClassHolderTransformer {
             var pe = ProgramEmitter.create(setCurrentThread, context.getHierarchy());
             pe.invoke(Thread.class, "setCurrentThread", pe.var(1, Thread.class));
             pe.exit();
-
-            var jspiMethod = cls.getMethod(new MethodDescriptor("jspi", boolean.class));
-            jspiMethod.getModifiers().remove(ElementModifier.NATIVE);
-            pe = ProgramEmitter.create(jspiMethod, context.getHierarchy());
-            pe.constant(jspi ? 1 : 0).returnValue();
 
             var mainMethod = getMainMethod(context.getHierarchy().getClassSource().get(entryPoint));
             if (mainMethod == null) {

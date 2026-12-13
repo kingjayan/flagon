@@ -13,7 +13,8 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: with flagon.jspi, pausable code stays whole for Fiber
+// flagon: with flagon.jspi, pausable code stays whole for Fiber; with flagon.jspi.output, one analysis
+// serves that module too
 package org.teavm.backend.wasm;
 
 import java.io.IOException;
@@ -24,8 +25,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -86,19 +89,27 @@ import org.teavm.model.ClassHolderTransformer;
 import org.teavm.model.ElementModifier;
 import org.teavm.model.ListableClassHolderSource;
 import org.teavm.model.ListableClassReaderSource;
+import org.teavm.model.MethodHolder;
 import org.teavm.model.MethodReader;
 import org.teavm.model.MethodReference;
 import org.teavm.model.Program;
+import org.teavm.model.analysis.NullnessInformation;
+import org.teavm.model.instructions.IntegerConstantInstruction;
+import org.teavm.model.instructions.InvokeInstruction;
 import org.teavm.model.lowlevel.Characteristics;
 import org.teavm.model.lowlevel.LowLevelNullCheckFilter;
+import org.teavm.model.optimization.ConstantConditionElimination;
 import org.teavm.model.optimization.InliningFilterFactory;
+import org.teavm.model.optimization.UnreachableBasicBlockEliminator;
 import org.teavm.model.transformation.BoundCheckInsertion;
 import org.teavm.model.transformation.DivisionCheckInsertion;
 import org.teavm.model.transformation.NullCheckInsertion;
 import org.teavm.model.util.AsyncMethodFinder;
+import org.teavm.model.util.ProgramUtils;
 import org.teavm.model.util.VariableCategoryProvider;
 import org.teavm.reflection.AnnotationGenerationHelper;
 import org.teavm.reflection.ReflectionDependencyListener;
+import org.teavm.runtime.Fiber;
 import org.teavm.runtime.heap.Heap;
 import org.teavm.vm.BuildTarget;
 import org.teavm.vm.TeaVMTarget;
@@ -125,7 +136,10 @@ public class WasmGCTarget implements TeaVMTarget, TeaVMWasmGCHost {
     private boolean sharedBuffer;
     private List<WasmGCCustomTypeMapperFactory> customTypeMapperFactories = new ArrayList<>();
     private EntryPointTransformation entryPointTransformation = new EntryPointTransformation();
+    private static final MethodReference IS_JSPI = new MethodReference(Fiber.class, "jspi", boolean.class);
+
     private boolean jspi;
+    private String jspiOutput;
     private boolean wasi;
     private final WasiTransformation wasiTransformation = new WasiTransformation();
     private List<Supplier<Collection<MethodReference>>> additionalMethodsOnCallSites = new ArrayList<>();
@@ -228,7 +242,7 @@ public class WasmGCTarget implements TeaVMTarget, TeaVMWasmGCHost {
     public void contributeDependencies(DependencyAnalyzer dependencyAnalyzer) {
         // runs after analysis ran the transformers
         jspi = Boolean.parseBoolean(dependencyAnalyzer.extensionEnvironment().property("flagon.jspi"));
-        entryPointTransformation.setJspi(jspi);
+        jspiOutput = dependencyAnalyzer.extensionEnvironment().property("flagon.jspi.output");
         // flagon: flagon.wasi imports only wasi preview 1
         wasi = Boolean.parseBoolean(dependencyAnalyzer.extensionEnvironment().property("flagon.wasi"));
         entryPointTransformation.setWasi(wasi);
@@ -313,7 +327,13 @@ public class WasmGCTarget implements TeaVMTarget, TeaVMWasmGCHost {
         var failure = new Throwable[1];
         var thread = new Thread(null, () -> {
             try {
-                emitOnThread(classes, buildTarget, outputName);
+                var pausing = methodsAskingForJspi(classes);
+                fixJspi(pausing, jspi);
+                emitOnThread(classes, buildTarget, outputName, jspi);
+                if (jspiOutput != null && !jspiOutput.isEmpty()) {
+                    fixJspi(pausing, true);
+                    emitOnThread(classes, buildTarget, jspiOutput, true);
+                }
             } catch (Throwable e) {
                 failure[0] = e;
             }
@@ -336,8 +356,54 @@ public class WasmGCTarget implements TeaVMTarget, TeaVMWasmGCHost {
         }
     }
 
-    private void emitOnThread(ListableClassHolderSource classes, BuildTarget buildTarget, String outputName)
-            throws IOException {
+    private static Map<MethodHolder, Program> methodsAskingForJspi(ListableClassHolderSource classes) {
+        var found = new LinkedHashMap<MethodHolder, Program>();
+        for (var className : classes.getClassNames()) {
+            for (var method : classes.get(className).getMethods()) {
+                if (method.getProgram() != null && asksForJspi(method.getProgram())) {
+                    found.put(method, method.getProgram());
+                }
+            }
+        }
+        return found;
+    }
+
+    private static boolean asksForJspi(Program program) {
+        for (var block : program.getBasicBlocks()) {
+            for (var instruction : block) {
+                if (instruction instanceof InvokeInstruction invoke && invoke.getMethod().equals(IS_JSPI)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // the branch a module never takes must not pull in its imports
+    private static void fixJspi(Map<MethodHolder, Program> methods, boolean jspi) {
+        for (var entry : methods.entrySet()) {
+            var program = ProgramUtils.copy(entry.getValue());
+            for (var block : program.getBasicBlocks()) {
+                for (var instruction : block) {
+                    if (instruction instanceof InvokeInstruction invoke && invoke.getMethod().equals(IS_JSPI)) {
+                        var constant = new IntegerConstantInstruction();
+                        constant.setConstant(jspi ? 1 : 0);
+                        constant.setReceiver(invoke.getReceiver());
+                        constant.setLocation(invoke.getLocation());
+                        invoke.replace(constant);
+                    }
+                }
+            }
+            var nullness = NullnessInformation.build(program, entry.getKey().getDescriptor());
+            new ConstantConditionElimination().optimize(nullness, null, program);
+            nullness.dispose();
+            new UnreachableBasicBlockEliminator().optimize(program, entry.getKey().parameterCount());
+            entry.getKey().setProgram(program);
+        }
+    }
+
+    private void emitOnThread(ListableClassHolderSource classes, BuildTarget buildTarget, String outputName,
+            boolean jspi) throws IOException {
         var module = new WasmModule();
         if (wasi) {
             module.memoryExportName = "memory";
