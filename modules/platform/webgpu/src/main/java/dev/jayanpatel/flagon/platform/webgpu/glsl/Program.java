@@ -102,6 +102,8 @@ public final class Program {
     public static final class Block {
         public final String name;
         public final int size;
+        // size without the padding after the last member
+        public final int minSize;
         public final List<Integer> uniforms = new ArrayList<>();
         public boolean vertex;
         public boolean fragment;
@@ -109,9 +111,10 @@ public final class Program {
         public final int index;
         final List<Variable> members;
 
-        Block(String name, int size, int index, List<Variable> members) {
+        Block(String name, int minSize, int index, List<Variable> members) {
             this.name = name;
-            this.size = size;
+            this.minSize = minSize;
+            this.size = Std140.roundUp(minSize, 16);
             this.index = index;
             this.members = members;
         }
@@ -628,12 +631,12 @@ public final class Program {
                 continue;
             }
             int count = Math.max(block.arraySize, 1);
-            int size = blockSize(block.members);
+            int minSize = minSize(block.members);
             int first = blocks.size();
             for (int element = 0; element < count; element++) {
                 String name = block.arraySize == 0 ? block.name
                         : block.name + "[" + element + "]";
-                Block reflected = new Block(name, size, blocks.size(), block.members);
+                Block reflected = new Block(name, minSize, blocks.size(), block.members);
                 reflected.vertex = pair[0] != null && pair[0].used;
                 reflected.fragment = pair[1] != null && pair[1].used;
                 blocks.add(reflected);
@@ -672,13 +675,13 @@ public final class Program {
         return true;
     }
 
-    private static int blockSize(List<Variable> members) {
+    private static int minSize(List<Variable> members) {
         int offset = 0;
         for (Variable member : members) {
             offset = Std140.roundUp(offset, Std140.align(member.type))
                     + Std140.size(member.type, member.rowMajor);
         }
-        return Std140.roundUp(Math.max(offset, 16), 16);
+        return offset;
     }
 
     String blockName(String name, int element) {
@@ -694,13 +697,12 @@ public final class Program {
                 StringBuilder text = new StringBuilder("struct ").append(type).append(" {\n");
                 int offset = 0;
                 List<Variable> members = block.members;
-                int total = blockSize(members);
                 for (int index = 0; index < members.size(); index++) {
                     Variable member = members.get(index);
                     offset = Std140.roundUp(offset, Std140.align(member.type));
                     int end = index + 1 < members.size()
                             ? Std140.roundUp(offset + Std140.size(member.type, member.rowMajor),
-                            Std140.align(members.get(index + 1).type)) : total;
+                            Std140.align(members.get(index + 1).type)) : block.size;
                     text.append("  @align(").append(Std140.align(member.type)).append(") @size(")
                             .append(end - offset).append(") f_").append(member.name)
                             .append(": ").append(Std140.storage(member.type, member.rowMajor,

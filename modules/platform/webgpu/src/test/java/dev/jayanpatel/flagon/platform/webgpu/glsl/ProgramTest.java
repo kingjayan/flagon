@@ -100,6 +100,26 @@ class ProgramTest {
     }
 
     @Test
+    void dropsPaddingAfterLastMember() {
+        String vertex = """
+                #version 300 es
+                layout(std140) uniform Sprite {
+                    mat4 placement;
+                    int level;
+                };
+                in vec4 position;
+                out vec2 v_uv;
+                void main() {
+                    v_uv = position.xy;
+                    gl_Position = placement * position * float(level);
+                }
+                """;
+        Program.Block block = link(vertex, FRAGMENT).blocks.get(0);
+        assertEquals(68, block.minSize);
+        assertEquals(80, block.size);
+    }
+
+    @Test
     void writesModules() {
         Program program = link(VERTEX, FRAGMENT);
         int[] kinds = new int[program.attributes.size()];

@@ -647,7 +647,8 @@ final class Renderer {
             long available = gl.uniformSizes[binding] < 0 || buffer == null
                     ? (buffer == null ? 0 : buffer.size - offset) : gl.uniformSizes[binding];
             if (buffer == null || buffer.gpu == null
-                    || Math.min(available, buffer.size - offset) < linked.blocks.get(index).size) {
+                    || Math.min(available, buffer.size - offset)
+                    < linked.blocks.get(index).minSize) {
                 gl.error(Gl.INVALID_OPERATION);
                 return;
             }
