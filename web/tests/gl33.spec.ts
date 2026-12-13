@@ -19,6 +19,7 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('gl33: sampler filter nearest true');
             await expect(log).toContainText('gl33: samples passed 1');
             await expect(log).toContainText('gl33: fence signaled true');
+            await expect(log).toContainText('gl33: textures read 64 255 20 30');
             await expect(log).toContainText('gl33: blit reads 255 0 0 255');
             await expect(log).toContainText('gl33: no gl errors');
             await expect(log).toContainText('gl33: done');

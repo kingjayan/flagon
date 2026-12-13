@@ -881,6 +881,10 @@ public class GL11 extends GL11C {
         }
     }
     public static void glGenerateMipmap(int target) {
+        if (Textures.isCube(target)) {
+            es().generateMipmap(target);
+            return;
+        }
         requireTexture2D(target, "glGenerateMipmap");
         state().refuseWhileRecording("glGenerateMipmap");
         device().generateMipmap();

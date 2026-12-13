@@ -229,8 +229,9 @@ public class GL32C extends GL31 {
     }
 
     public static long glGetBufferParameteri64(int target, int pname) {
-        long mapped = MappedBuffers.parameter(target, pname);
-        return mapped >= 0 ? mapped : es().getBufferParameter(target, pname);
+        int held = bound(target);
+        long mapped = MappedBuffers.parameter(held, pname);
+        return mapped >= 0 ? mapped : es().getBufferParameter(held, pname);
     }
 
     public static void glGetBufferParameteri64v(int target, int pname, LongBuffer params) {

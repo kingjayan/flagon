@@ -38,6 +38,21 @@ public final class Gl33DemoProgram implements Program {
             }
             """;
 
+    private static final String TEXTURED = """
+            #version 330 core
+            uniform samplerCube faces;
+            uniform sampler2DShadow depths;
+            uniform samplerBuffer texels;
+            uniform sampler2D cropped;
+            out vec4 color;
+            void main() {
+                float near = texture(depths, vec3(0.5, 0.5, 0.25));
+                float far = texture(depths, vec3(0.5, 0.5, 0.75));
+                color = vec4(texture(faces, vec3(0.0, 1.0, 0.0)).g, near - far,
+                        texelFetch(texels, 1).r, texture(cropped, vec2(0.5)).r);
+            }
+            """;
+
     private ConsoleSink console;
 
     @Override
@@ -62,7 +77,7 @@ public final class Gl33DemoProgram implements Program {
         glfwMakeContextCurrent(window);
         GL.createCapabilities();
 
-        int program = link();
+        int program = link(FRAGMENT);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer linked = stack.mallocInt(1);
             glGetProgramiv(program, GL_LINK_STATUS, linked);
@@ -105,6 +120,7 @@ public final class Gl33DemoProgram implements Program {
         sampler();
         query();
         fence();
+        textures();
 
         glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
@@ -184,6 +200,94 @@ public final class Gl33DemoProgram implements Program {
         glDeleteQueries(query);
     }
 
+    private void textures() {
+        int program = link(TEXTURED);
+        glUseProgram(program);
+        String[] names = {"faces", "depths", "texels", "cropped"};
+        for (int unit = 0; unit < names.length; unit++) {
+            glUniform1i(glGetUniformLocation(program, names[unit]), unit);
+        }
+        glActiveTexture(GL_TEXTURE0);
+        cubeMap();
+        glActiveTexture(GL_TEXTURE1);
+        depthTexture();
+        glActiveTexture(GL_TEXTURE2);
+        textureBuffer();
+        glActiveTexture(GL_TEXTURE3);
+        croppedTexture();
+
+        glBindFramebuffer(GL_FRAMEBUFFER, glGenFramebuffers());
+        int target = glGenTextures();
+        glActiveTexture(GL_TEXTURE4);
+        glBindTexture(GL_TEXTURE_2D, target);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SIZE, SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                (ByteBuffer) null);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target, 0);
+        draw();
+        console.info("gl33: textures read " + pixel());
+        glActiveTexture(GL_TEXTURE0);
+    }
+
+    private static void cubeMap() {
+        glBindTexture(GL_TEXTURE_CUBE_MAP, glGenTextures());
+        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+        int pixels = glGenBuffers();
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pixels);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            ByteBuffer faces = stack.malloc(6 * 4);
+            for (int face = 0; face < 6; face++) {
+                faces.putInt(face * 4, face << 13);
+            }
+            glBufferData(GL_PIXEL_UNPACK_BUFFER, faces, GL_STATIC_DRAW);
+        }
+        for (int face = 0; face < 6; face++) {
+            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGBA8, 1, 1, 0, GL_RGBA,
+                    GL_UNSIGNED_BYTE, face * 4L);
+        }
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    }
+
+    private static void depthTexture() {
+        int depths = glGenTextures();
+        glBindTexture(GL_TEXTURE_2D, depths);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32, 1, 1, 0, GL_DEPTH_COMPONENT,
+                GL_FLOAT, (ByteBuffer) null);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+        glBindFramebuffer(GL_FRAMEBUFFER, glGenFramebuffers());
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depths, 0);
+        glClearDepth(0.5);
+        glClear(GL_DEPTH_BUFFER_BIT);
+    }
+
+    private static void textureBuffer() {
+        int buffer = glGenBuffers();
+        glBindBuffer(GL_TEXTURE_BUFFER, buffer);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            glBufferData(GL_TEXTURE_BUFFER, stack.bytes((byte) 10, (byte) 20), GL_STATIC_DRAW);
+        }
+        glBindTexture(GL_TEXTURE_BUFFER, glGenTextures());
+        glTexBuffer(GL_TEXTURE_BUFFER, GL_R8, buffer);
+    }
+
+    private static void croppedTexture() {
+        glBindTexture(GL_TEXTURE_2D, glGenTextures());
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 3);
+        glPixelStorei(GL_UNPACK_SKIP_ROWS, 1);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, 2);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, 1, 1, 0, GL_RED, GL_UNSIGNED_BYTE,
+                    stack.bytes((byte) 1, (byte) 2, (byte) 3, (byte) 4, (byte) 5, (byte) 30));
+        }
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+    }
+
     private void fence() {
         long sync = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
         int status = glClientWaitSync(sync, GL_SYNC_FLUSH_COMMANDS_BIT, 2_000_000_000L);
@@ -201,10 +305,10 @@ public final class Gl33DemoProgram implements Program {
         }
     }
 
-    private static int link() {
+    private static int link(String fragmentSource) {
         int program = glCreateProgram();
         glAttachShader(program, compile(GL_VERTEX_SHADER, VERTEX));
-        glAttachShader(program, compile(GL_FRAGMENT_SHADER, FRAGMENT));
+        glAttachShader(program, compile(GL_FRAGMENT_SHADER, fragmentSource));
         glLinkProgram(program);
         return program;
     }

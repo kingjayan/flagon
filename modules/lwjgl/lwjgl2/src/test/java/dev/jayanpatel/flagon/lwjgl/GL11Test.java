@@ -434,26 +434,6 @@ class GL11Test {
     }
 
     @Test
-    void namesBadFormat() {
-        java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(4);
-
-        UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
-                () -> GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, 0x1902, 1, 1, 0,
-                        0x1902, GL11.GL_UNSIGNED_BYTE, pixels));
-        assertTrue(failure.getMessage().contains("format 0x1902"), failure.getMessage());
-    }
-
-    @Test
-    void namesBadType() {
-        java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(4);
-
-        UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
-                () -> GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, 1, 1, 0,
-                        GL11.GL_RGBA, GL11.GL_FLOAT, pixels));
-        assertTrue(failure.getMessage().contains("GL_UNSIGNED_BYTE"), failure.getMessage());
-    }
-
-    @Test
     void uploadsIntTex() {
         java.nio.IntBuffer pixels = org.lwjgl.BufferUtils.createIntBuffer(2);
         pixels.put(0xFF112233).put(0xFF445566);
@@ -1050,7 +1030,8 @@ class GL11Test {
     @Test
     void rejectsExtraUnit() {
         assertThrows(UnsupportedOperationException.class,
-                () -> org.lwjgl.opengl.GL13.glActiveTexture(org.lwjgl.opengl.GL13.GL_TEXTURE5));
+                () -> org.lwjgl.opengl.GL13.glActiveTexture(
+                        org.lwjgl.opengl.GL13.GL_TEXTURE0 + 32));
         assertThrows(IllegalArgumentException.class,
                 () -> org.lwjgl.opengl.GL13.glActiveTexture(0));
     }

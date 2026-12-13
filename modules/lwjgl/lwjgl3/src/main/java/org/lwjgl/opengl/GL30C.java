@@ -310,9 +310,13 @@ public class GL30C extends GL21 {
         Framebuffers.renderbufferStorage(target, format, width, height, "glRenderbufferStorage");
     }
     public static void glGenerateMipmap(int target) {
+        if (target == GL_TEXTURE_CUBE_MAP) {
+            es().generateMipmap(target);
+            return;
+        }
         if (target != GL_TEXTURE_2D) {
             throw new UnsupportedOperationException(
-                    "glGenerateMipmap emulates GL_TEXTURE_2D only, got 0x"
+                    "glGenerateMipmap emulates GL_TEXTURE_2D and GL_TEXTURE_CUBE_MAP only, got 0x"
                             + Integer.toHexString(target));
         }
         GLState.get().device().generateMipmap();
@@ -514,7 +518,7 @@ public class GL30C extends GL21 {
     }
 
     public static ByteBuffer glMapBufferRange(int target, long offset, long length, int access) {
-        return MappedBuffers.map(device().es(), target, offset, length, access);
+        return MappedBuffers.map(device().es(), bound(target), offset, length, access);
     }
 
     public static ByteBuffer glMapBufferRange(int target, long offset, long length, int access,
@@ -548,7 +552,7 @@ public class GL30C extends GL21 {
     }
 
     public static void glFlushMappedBufferRange(int target, long offset, long length) {
-        MappedBuffers.flush(device().es(), target, offset, length);
+        MappedBuffers.flush(device().es(), bound(target), offset, length);
     }
 
     public static void glGetIntegeri_v(int target, int index, IntBuffer data) {

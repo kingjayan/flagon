@@ -1,13 +1,16 @@
 package dev.jayanpatel.flagon.lwjgl;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.jayanpatel.flagon.lwjgl.internal.Framebuffers;
 import dev.jayanpatel.flagon.lwjgl.internal.GLState;
 import dev.jayanpatel.flagon.platform.graphics.EsContext;
 import java.lang.reflect.Proxy;
+import java.nio.ByteBuffer;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -198,6 +201,82 @@ class CoreProfileTest {
                 es.calls.toString());
         assertTrue(es.calls.contains("texSubImage2D 3553 0 0 0 2048 1 36244 5124 0"));
         assertTrue(es.calls.contains("texSubImage2D 3553 0 0 1 2 1 36244 5124 8192"));
+    }
+
+    @Test
+    void keepsTextureBufferApartFromCopyWrite() {
+        RecordingEs es = new RecordingEs();
+        device.es = es.context;
+        GL31.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, 7);
+        GL31.glBindBuffer(GL31.GL_TEXTURE_BUFFER, 8);
+        es.calls.clear();
+        GL31.glBufferData(GL31.GL_COPY_WRITE_BUFFER, 4, GL31.GL_STATIC_DRAW);
+        GL31.glBufferData(GL31.GL_TEXTURE_BUFFER, 8, GL31.GL_STATIC_DRAW);
+        GL31.glBindBuffer(GL31.GL_TEXTURE_BUFFER, 0);
+        assertEquals(List.of("bindBuffer 36663 7", "bufferData 36663 4 35044",
+                "bindBuffer 36663 8", "bufferData 36663 8 35044", "bindBuffer 36663 7"), es.calls);
+        GL31.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, 0);
+    }
+
+    @Test
+    void bindsTexturesPastFixedUnits() {
+        GL30.glActiveTexture(GL30.GL_TEXTURE0 + 9);
+        GL30.glBindTexture(GL30.GL_TEXTURE_2D, device.createTexture());
+        assertFalse(GL30.glIsEnabled(GL30.GL_TEXTURE_2D));
+        assertThrows(UnsupportedOperationException.class,
+                () -> GL30.glEnable(GL30.GL_TEXTURE_2D));
+        GL30.glActiveTexture(GL30.GL_TEXTURE0);
+    }
+
+    @Test
+    void uploadsCubeFaces() {
+        RecordingEs es = new RecordingEs();
+        device.es = es.context;
+        int cube = device.createTexture();
+        GL30.glBindTexture(GL30.GL_TEXTURE_CUBE_MAP, cube);
+        GL30.glTexParameteri(GL30.GL_TEXTURE_CUBE_MAP, GL30.GL_TEXTURE_MIN_FILTER,
+                GL30.GL_NEAREST);
+        GL30.glTexImage2D(GL30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + 1, 0, GL30.GL_RGBA8, 4, 2, 0,
+                GL30.GL_RGBA, GL30.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+        Framebuffers.attachTexture(Framebuffers.FRAMEBUFFER, Framebuffers.COLOR_ATTACHMENT0,
+                GL30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + 1, cube, 0, "glFramebufferTexture2D");
+        assertTrue(es.calls.contains("bindTexture 34067 " + cube), es.calls.toString());
+        assertTrue(es.calls.contains("texParameteri 34067 10241 9728"));
+        assertTrue(es.calls.contains("texImage2D 34070 0 32856 4 2 0 6408 5121 null"));
+        assertTrue(es.calls.contains("framebufferTexture2D 36160 36064 34070 " + cube + " 0"));
+        assertEquals(cube, GL30.glGetInteger(GL30.GL_TEXTURE_BINDING_CUBE_MAP));
+        assertEquals(4, GL30.glGetTexLevelParameteri(GL30.GL_TEXTURE_CUBE_MAP_POSITIVE_X, 0,
+                GL30.GL_TEXTURE_WIDTH));
+    }
+
+    @Test
+    void setsCompareMode() {
+        RecordingEs es = new RecordingEs();
+        device.es = es.context;
+        GL30.glBindTexture(GL30.GL_TEXTURE_2D, device.createTexture());
+        GL30.glTexImage2D(GL30.GL_TEXTURE_2D, 0, GL30.GL_DEPTH_COMPONENT32, 1, 1, 0,
+                GL30.GL_DEPTH_COMPONENT, GL30.GL_FLOAT, (ByteBuffer) null);
+        GL30.glTexParameteri(GL30.GL_TEXTURE_2D, GL30.GL_TEXTURE_COMPARE_MODE,
+                GL30.GL_COMPARE_REF_TO_TEXTURE);
+        assertTrue(es.calls.contains("texImage2D 3553 0 36012 1 1 0 6402 5126 null"),
+                es.calls.toString());
+        assertTrue(es.calls.contains("texParameteri 3553 34892 34894"));
+    }
+
+    @Test
+    void cropsUnpackedRows() {
+        GL30.glBindTexture(GL30.GL_TEXTURE_2D, device.createTexture());
+        GL30.glPixelStorei(GL30.GL_UNPACK_ROW_LENGTH, 2);
+        GL30.glPixelStorei(GL30.GL_UNPACK_SKIP_PIXELS, 1);
+        ByteBuffer pixels = ByteBuffer.allocateDirect(16);
+        for (int i = 0; i < 16; i++) {
+            pixels.put(i, (byte) i);
+        }
+        GL30.glTexSubImage2D(GL30.GL_TEXTURE_2D, 0, 0, 0, 1, 2, GL30.GL_RGBA,
+                GL30.GL_UNSIGNED_BYTE, pixels);
+        GL30.glPixelStorei(GL30.GL_UNPACK_ROW_LENGTH, 0);
+        GL30.glPixelStorei(GL30.GL_UNPACK_SKIP_PIXELS, 0);
+        assertArrayEquals(new byte[] {4, 5, 6, 7, 12, 13, 14, 15}, device.lastRgba);
     }
 
     @Test
