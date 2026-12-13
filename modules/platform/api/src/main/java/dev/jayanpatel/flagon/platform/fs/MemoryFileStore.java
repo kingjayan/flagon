@@ -75,6 +75,16 @@ public final class MemoryFileStore implements FileStore {
     }
 
     @Override
+    public byte[] read(String path, int offset, int count) {
+        return FilePart.range(read(path), offset, count);
+    }
+
+    @Override
+    public void write(String path, List<FilePart> parts, int length) {
+        write(path, FilePart.applied(parts, length, read(path)));
+    }
+
+    @Override
     public void write(String path, byte[] data) {
         String at = FilePaths.normalize(path);
         requireParent(at);

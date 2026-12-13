@@ -1,10 +1,12 @@
 package dev.jayanpatel.flagon.platform.browser.fs;
 
+import dev.jayanpatel.flagon.platform.fs.FilePart;
 import dev.jayanpatel.flagon.platform.fs.FileStoreException;
 
 import org.teavm.interop.Async;
 import org.teavm.interop.AsyncCallback;
 import org.teavm.jso.JSBody;
+import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.JSProperty;
 import org.teavm.jso.core.JSArray;
@@ -12,6 +14,7 @@ import org.teavm.jso.core.JSObjects;
 import org.teavm.jso.core.JSPromise;
 import org.teavm.jso.core.JSString;
 import org.teavm.jso.typedarrays.ArrayBuffer;
+import org.teavm.jso.typedarrays.Int32Array;
 import org.teavm.jso.typedarrays.Int8Array;
 
 import java.util.ArrayList;
@@ -23,6 +26,10 @@ final class Opfs {
     private final Map<String, Directory> directories = new HashMap<>();
 
     private Directory root;
+    // a file changed in place makes an older snapshot unreadable, so reads and writes take turns
+    private final Object contents = new Object();
+    private Writer writer;
+    private boolean writerFailed;
 
     interface Entry extends JSObject {
         @JSProperty
@@ -59,6 +66,11 @@ final class Opfs {
         void setCreate(boolean wanted);
     }
 
+    interface Keeping extends JSObject {
+        @JSProperty
+        void setKeepExistingData(boolean kept);
+    }
+
     interface Directory extends JSObject {
         JSPromise<Directory> getDirectoryHandle(String name);
 
@@ -78,6 +90,8 @@ final class Opfs {
 
         JSPromise<Writable> createWritable();
 
+        JSPromise<Writable> createWritable(Keeping options);
+
         JSPromise<JSObject> move(Directory directory, String name);
     }
 
@@ -89,10 +103,16 @@ final class Opfs {
         double getLastModified();
 
         JSPromise<ArrayBuffer> arrayBuffer();
+
+        Contents slice(int start, int end);
     }
 
     interface Writable extends JSObject {
         JSPromise<JSObject> write(JSObject data);
+
+        JSPromise<JSObject> seek(int position);
+
+        JSPromise<JSObject> truncate(int size);
 
         JSPromise<JSObject> close();
     }
@@ -107,6 +127,35 @@ final class Opfs {
 
         @JSProperty
         JSString getValue();
+    }
+
+    interface Change extends JSObject {
+        @JSProperty
+        void setNames(JSArray<JSString> names);
+
+        @JSProperty
+        void setOffsets(Int32Array offsets);
+
+        @JSProperty
+        void setData(JSArray<JSObject> data);
+
+        @JSProperty
+        void setLength(int length);
+    }
+
+    @JSFunctor
+    interface Heard extends JSObject {
+        void call(JSObject event);
+    }
+
+    interface Writer extends JSObject {
+        @JSProperty
+        void setOnmessage(Heard heard);
+
+        @JSProperty
+        void setOnerror(Heard heard);
+
+        void postMessage(Change change);
     }
 
     private record At(Directory directory, String name) {
@@ -184,14 +233,122 @@ final class Opfs {
 
     Int8Array read(String path) {
         At at = walk(path);
-        Handle handle = settled(at.directory().getFileHandle(at.name()));
-        return new Int8Array(settled(settled(handle.getFile()).arrayBuffer()));
+        synchronized (contents) {
+            Handle handle = settled(at.directory().getFileHandle(at.name()));
+            return new Int8Array(settled(settled(handle.getFile()).arrayBuffer()));
+        }
     }
+
+    Int8Array read(String path, int offset, int count) {
+        At at = walk(path);
+        synchronized (contents) {
+            Contents file = settled(settled(at.directory().getFileHandle(at.name())).getFile());
+            int end = Math.min(file.getSize(), offset + count);
+            return new Int8Array(settled(file.slice(Math.min(offset, end), end).arrayBuffer()));
+        }
+    }
+
+    void write(String path, List<FilePart> parts, int length) {
+        synchronized (contents) {
+            // no worker or no sync handles, or another tab holds the file
+            if (writerFailed || !hasWorkers() || !writeInWorker(path, parts, length)) {
+                rewrite(path, parts, length);
+            }
+        }
+    }
+
+    private boolean writeInWorker(String path, List<FilePart> parts, int length) {
+        JSArray<JSString> names = new JSArray<>();
+        for (String name : parts(path)) {
+            names.push(JSString.valueOf(name));
+        }
+        JSArray<JSObject> data = new JSArray<>();
+        int[] offsets = new int[parts.size()];
+        for (int at = 0; at < offsets.length; at++) {
+            offsets[at] = parts.get(at).offset();
+            data.push(Int8Array.copyFromJavaArray(parts.get(at).data()));
+        }
+        Change change = JSObjects.create();
+        change.setNames(names);
+        change.setOffsets(Int32Array.copyFromJavaArray(offsets));
+        change.setData(data);
+        change.setLength(length);
+
+        if (writer == null) {
+            JSArray<JSString> source = new JSArray<>();
+            source.push(JSString.valueOf(WRITER));
+            writer = startWriter(source);
+        }
+        Boolean written = answered(writer, change);
+        writerFailed = written == null;
+        return written == Boolean.TRUE;
+    }
+
+    // null when the worker cannot run
+    @Async
+    private static native Boolean answered(Writer writer, Change change);
+
+    private static void answered(Writer writer, Change change, AsyncCallback<Boolean> callback) {
+        writer.setOnmessage(event -> callback.complete(saved(event)));
+        writer.setOnerror(event -> callback.complete(null));
+        writer.postMessage(change);
+    }
+
+    private void rewrite(String path, List<FilePart> parts, int length) {
+        At at = walk(path);
+        Keeping kept = JSObjects.create();
+        kept.setKeepExistingData(true);
+        Writable writable = settled(settled(at.directory().getFileHandle(at.name()))
+                .createWritable(kept));
+        for (FilePart part : parts) {
+            settled(writable.seek(part.offset()));
+            settled(writable.write(Int8Array.copyFromJavaArray(part.data())));
+        }
+        settled(writable.truncate(length));
+        settled(writable.close());
+    }
+
+    // sync handles exist only in workers, and write in place instead of copying the file
+    private static final String WRITER = """
+            onmessage = async event => {
+                const { names, offsets, data, length } = event.data;
+                let access, saved = false;
+                try {
+                    let directory = await navigator.storage.getDirectory();
+                    for (const name of names.slice(0, -1)) {
+                        directory = await directory.getDirectoryHandle(name);
+                    }
+                    const file = await directory.getFileHandle(names.at(-1));
+                    access = await file.createSyncAccessHandle();
+                    data.forEach((part, at) => {
+                        if (access.write(part, { at: offsets[at] }) < part.length) {
+                            throw new Error('short write');
+                        }
+                    });
+                    access.truncate(length);
+                    access.flush();
+                    saved = true;
+                } catch {
+                }
+                access?.close();
+                postMessage(saved);
+            };
+            """;
+
+    @JSBody(params = "source", script = "return new Worker(URL.createObjectURL(new Blob(source)));")
+    private static native Writer startWriter(JSArray<JSString> source);
+
+    @JSBody(params = "event", script = "return event.data;")
+    private static native boolean saved(JSObject event);
+
+    @JSBody(script = "return typeof Worker === 'function';")
+    private static native boolean hasWorkers();
 
     JSObject write(String path, Int8Array data) {
         At at = walk(path);
-        Handle handle = settled(at.directory().getFileHandle(at.name(), creating()));
-        return put(handle, data);
+        synchronized (contents) {
+            return put(settled(at.directory().getFileHandle(at.name(), creating())), data);
+        }
     }
 
     JSObject create(String path, boolean directory) {

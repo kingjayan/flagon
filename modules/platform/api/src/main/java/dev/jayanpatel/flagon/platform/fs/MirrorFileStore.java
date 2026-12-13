@@ -1,10 +1,13 @@
 package dev.jayanpatel.flagon.platform.fs;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
@@ -20,6 +23,7 @@ final class MirrorFileStore implements FileStore {
         int size = -1;
         long modified = -1;
         byte[] kept;
+        final List<Change> patches = new ArrayList<>();
 
         static Node directory() {
             Node node = new Node();
@@ -38,12 +42,15 @@ final class MirrorFileStore implements FileStore {
         }
     }
 
-    private enum Kind { WRITE, MKDIR, DELETE }
+    private enum Kind { WRITE, PATCH, MKDIR, DELETE }
 
     private static final class Change {
         final Kind kind;
         final String path;
         byte[] data;
+        List<FilePart> parts;
+        int length;
+        Node node;
 
         Change(Kind kind, String path, byte[] data) {
             this.kind = kind;
@@ -140,6 +147,9 @@ final class MirrorFileStore implements FileStore {
         if (data == null) {
             data = node.kept;
         }
+        if (data == null && !node.patches.isEmpty()) {
+            return window(node, at, 0, node.size);
+        }
         if (data == null) {
             data = backing.read(at);
             node.size = data.length;
@@ -148,6 +158,54 @@ final class MirrorFileStore implements FileStore {
             }
         }
         return data.clone();
+    }
+
+    @Override
+    public byte[] read(String path, int offset, int count) {
+        String at = FilePaths.normalize(path);
+        int size = size(at);
+        Node node = find(at);
+        if (node == null || size <= KEPT_BYTES || unwritten.containsKey(at)) {
+            return FilePart.range(read(at), offset, count);
+        }
+        return window(node, at, offset, Math.max(0, Math.min(count, size - offset)));
+    }
+
+    // part of a stored file under the patches that have yet to reach it
+    private byte[] window(Node node, String at, int offset, int count) {
+        List<Change> before = List.copyOf(node.patches);
+        byte[] window = Arrays.copyOf(backing.read(at, offset, count), count);
+        byte[] replaced = unwritten.get(at);
+        if (replaced != null) {
+            return FilePart.range(replaced, offset, count);
+        }
+        for (Change patch : before) {
+            FilePart.apply(patch.parts, patch.length, window, offset);
+        }
+        for (Change patch : node.patches) {
+            if (!before.contains(patch)) {
+                FilePart.apply(patch.parts, patch.length, window, offset);
+            }
+        }
+        return window;
+    }
+
+    @Override
+    public void write(String path, List<FilePart> parts, int length) {
+        String at = FilePaths.normalize(path);
+        if (size(at) <= KEPT_BYTES || unwritten.containsKey(at)) {
+            write(at, FilePart.applied(parts, length, read(at)));
+            return;
+        }
+        Node node = find(at);
+        node.size = length;
+        node.modified = System.currentTimeMillis();
+        Change patch = new Change(Kind.PATCH, at, null);
+        patch.parts = parts;
+        patch.length = length;
+        patch.node = node;
+        node.patches.add(patch);
+        queue(patch);
     }
 
     // data must not change after this
@@ -304,6 +362,8 @@ final class MirrorFileStore implements FileStore {
                 }
                 if (change.kind == Kind.WRITE) {
                     unwritten.remove(change.path, change.data);
+                } else if (change.kind == Kind.PATCH) {
+                    change.node.patches.remove(change);
                 }
             }
         } finally {
@@ -314,6 +374,7 @@ final class MirrorFileStore implements FileStore {
     private void apply(Change change) {
         switch (change.kind) {
             case WRITE -> backing.write(change.path, change.data);
+            case PATCH -> backing.write(change.path, change.parts, change.length);
             case MKDIR -> backing.createDirectory(change.path);
             case DELETE -> backing.delete(change.path);
         }

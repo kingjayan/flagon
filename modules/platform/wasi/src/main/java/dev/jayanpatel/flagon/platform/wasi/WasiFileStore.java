@@ -1,8 +1,10 @@
 package dev.jayanpatel.flagon.platform.wasi;
 
+import dev.jayanpatel.flagon.platform.fs.FilePart;
 import dev.jayanpatel.flagon.platform.fs.FilePaths;
 import dev.jayanpatel.flagon.platform.fs.FileStore;
 import dev.jayanpatel.flagon.platform.fs.FileStoreException;
+import java.util.List;
 
 final class WasiFileStore implements FileStore {
     private final int root;
@@ -68,15 +70,33 @@ final class WasiFileStore implements FileStore {
     }
 
     @Override
+    public byte[] read(String path, int offset, int count) {
+        byte[] data = isFile(path) ? Preview1.read(root, relative(path), offset, count) : null;
+        if (data == null) {
+            throw new FileStoreException("no such file: " + FilePaths.normalize(path));
+        }
+        return data;
+    }
+
+    @Override
+    public void write(String path, List<FilePart> parts, int length) {
+        requireWritten(path, Preview1.write(root, relative(path), parts, length));
+    }
+
+    private static void requireWritten(String path, int errno) {
+        if (errno != 0) {
+            throw new FileStoreException("could not write " + FilePaths.normalize(path)
+                    + " (wasi errno " + errno + ")");
+        }
+    }
+
+    @Override
     public void write(String path, byte[] data) {
         String at = FilePaths.normalize(path);
         if (isDirectory(at)) {
             throw new FileStoreException("cannot write over a directory: " + at);
         }
-        int errno = Preview1.write(root, relative(at), data, false);
-        if (errno != 0) {
-            throw new FileStoreException("could not write " + at + " (wasi errno " + errno + ")");
-        }
+        requireWritten(at, Preview1.write(root, relative(at), data, false));
     }
 
     @Override

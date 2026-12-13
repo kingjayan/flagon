@@ -60,5 +60,27 @@ for (const backend of BACKENDS) {
             await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
             await expect(page.getByTestId('log')).toContainText('run 2');
         });
+
+        test('saves changed ranges in a worker', async ({ page }) => {
+            await page.addInitScript(() => {
+                const create = FileSystemFileHandle.prototype.createWritable;
+                FileSystemFileHandle.prototype.createWritable = function (options) {
+                    if (options?.keepExistingData) {
+                        console.error('copied a file to change it');
+                    }
+                    return create.call(this, options);
+                };
+            });
+            const { failures } = watchForFailures(page);
+            await runDemo(page, backend);
+            for (const run of [1, 2]) {
+                await page.reload();
+                await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
+                await expect(page.getByTestId('log')).toContainText(
+                    `the chunk was saved by run ${run} of 200000 bytes`,
+                );
+            }
+            expect(failures).toEqual([]);
+        });
     });
 }

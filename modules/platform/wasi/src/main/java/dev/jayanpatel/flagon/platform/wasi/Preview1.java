@@ -1,5 +1,6 @@
 package dev.jayanpatel.flagon.platform.wasi;
 
+import dev.jayanpatel.flagon.platform.fs.FilePart;
 import org.teavm.interop.Address;
 import org.teavm.interop.Import;
 import org.teavm.runtime.heap.Heap;
@@ -25,8 +26,10 @@ final class Preview1 {
     private static final int FOLLOW_LINKS = 1;
     // write rights refuse a directory
     private static final long READ = 1L << 1;
+    private static final long SEEK = 1L << 2;
     private static final long WRITE = 1L << 6;
     private static final long READ_DIRECTORY = 1L << 14;
+    private static final long SET_SIZE = 1L << 22;
 
     private static final int STAT = 64;
     private static final int CHUNK = 4096;
@@ -96,15 +99,53 @@ final class Preview1 {
         if (fd < 0) {
             return -fd;
         }
+        int errno = writeAll(fd, data);
+        fdClose(fd);
+        return errno;
+    }
+
+    private static int writeAll(int fd, byte[] data) {
         int written = 0;
-        int errno = 0;
         while (written < data.length) {
             int count = Wasi.write(fd, data, written, data.length - written);
             if (count < 0) {
-                errno = -count;
-                break;
+                return -count;
             }
             written += count;
+        }
+        return 0;
+    }
+
+    static byte[] read(int directory, String path, int offset, int count) {
+        int fd = open(directory, path, 0, READ | SEEK);
+        if (fd < 0) {
+            return null;
+        }
+        byte[] data = new byte[count];
+        int length = 0;
+        int read = fdSeek(fd, offset, 0, scratch()) == 0 ? 1 : -1;
+        while (read > 0 && length < count) {
+            read = Wasi.read(fd, data, length, count - length);
+            length += Math.max(0, read);
+        }
+        fdClose(fd);
+        return read < 0 ? null : Arrays.copyOf(data, length);
+    }
+
+    static int write(int directory, String path, List<FilePart> parts, int length) {
+        int fd = open(directory, path, 0, WRITE | SEEK | SET_SIZE);
+        if (fd < 0) {
+            return -fd;
+        }
+        int errno = 0;
+        for (int at = 0; at < parts.size() && errno == 0; at++) {
+            errno = fdSeek(fd, parts.get(at).offset(), 0, scratch());
+            if (errno == 0) {
+                errno = writeAll(fd, parts.get(at).data());
+            }
+        }
+        if (errno == 0) {
+            errno = fdFilestatSetSize(fd, length);
         }
         fdClose(fd);
         return errno;
@@ -211,6 +252,12 @@ final class Preview1 {
 
     @Import(module = "wasi_snapshot_preview1", name = "fd_prestat_get")
     private static native int fdPrestatGet(int fd, Address prestat);
+
+    @Import(module = "wasi_snapshot_preview1", name = "fd_seek")
+    private static native int fdSeek(int fd, long offset, int whence, Address position);
+
+    @Import(module = "wasi_snapshot_preview1", name = "fd_filestat_set_size")
+    private static native int fdFilestatSetSize(int fd, long size);
 
     @Import(module = "wasi_snapshot_preview1", name = "fd_close")
     private static native int fdClose(int fd);
