@@ -1,5 +1,6 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
+import java.nio.ByteBuffer;
 import java.util.Map;
 
 public interface WebGpu {
@@ -18,9 +19,9 @@ public interface WebGpu {
 
     void destroy(Object handle);
 
-    void writeBuffer(Object buffer, long offset, byte[] data, int start, int size);
+    void writeBuffer(Object buffer, long offset, ByteBuffer data);
 
-    void writeTexture(Map<String, ?> destination, byte[] data, int start, int size,
+    void writeTexture(Map<String, ?> destination, ByteBuffer data,
                       Map<String, ?> layout, int width, int height, int depth);
 
     // ---- encoders

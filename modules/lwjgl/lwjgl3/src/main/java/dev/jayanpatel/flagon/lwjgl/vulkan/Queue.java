@@ -3,15 +3,15 @@ package dev.jayanpatel.flagon.lwjgl.vulkan;
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.Allocation;
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.BufferObject;
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.Fence;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
 // the one vulkan queue: submissions in order, host memory sync, and readbacks
 final class Queue {
-    private static final int PAGE = 4096;
-
     final Device device;
     private final List<Submission> inFlight = new ArrayList<>();
+    private int submits;
 
     // work after a submission; its own type, as some steps pause the green thread
     interface Step {
@@ -28,7 +28,7 @@ final class Queue {
     }
 
     Submission submit(List<CommandBuffer> buffers, Fence fence, List<Step> signals) {
-        upload();
+        submits++;
         int commands = 0;
         for (CommandBuffer buffer : buffers) {
             commands += buffer.slots;
@@ -88,64 +88,74 @@ final class Queue {
         complete();
     }
 
-    // sends what the host wrote into mapped memory since the last submit
-    void upload() {
-        for (Allocation memory : device.hostMemory) {
-            if (memory.buffers.isEmpty() || !memory.mapped && !memory.touched) {
-                continue;
+    int submits() {
+        return submits;
+    }
+
+    // sends what the host wrote into the part of a buffer the current submit uses
+    void sync(BufferObject buffer, long offset, long size) {
+        Allocation memory = buffer.memory;
+        if (memory == null || !memory.coherent || !memory.hostWritten()
+                || buffer.synced == submits) {
+            return;
+        }
+        long end = size < 0 ? buffer.size : Math.min(buffer.size, offset + size);
+        if (offset == 0 && end == buffer.size) {
+            buffer.synced = submits;
+        }
+        int page = (int) ((buffer.offset + offset) / Allocation.PAGE);
+        long last = Math.min(memory.size, buffer.offset + end);
+        int start = -1;
+        for (; (long) page * Allocation.PAGE < last; page++) {
+            boolean changed = memory.changed(page, submits);
+            if (changed && start < 0) {
+                start = page * Allocation.PAGE;
+            } else if (!changed && start >= 0) {
+                send(memory, start, page * Allocation.PAGE);
+                start = -1;
             }
-            memory.touched = false;
-            int size = memory.bytes.length;
-            int start = -1;
-            for (int page = 0; page < size; page += PAGE) {
-                int end = Math.min(size, page + PAGE);
-                boolean changed = !java.util.Arrays.equals(memory.bytes, page, end,
-                        memory.uploaded, page, end);
-                if (changed && start < 0) {
-                    start = page;
-                }
-                if (!changed && start >= 0) {
-                    send(memory, start, page);
-                    start = -1;
-                }
-            }
-            if (start >= 0) {
-                send(memory, start, size);
-            }
+        }
+        if (start >= 0) {
+            send(memory, start, (int) Math.min(memory.size, (long) page * Allocation.PAGE));
+        }
+    }
+
+    // a flushed range; coherent memory is synced by the submits that use it
+    void flush(Allocation memory, long offset, long size) {
+        if (memory.host && !memory.coherent) {
+            send(memory, (int) offset,
+                    (int) (size == -1 ? memory.size : Math.min(memory.size, offset + size)));
         }
     }
 
     private void send(Allocation memory, int start, int end) {
-        System.arraycopy(memory.bytes, start, memory.uploaded, start, end - start);
         for (BufferObject buffer : memory.buffers) {
-            long from = Math.max(start, buffer.offset);
-            long to = Math.min(end, buffer.offset + buffer.size);
-            if (from >= to) {
-                continue;
-            }
-            long local = (from - buffer.offset) & ~3L;
-            long localEnd = Math.min(buffer.gpuSize(), (to - buffer.offset + 3) & ~3L);
-            int length = (int) (localEnd - local);
-            byte[] source = memory.bytes;
-            int at = (int) (buffer.offset + local);
-            if (at + length > source.length) {
-                byte[] padded = new byte[length];
-                System.arraycopy(source, at, padded, 0, source.length - at);
-                device.gpu.writeBuffer(buffer.gpu(), local, padded, 0, length);
-            } else {
-                device.gpu.writeBuffer(buffer.gpu(), local, source, at, length);
-            }
+            send(buffer, start, end);
         }
+    }
+
+    private void send(BufferObject buffer, long start, long end) {
+        long from = Math.max(start, buffer.offset);
+        long to = Math.min(end, buffer.offset + buffer.size);
+        if (from >= to) {
+            return;
+        }
+        long local = (from - buffer.offset) & ~3L;
+        int length = (int) (Math.min(buffer.gpuSize(), (to - buffer.offset + 3) & ~3L) - local);
+        int at = (int) (buffer.offset + local);
+        ByteBuffer source = buffer.memory.view.duplicate();
+        if (at + length > source.capacity()) {
+            source = ByteBuffer.allocate(length).put(source.position(at)).clear();
+        } else {
+            source.position(at).limit(at + length);
+        }
+        device.gpu.writeBuffer(buffer.gpu(), local, source);
     }
 
     // the whole of a buffer's memory, when it is first bound
     void upload(BufferObject buffer) {
-        Allocation memory = buffer.memory;
-        if (memory == null || !memory.host) {
-            return;
+        if (buffer.memory.hostWritten()) {
+            send(buffer, buffer.offset, Math.min(buffer.memory.size, buffer.offset + buffer.size));
         }
-        int start = (int) buffer.offset;
-        int end = (int) Math.min(memory.size, buffer.offset + buffer.size);
-        send(memory, start, end);
     }
 }

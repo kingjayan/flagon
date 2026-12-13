@@ -1,6 +1,7 @@
 package dev.jayanpatel.flagon.lwjgl;
 
 import dev.jayanpatel.flagon.platform.graphics.WebGpu;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -89,16 +90,18 @@ final class FakeWebGpu implements WebGpu {
     }
 
     @Override
-    public void writeBuffer(Object buffer, long offset, byte[] data, int start, int size) {
+    public void writeBuffer(Object buffer, long offset, ByteBuffer data) {
+        byte[] bytes = new byte[data.remaining()];
+        data.duplicate().get(bytes);
         calls.add("writeBuffer " + buffer + " " + offset + " "
-                + Arrays.toString(Arrays.copyOfRange(data, start, start + size)));
-        System.arraycopy(data, start, buffers.get((String) buffer), (int) offset, size);
+                + Arrays.toString(bytes));
+        System.arraycopy(bytes, 0, buffers.get((String) buffer), (int) offset, bytes.length);
     }
 
     @Override
-    public void writeTexture(Map<String, ?> destination, byte[] data, int start, int size,
+    public void writeTexture(Map<String, ?> destination, ByteBuffer data,
                              Map<String, ?> layout, int width, int height, int depth) {
-        calls.add("writeTexture " + destination.get("texture") + " " + size + " "
+        calls.add("writeTexture " + destination.get("texture") + " " + data.remaining() + " "
                 + layout.get("bytesPerRow"));
     }
 

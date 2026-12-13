@@ -25,8 +25,9 @@ import org.lwjgl.vulkan.VkQueueFamilyProperties;
 // what the one physical device reports, from the webgpu adapter's limits and features
 final class Properties {
     static final int API_VERSION = VK10.VK_MAKE_API_VERSION(0, 1, 3, 0);
-    static final int[] MEMORY_TYPES = {0x1, 0x2 | 0x4, 0x1 | 0x2 | 0x4, 0x2 | 0x4 | 0x8};
-    static final int[] MEMORY_HEAPS = {0, 1, 0, 1};
+    static final int[] MEMORY_TYPES = {0x1, 0x2 | 0x4, 0x1 | 0x2 | 0x4, 0x2 | 0x4 | 0x8,
+            0x2 | 0x8};
+    static final int[] MEMORY_HEAPS = {0, 1, 0, 1, 1};
 
     private Properties() {
     }

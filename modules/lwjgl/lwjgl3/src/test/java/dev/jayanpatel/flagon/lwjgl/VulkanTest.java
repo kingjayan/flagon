@@ -62,6 +62,7 @@ import org.lwjgl.vulkan.VkGraphicsPipelineCreateInfo;
 import org.lwjgl.vulkan.VkImageViewCreateInfo;
 import org.lwjgl.vulkan.VkInstance;
 import org.lwjgl.vulkan.VkInstanceCreateInfo;
+import org.lwjgl.vulkan.VkMappedMemoryRange;
 import org.lwjgl.vulkan.VkMemoryAllocateInfo;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.lwjgl.vulkan.VkPhysicalDeviceFeatures;
@@ -211,8 +212,8 @@ class VulkanTest {
             VkPhysicalDeviceMemoryProperties memory =
                     VkPhysicalDeviceMemoryProperties.calloc(stack);
             vkGetPhysicalDeviceMemoryProperties(physical, memory);
-            assertEquals(4, memory.memoryTypeCount());
-            assertEquals(4, memory.memoryTypes().remaining());
+            assertEquals(5, memory.memoryTypeCount());
+            assertEquals(5, memory.memoryTypes().remaining());
             assertEquals(VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
                     | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, memory.memoryTypes(1)
                     .propertyFlags());
@@ -257,7 +258,8 @@ class VulkanTest {
                 .sType$Default().size(size).usage(usage), null, handle));
         long buffer = handle.get(0);
         assertEquals(VK_SUCCESS, vkAllocateMemory(device, VkMemoryAllocateInfo.calloc(stack)
-                .sType$Default().allocationSize(256).memoryTypeIndex(type), null, handle));
+                .sType$Default().allocationSize(Math.max(256, size))
+                .memoryTypeIndex(type), null, handle));
         assertEquals(VK_SUCCESS, vkBindBufferMemory(device, buffer, handle.get(0), 0));
         return new long[] {buffer, handle.get(0)};
     }
@@ -308,6 +310,46 @@ class VulkanTest {
                     && call.endsWith("[1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0]")));
             assertEquals(0x04030201, read.getInt(0));
             assertEquals(7, read.getInt(12));
+        }
+    }
+
+    private List<String> writesOf(MemoryStack stack, long[] source, long[] target, long offset) {
+        int before = gpu.calls.size();
+        VkCommandBuffer commands = begin(stack);
+        vkCmdCopyBuffer(commands, source[0], target[0], VkBufferCopy.calloc(1, stack)
+                .srcOffset(offset).size(4));
+        submitAndWait(stack, commands);
+        return gpu.calls.subList(before, gpu.calls.size()).stream()
+                .filter(call -> call.startsWith("writeBuffer"))
+                .map(call -> call.split(" ")[2]).toList();
+    }
+
+    @Test
+    void sendsOnlyTheRangesASubmitUses() {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            device(stack, physical(stack, instance(stack)));
+            long[] source = buffer(stack, 12288, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, 1);
+            long[] target = buffer(stack, 16, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0);
+            map(stack, source[1], 12288).putInt(0, 1).putInt(8192, 2);
+
+            assertEquals(List.of("0"), writesOf(stack, source, target, 0));
+            assertEquals(List.of(), writesOf(stack, source, target, 0));
+            assertEquals(List.of("8192"), writesOf(stack, source, target, 8192));
+        }
+    }
+
+    @Test
+    void sendsFlushedRangesOfNonCoherentMemory() {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            device(stack, physical(stack, instance(stack)));
+            long[] source = buffer(stack, 16, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, 4);
+            long[] target = buffer(stack, 16, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0);
+            map(stack, source[1], 16).putInt(4, 5);
+            assertEquals(List.of(), writesOf(stack, source, target, 4));
+
+            assertEquals(VK_SUCCESS, vkFlushMappedMemoryRanges(device, VkMappedMemoryRange
+                    .calloc(1, stack).sType$Default().memory(source[1]).offset(4).size(4)));
+            assertTrue(gpu.calls.getLast().endsWith(" 4 [5, 0, 0, 0]"));
         }
     }
 

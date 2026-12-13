@@ -2,6 +2,7 @@ package dev.jayanpatel.flagon.platform.webgpu;
 
 import dev.jayanpatel.flagon.platform.browser.js.JsArrays;
 import dev.jayanpatel.flagon.platform.graphics.WebGpu;
+import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Map;
 import org.teavm.jso.JSBody;
@@ -127,8 +128,8 @@ final class WebGpuApi implements WebGpu {
     }
 
     @Override
-    public void writeBuffer(Object buffer, long offset, byte[] data, int start, int size) {
-        Gpu.writeBuffer(queue, js(buffer), offset, JsArrays.bytes(data, data.length), start, size);
+    public void writeBuffer(Object buffer, long offset, ByteBuffer data) {
+        Gpu.writeBuffer(queue, js(buffer), offset, JsArrays.bytes(data), 0, data.remaining());
     }
 
     @JSBody(params = {"queue", "destination", "data", "start", "size", "layout", "width",
@@ -140,9 +141,9 @@ final class WebGpuApi implements WebGpu {
                                             int height, int depth);
 
     @Override
-    public void writeTexture(Map<String, ?> destination, byte[] data, int start, int size,
+    public void writeTexture(Map<String, ?> destination, ByteBuffer data,
                              Map<String, ?> layout, int width, int height, int depth) {
-        writeTexture(queue, convert(destination), JsArrays.bytes(data, data.length), start, size,
+        writeTexture(queue, convert(destination), JsArrays.bytes(data), 0, data.remaining(),
                 convert(layout), width, height, depth);
     }
 
