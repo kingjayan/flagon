@@ -148,12 +148,7 @@ public final class Memory {
         if (address == MemoryUtil.NULL) {
             return null;
         }
-        ByteBuffer rest = Addresses.bytesToEnd(address);
-        int length = 0;
-        while (rest.get(length) != 0) {
-            length++;
-        }
-        return at(address, length);
+        return at(address, Addresses.string(address).remaining());
     }
 
     public static String utf8(long address) {

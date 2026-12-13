@@ -1,6 +1,7 @@
 package org.lwjgl.sdl;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -37,15 +38,15 @@ public class SDL_KeyboardEvent extends Struct<SDL_KeyboardEvent> implements Nati
     }
 
     public static SDL_KeyboardEvent create() {
-        return malloc();
+        return new SDL_KeyboardEvent(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static SDL_KeyboardEvent malloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_KeyboardEvent(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_KeyboardEvent calloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_KeyboardEvent(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_KeyboardEvent create(long address) {

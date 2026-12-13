@@ -3,7 +3,7 @@ package org.lwjgl.util.freetype;
 import dev.jayanpatel.flagon.lwjgl.internal.Strikes;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.Struct;
 import org.lwjgl.system.StructBuffer;
 
@@ -59,7 +59,7 @@ public class FT_Bitmap_Size extends Struct<FT_Bitmap_Size> {
         }
 
         private static ByteBuffer pack(Strikes.Size[] sizes) {
-            ByteBuffer packed = MemoryUtil.memCalloc(sizes.length * SIZEOF)
+            ByteBuffer packed = BufferUtils.createByteBuffer(sizes.length * SIZEOF)
                     .order(ByteOrder.LITTLE_ENDIAN);
             for (int at = 0; at < sizes.length; at++) {
                 int base = at * SIZEOF;

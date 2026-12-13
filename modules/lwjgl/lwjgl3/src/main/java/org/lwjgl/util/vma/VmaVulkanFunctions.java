@@ -1,6 +1,7 @@
 package org.lwjgl.util.vma;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.Struct;
@@ -29,15 +30,15 @@ public class VmaVulkanFunctions extends Struct<VmaVulkanFunctions> {
     }
 
     public static VmaVulkanFunctions create() {
-        return malloc();
+        return new VmaVulkanFunctions(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static VmaVulkanFunctions malloc(MemoryStack stack) {
-        return malloc();
+        return new VmaVulkanFunctions(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static VmaVulkanFunctions calloc(MemoryStack stack) {
-        return malloc();
+        return new VmaVulkanFunctions(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static VmaVulkanFunctions create(long address) {

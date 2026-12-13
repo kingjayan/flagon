@@ -284,7 +284,7 @@ public final class MemoryStack implements AutoCloseable, Pointer {
         return Addresses.derive(view, arena, start);
     }
 
-    private ByteBuffer calloc(int alignment, int size) {
+    public ByteBuffer calloc(int alignment, int size) {
         ByteBuffer block = malloc(alignment, size);
         for (int at = 0; at < size; at++) {
             block.put(at, (byte) 0);

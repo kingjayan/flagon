@@ -1,5 +1,7 @@
 package org.lwjgl.system;
 
+import dev.jayanpatel.flagon.lwjgl.internal.Allocations;
+
 // position, limit and mark over elements at an address, as lwjgl 3's
 public abstract class CustomBuffer<SELF extends CustomBuffer<SELF>>
         implements Pointer, NativeResource {
@@ -99,6 +101,7 @@ public abstract class CustomBuffer<SELF extends CustomBuffer<SELF>>
 
     @Override
     public void free() {
+        Allocations.free(address0());
     }
 
     // the next index for a relative get or put

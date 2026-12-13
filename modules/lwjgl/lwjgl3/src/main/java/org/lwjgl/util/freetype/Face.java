@@ -17,6 +17,7 @@ import dev.jayanpatel.flagon.lwjgl.internal.TrueType;
 import dev.jayanpatel.flagon.lwjgl.system.Handles;
 import java.nio.ByteBuffer;
 import java.util.List;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryUtil;
 
 // one sfnt, bdf or pcf face with its size and glyph slot, scaled and rounded as freetype does
@@ -846,7 +847,7 @@ final class Face {
         left = vertical ? image.vertBearingX : image.horiBearingX;
         top = vertical ? image.vertBearingY : image.horiBearingY;
         if (image.pixels != null && image.pixels.length > 0) {
-            pixels = MemoryUtil.memAlloc(image.pixels.length);
+            pixels = BufferUtils.createByteBuffer(image.pixels.length);
             pixels.put(image.pixels).flip();
         }
     }
@@ -1104,12 +1105,12 @@ final class Face {
             if (error != BlackRaster.OK) {
                 return error;
             }
-            pixels = MemoryUtil.memAlloc(bits.length);
+            pixels = BufferUtils.createByteBuffer(bits.length);
             pixels.put(bits).flip();
         } else {
             byte[] coverage = GlyphRaster.fill(px, py, tags, last, contours, width, rows,
                     overlap);
-            pixels = MemoryUtil.memAlloc(coverage.length);
+            pixels = BufferUtils.createByteBuffer(coverage.length);
             pixels.put(coverage).flip();
         }
         format = FT_GLYPH_FORMAT_BITMAP;
@@ -1137,7 +1138,7 @@ final class Face {
         }
         byte[] distances = SignedDistance.outline(px, py, tags, last, contours, width, rows,
                 settings.spread, settings.flipSign, settings.flipY, settings.overlaps);
-        pixels = MemoryUtil.memAlloc(distances.length);
+        pixels = BufferUtils.createByteBuffer(distances.length);
         pixels.put(distances).flip();
         return FT_Err_Ok;
     }
@@ -1159,7 +1160,7 @@ final class Face {
                 pixelMode == FT_PIXEL_MODE_MONO, settings.spread, settings.flipSign,
                 settings.flipY);
         pad(settings.spread);
-        pixels = MemoryUtil.memAlloc(distances.length);
+        pixels = BufferUtils.createByteBuffer(distances.length);
         pixels.put(distances).flip();
         return FT_Err_Ok;
     }

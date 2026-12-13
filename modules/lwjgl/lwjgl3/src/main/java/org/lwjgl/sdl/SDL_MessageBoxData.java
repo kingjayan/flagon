@@ -1,6 +1,7 @@
 package org.lwjgl.sdl;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -33,15 +34,15 @@ public class SDL_MessageBoxData extends Struct<SDL_MessageBoxData> implements Na
     }
 
     public static SDL_MessageBoxData create() {
-        return malloc();
+        return new SDL_MessageBoxData(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static SDL_MessageBoxData malloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_MessageBoxData(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_MessageBoxData calloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_MessageBoxData(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_MessageBoxData create(long address) {

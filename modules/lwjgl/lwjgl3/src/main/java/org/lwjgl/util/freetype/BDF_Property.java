@@ -1,8 +1,9 @@
 package org.lwjgl.util.freetype;
 
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
 
 public class BDF_Property {
     private int type;
@@ -59,7 +60,8 @@ public class BDF_Property {
     void set(int kind, String text, long value) {
         type = kind;
         atom = text;
-        atomBytes = text == null ? null : MemoryUtil.memASCII(text);
+        atomBytes = text == null ? null : BufferUtils.createByteBuffer(text.length() + 1)
+                .put(0, text.getBytes(StandardCharsets.ISO_8859_1));
         integer = (int) value;
     }
 }

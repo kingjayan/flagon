@@ -2,7 +2,7 @@ package org.lwjgl.util.freetype;
 
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
-import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.BufferUtils;
 
 public class FT_Outline {
     private final Face face;
@@ -28,7 +28,7 @@ public class FT_Outline {
     }
 
     public ByteBuffer tags() {
-        ByteBuffer tags = MemoryUtil.memAlloc(face.points);
+        ByteBuffer tags = BufferUtils.createByteBuffer(face.points);
         for (int point = 0; point < face.points; point++) {
             tags.put(point, face.tags[point]);
         }
@@ -36,7 +36,7 @@ public class FT_Outline {
     }
 
     public ShortBuffer contours() {
-        ShortBuffer ends = MemoryUtil.memAllocShort(face.contours);
+        ShortBuffer ends = BufferUtils.createShortBuffer(face.contours);
         for (int contour = 0; contour < face.contours; contour++) {
             ends.put(contour, face.ends[contour]);
         }

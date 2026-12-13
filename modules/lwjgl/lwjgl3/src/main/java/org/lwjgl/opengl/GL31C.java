@@ -226,7 +226,7 @@ public class GL31C extends GL30 {
                                            IntBuffer uniformIndices) {
         String[] names = new String[uniformNames.remaining()];
         for (int i = 0; i < names.length; i++) {
-            names[i] = text(Addresses.bytesToEnd(uniformNames.get(uniformNames.position() + i)));
+            names[i] = text(Addresses.string(uniformNames.get(uniformNames.position() + i)));
         }
         glGetUniformIndices(program, names, uniformIndices);
     }

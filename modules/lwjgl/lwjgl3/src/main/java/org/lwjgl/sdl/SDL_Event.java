@@ -1,6 +1,8 @@
 package org.lwjgl.sdl;
 
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -29,15 +31,15 @@ public class SDL_Event extends Struct<SDL_Event> implements NativeResource {
     }
 
     public static SDL_Event create() {
-        return malloc();
+        return new SDL_Event(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static SDL_Event malloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_Event(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_Event calloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_Event(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_Event create(long address) {
@@ -94,7 +96,8 @@ public class SDL_Event extends Struct<SDL_Event> implements NativeResource {
 
     // text events point at utf-8 this event holds
     SDL_Event text(int offset, String text) {
-        ByteBuffer bytes = MemoryUtil.memUTF8(text);
+        byte[] encoded = text.getBytes(StandardCharsets.UTF_8);
+        ByteBuffer bytes = BufferUtils.createByteBuffer(encoded.length + 1).put(0, encoded);
         container.putLong(offset, MemoryUtil.memAddress(bytes));
         keep(offset, bytes);
         return this;

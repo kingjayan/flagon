@@ -1,6 +1,7 @@
 package org.lwjgl.sdl;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -35,15 +36,15 @@ public class SDL_DisplayMode extends Struct<SDL_DisplayMode> implements NativeRe
     }
 
     public static SDL_DisplayMode create() {
-        return malloc();
+        return new SDL_DisplayMode(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static SDL_DisplayMode malloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_DisplayMode(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_DisplayMode calloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_DisplayMode(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_DisplayMode create(long address) {

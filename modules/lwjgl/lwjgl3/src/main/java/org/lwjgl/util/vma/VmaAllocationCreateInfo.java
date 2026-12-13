@@ -1,6 +1,7 @@
 package org.lwjgl.util.vma;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.Struct;
@@ -35,15 +36,15 @@ public class VmaAllocationCreateInfo extends Struct<VmaAllocationCreateInfo> {
     }
 
     public static VmaAllocationCreateInfo create() {
-        return malloc();
+        return new VmaAllocationCreateInfo(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static VmaAllocationCreateInfo malloc(MemoryStack stack) {
-        return malloc();
+        return new VmaAllocationCreateInfo(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static VmaAllocationCreateInfo calloc(MemoryStack stack) {
-        return malloc();
+        return new VmaAllocationCreateInfo(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static VmaAllocationCreateInfo create(long address) {

@@ -1,6 +1,6 @@
 package org.lwjgl.sdl;
 
-import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.BufferUtils;
 
 public class SDLPixels {
     public static final int SDL_ALPHA_OPAQUE = 255;
@@ -193,7 +193,8 @@ public class SDLPixels {
         int order = (format >> 20) & 0xF;
         boolean alpha = order == SDL_PACKEDORDER_ARGB || order == SDL_PACKEDORDER_RGBA
                 || order == SDL_PACKEDORDER_ABGR || order == SDL_PACKEDORDER_BGRA;
-        return new SDL_PixelFormatDetails(MemoryUtil.memCalloc(SDL_PixelFormatDetails.SIZEOF))
+        return new SDL_PixelFormatDetails(
+                BufferUtils.createByteBuffer(SDL_PixelFormatDetails.SIZEOF))
                 .fill(format, bits, alpha ? 8 : 0);
     }
 }

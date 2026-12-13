@@ -25,6 +25,7 @@ public final class Lwjgl3DemoProgram implements Program {
     public void run(String[] arguments) {
         ConsoleSink console = Platforms.get().console();
         addresses(console);
+        frees(console);
         stack(console);
     }
 
@@ -47,6 +48,31 @@ public final class Lwjgl3DemoProgram implements Program {
 
         console.info("lwjgl3: text round trips as "
                 + MemoryUtil.memUTF8(MemoryUtil.memAddress(MemoryUtil.memUTF8("flagon"))));
+    }
+
+    private void frees(ConsoleSink console) {
+        long[] used = new long[3];
+        for (int at = 0; at < used.length; at++) {
+            ByteBuffer buffer = MemoryUtil.memAlloc(1 << 16);
+            used[at] = MemoryUtil.memAddress(buffer);
+            MemoryUtil.memFree(buffer);
+            MemoryUtil.memFree(buffer);
+        }
+
+        IntBuffer second = MemoryUtil.memAllocInt(1 << 14);
+        ByteBuffer third = MemoryUtil.memAlloc(1 << 16);
+        console.info("lwjgl3: freed memory is used again "
+                + (used[1] == used[2]));
+        console.info("lwjgl3: freeing twice frees once "
+                + (MemoryUtil.memAddress(second) != MemoryUtil.memAddress(third)));
+
+        MemoryUtil.memPutInt(MemoryUtil.memAddress(second, 5), 0x01020304);
+        MemoryUtil.memCopy(MemoryUtil.memAddress(second), MemoryUtil.memAddress(third), 64);
+        MemoryUtil.memSet(MemoryUtil.memAddress(third) + 22, 9, 1);
+        console.info("lwjgl3: copied " + Integer.toHexString(second.get(5)) + " and wrote "
+                + Integer.toHexString(MemoryUtil.memGetInt(MemoryUtil.memAddress(third) + 20)));
+        MemoryUtil.memFree(second);
+        MemoryUtil.memFree(third);
     }
 
     private void stack(ConsoleSink console) {
