@@ -77,6 +77,26 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText('threading: drained 12 of 12 chunks');
             await expect(log).toContainText('threading: the loop kept drawing while empty true');
         });
+
+        test('switches threads without timers', async ({ page }) => {
+            await page.addInitScript(() => {
+                const later = window.setTimeout;
+                const counts = window as unknown as { dueTimers: number };
+                counts.dueTimers = 0;
+                window.setTimeout = ((run: () => void, delay?: number) => {
+                    if (delay === 0) {
+                        counts.dueTimers++;
+                    }
+                    return later(run, delay);
+                }) as typeof window.setTimeout;
+            });
+            await open(page, backend, 'program=threading');
+
+            await expect(page.getByTestId('state')).toHaveText('exited', { timeout: 30_000 });
+            expect(
+                await page.evaluate(() => (window as unknown as { dueTimers: number }).dueTimers),
+            ).toBe(0);
+        });
     });
 }
 

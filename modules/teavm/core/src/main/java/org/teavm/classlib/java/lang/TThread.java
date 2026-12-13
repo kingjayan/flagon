@@ -72,7 +72,7 @@ public class TThread extends TObject implements TRunnable {
             }
             EventQueue.offer(() -> Fiber.start(this::runThread, daemon));
         } else {
-            Platform.startThread(this::runThread);
+            EventQueue.offerThread(this::runThread);
         }
     }
 
