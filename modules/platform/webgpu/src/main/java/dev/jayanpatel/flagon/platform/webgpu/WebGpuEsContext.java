@@ -1048,7 +1048,8 @@ public final class WebGpuEsContext implements EsContext {
     // a fresh gpu buffer, so pending draws keep the old contents
     private void reallocate(Buffer buffer, long size, int usage) {
         commands.destroyLater(buffer.gpu);
-        buffer.gpu = Gpu.createBuffer(device, Math.max(4, (size + 3) & ~3L), Gpu.BUFFER_VERTEX
+        // a uniform binding includes the padding after the block's last member
+        buffer.gpu = Gpu.createBuffer(device, Math.max(16, (size + 15) & ~15L), Gpu.BUFFER_VERTEX
                 | Gpu.BUFFER_INDEX | Gpu.BUFFER_UNIFORM | Gpu.BUFFER_STORAGE
                 | Gpu.BUFFER_COPY_SRC | Gpu.BUFFER_COPY_DST);
         buffer.size = size;
