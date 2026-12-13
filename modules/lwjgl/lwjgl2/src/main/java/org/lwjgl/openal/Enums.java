@@ -93,6 +93,7 @@ final class Enums {
             case "AL_DOPPLER_VELOCITY" -> 0xc001;
             case "AL_SPEED_OF_SOUND" -> 0xc003;
             case "AL_DISTANCE_MODEL" -> 0xd000;
+            case "AL_SOURCE_DISTANCE_MODEL" -> 0x200;
             case "AL_INVERSE_DISTANCE" -> 0xd001;
             case "AL_INVERSE_DISTANCE_CLAMPED" -> 0xd002;
             case "AL_LINEAR_DISTANCE" -> 0xd003;

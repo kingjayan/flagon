@@ -389,7 +389,7 @@ Flagon runs OpenAL 1.1 on Web Audio.
 - The inverse, linear and exponential distance models map to `PannerNode`, with clamped distances.
 - Doppler changes the playback rate based on the source and listener velocities.
 - Streaming with `alSourceQueueBuffers` and `alSourceUnqueueBuffers` works.
-- OpenAL comes in both the LWJGL 2 and the LWJGL 3 form: `AL10`, `AL11`, `ALC10` and `ALC11`, plus the LWJGL 3 `ALC`, `ALCCapabilities` and `ALCapabilities`. The capabilities report OpenAL 1.1 with no extensions. The `Direct` functions of `AL_EXT_direct_context` throw `UnsupportedOperationException`, and `ALC_SOFT_system_events` is not supported.
+- OpenAL comes in both the LWJGL 2 and the LWJGL 3 form: `AL10`, `AL11`, `ALC10` and `ALC11`, plus the LWJGL 3 `ALC`, `ALCCapabilities` and `ALCapabilities`. The capabilities report OpenAL 1.1 with `AL_EXT_LINEAR_DISTANCE`, `AL_EXT_EXPONENT_DISTANCE` and `AL_EXT_source_distance_model`. The `Direct` functions of `AL_EXT_direct_context` throw `UnsupportedOperationException`, and `ALC_SOFT_system_events` is not supported.
 - `ALC10.alcGetCurrentContext()` returns the LWJGL 2 `ALCcontext`. Java cannot also declare the LWJGL 3 form, which returns a `long`.
 - Capture (`ALC11`), cone outer gain and unclamped distance models are not supported.
 

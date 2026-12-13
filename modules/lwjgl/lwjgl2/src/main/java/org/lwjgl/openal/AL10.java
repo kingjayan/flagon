@@ -12,6 +12,7 @@ import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
+import java.util.List;
 
 public class AL10 {
     public static final int AL_INVALID = -1;
@@ -84,6 +85,10 @@ public class AL10 {
     public static final int AL_SPEED_OF_SOUND = 0xC003;
 
     public static final int AL_DISTANCE_MODEL = 0xD000;
+
+    private static final int AL_SOURCE_DISTANCE_MODEL = 0x200;
+    private static final List<String> EXTENSIONS = List.of("AL_EXT_EXPONENT_DISTANCE",
+            "AL_EXT_LINEAR_DISTANCE", "AL_EXT_source_distance_model");
     public static final int AL_INVERSE_DISTANCE = ALState.INVERSE_DISTANCE;
     public static final int AL_INVERSE_DISTANCE_CLAMPED = ALState.INVERSE_DISTANCE_CLAMPED;
     public static final int AL_LINEAR_DISTANCE = ALState.LINEAR_DISTANCE;
@@ -115,7 +120,7 @@ public class AL10 {
             case AL_RENDERER:
                 return device().name();
             case AL_EXTENSIONS:
-                return "";
+                return String.join(" ", EXTENSIONS);
             default:
                 state().fail(AL_INVALID_ENUM);
                 return null;
@@ -308,6 +313,11 @@ public class AL10 {
             case AL_SOURCE_RELATIVE:
                 device.setSourceRelative(source, value != AL_FALSE);
                 return;
+            case AL_DISTANCE_MODEL:
+                if (!state().setSourceDistanceModel(source, value)) {
+                    state().fail(AL_INVALID_VALUE);
+                }
+                return;
             default:
                 unsupportedSourceParameter("alSourcei", parameter);
         }
@@ -405,6 +415,8 @@ public class AL10 {
                 return device.buffersQueued(source);
             case AL_BUFFERS_PROCESSED:
                 return device.buffersProcessed(source);
+            case AL_DISTANCE_MODEL:
+                return state().sourceDistanceModel(source);
             default:
                 unsupportedSourceParameter("alGetSourcei", parameter);
                 return 0;
@@ -836,14 +848,25 @@ public class AL10 {
     }
 
     public static void alEnable(int capability) {
-        state().fail(AL_INVALID_ENUM);
+        if (hasCapability(capability)) {
+            device().useSourceDistanceModels(true);
+        }
     }
 
     public static void alDisable(int capability) {
-        state().fail(AL_INVALID_ENUM);
+        if (hasCapability(capability)) {
+            device().useSourceDistanceModels(false);
+        }
     }
 
     public static boolean alIsEnabled(int capability) {
+        return hasCapability(capability) && device().usesSourceDistanceModels();
+    }
+
+    private static boolean hasCapability(int capability) {
+        if (capability == AL_SOURCE_DISTANCE_MODEL) {
+            return true;
+        }
         state().fail(AL_INVALID_ENUM);
         return false;
     }
@@ -944,15 +967,15 @@ public class AL10 {
     }
 
     public static boolean alIsExtensionPresent(String name) {
-        return false;
+        return EXTENSIONS.stream().anyMatch(name::equalsIgnoreCase);
     }
 
     public static boolean alIsExtensionPresent(CharSequence name) {
-        return false;
+        return alIsExtensionPresent(name.toString());
     }
 
     public static boolean alIsExtensionPresent(ByteBuffer name) {
-        return false;
+        return alIsExtensionPresent(Enums.text(name));
     }
 
     public static int alGetEnumValue(String name) {

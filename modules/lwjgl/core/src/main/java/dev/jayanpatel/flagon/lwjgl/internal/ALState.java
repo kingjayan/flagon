@@ -73,7 +73,15 @@ public final class ALState {
     }
 
     public int distanceModel() {
-        return switch (device.distanceModel()) {
+        return nameOf(device.distanceModel());
+    }
+
+    public int sourceDistanceModel(int source) {
+        return nameOf(device.sourceDistanceModel(source));
+    }
+
+    private static int nameOf(DistanceModel model) {
+        return switch (model) {
             case NONE -> DISTANCE_NONE;
             case INVERSE -> INVERSE_DISTANCE;
             case INVERSE_CLAMPED -> INVERSE_DISTANCE_CLAMPED;
@@ -85,7 +93,25 @@ public final class ALState {
     }
 
     public boolean setDistanceModel(int model) {
-        DistanceModel wanted = switch (model) {
+        DistanceModel wanted = modelOf(model);
+        if (wanted == null) {
+            return false;
+        }
+        device.setDistanceModel(wanted);
+        return true;
+    }
+
+    public boolean setSourceDistanceModel(int source, int model) {
+        DistanceModel wanted = modelOf(model);
+        if (wanted == null) {
+            return false;
+        }
+        device.setSourceDistanceModel(source, wanted);
+        return true;
+    }
+
+    private static DistanceModel modelOf(int model) {
+        return switch (model) {
             case DISTANCE_NONE -> DistanceModel.NONE;
             case INVERSE_DISTANCE -> DistanceModel.INVERSE;
             case INVERSE_DISTANCE_CLAMPED -> DistanceModel.INVERSE_CLAMPED;
@@ -95,11 +121,6 @@ public final class ALState {
             case EXPONENT_DISTANCE_CLAMPED -> DistanceModel.EXPONENT_CLAMPED;
             default -> null;
         };
-        if (wanted == null) {
-            return false;
-        }
-        device.setDistanceModel(wanted);
-        return true;
     }
 
     public void setReferenceDistance(int source, float value) {

@@ -35,6 +35,16 @@ class WebAudioDeviceTest {
     }
 
     @Test
+    void prefersSourceModel() {
+        int source = device.createSource();
+        device.setSourceDistanceModel(source, DistanceModel.LINEAR);
+        assertEquals("setDistanceModel(inverse)", audio.lastCall("setDistanceModel"));
+
+        device.useSourceDistanceModels(true);
+        assertEquals("setDistanceModel(linear)", audio.lastCall("setDistanceModel"));
+    }
+
+    @Test
     void flattensNoneModel() {
         int source = device.createSource();
         device.setSourceAttenuation(source, 4.0f, 2.0f, 100.0f);
