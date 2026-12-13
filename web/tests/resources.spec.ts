@@ -33,6 +33,17 @@ for (const backend of BACKENDS) {
             await expect(log).toContainText(
                 "resources: the loader's url opens this file should get packed into the bundle",
             );
+            await expect(log).toContainText(
+                "resources: the url's path says this file should get packed into the bundle",
+            );
+            await expect(log).toContainText(
+                'resources: the files beside it include [apart.txt, greeting.txt]',
+            );
+            await expect(log).toContainText(
+                "resources: the path's names are [dev, jayanpatel, flagon, sandbox, greeting.txt]",
+            );
+            await expect(log).toContainText("resources: find sees the url's path 1 time");
+            await expect(log).toContainText('resources: a channel over it holds 44 bytes');
             expect(failures).toEqual([]);
         });
 

@@ -17,6 +17,8 @@ package org.teavm.classlib.java.nio.file;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 import org.teavm.classlib.java.net.TURI;
 
 public interface TPath extends Comparable<TPath>, Iterable<TPath>, TWatchable {
@@ -96,6 +98,26 @@ public interface TPath extends Comparable<TPath>, Iterable<TPath>, TWatchable {
 
     @Override
     int compareTo(TPath o);
+
+    @Override
+    default Iterator<TPath> iterator() {
+        return new Iterator<>() {
+            private int at;
+
+            @Override
+            public boolean hasNext() {
+                return at < getNameCount();
+            }
+
+            @Override
+            public TPath next() {
+                if (!hasNext()) {
+                    throw new NoSuchElementException();
+                }
+                return getName(at++);
+            }
+        };
+    }
 
     default File toFile() {
         if (getFileSystem() != TFileSystems.getDefault()) {

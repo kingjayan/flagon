@@ -675,16 +675,15 @@ public final class TFiles {
     private static Stream<TPath> findRec(TPath path, int maxDepth, BiPredicate<TPath, TBasicFileAttributes> matcher)
             throws IOException {
         var attr = readAttributes(path, TBasicFileAttributes.class);
-        var result = matcher.test(path, attr) ? Stream.of(path) : null;
+        var result = matcher.test(path, attr) ? Stream.of(path) : Stream.<TPath>empty();
         if (maxDepth > 0 && attr.isDirectory()) {
-            var next = Stream.concat(result, list(path).flatMap(child -> {
+            result = Stream.concat(result, list(path).flatMap(child -> {
                 try {
                     return findRec(child, maxDepth - 1, matcher);
                 } catch (IOException e) {
                     return Stream.empty();
                 }
             }));
-            result = result != null ? Stream.concat(result, next) : next;
         }
         return result;
     }

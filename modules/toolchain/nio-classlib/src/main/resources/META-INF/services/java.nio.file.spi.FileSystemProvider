@@ -1,1 +1,2 @@
-dev.jayanpatel.flagon.zipfs.ZipFileSystemProvider
+dev.jayanpatel.flagon.entryfs.ZipFileSystemProvider
+dev.jayanpatel.flagon.entryfs.ResourceFileSystemProvider

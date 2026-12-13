@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.channels.SeekableByteChannel;
+import java.nio.file.FileSystems;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileAttribute;
@@ -30,11 +31,14 @@ public final class Files {
 
     public static SeekableByteChannel newByteChannel(Path path, OpenOption... options)
             throws IOException {
-        return FileChannel.open(path, options);
+        return newByteChannel(path, Set.of(options));
     }
 
     public static SeekableByteChannel newByteChannel(Path path,
             Set<? extends OpenOption> options, FileAttribute<?>... attributes) throws IOException {
+        if (path.getFileSystem() != FileSystems.getDefault()) {
+            return path.getFileSystem().provider().newByteChannel(path, options, attributes);
+        }
         return FileChannel.open(path, options, attributes);
     }
 

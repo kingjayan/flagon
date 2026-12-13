@@ -1,33 +1,26 @@
-package dev.jayanpatel.flagon.zipfs;
+package dev.jayanpatel.flagon.entryfs;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URI;
 import java.nio.file.ClosedFileSystemException;
 import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.FileStore;
-import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.NotDirectoryException;
 import java.nio.file.Path;
-import java.nio.file.PathMatcher;
-import java.nio.file.WatchService;
-import java.nio.file.attribute.UserPrincipalLookupService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
-final class ZipFileSystem extends FileSystem {
+final class ZipFileSystem extends EntryFileSystem {
     private final ZipFileSystemProvider provider;
     private final Path zip;
     private final TreeMap<String, byte[]> files = new TreeMap<>();
@@ -51,7 +44,7 @@ final class ZipFileSystem extends FileSystem {
     private void read() throws IOException {
         try (ZipInputStream in = new ZipInputStream(Files.newInputStream(zip))) {
             for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
-                String key = new ZipPath(this, "/" + entry.getName()).key();
+                String key = new EntryPath(this, "/" + entry.getName()).key();
                 if (entry.isDirectory()) {
                     directories.add(key);
                 } else {
@@ -68,33 +61,30 @@ final class ZipFileSystem extends FileSystem {
         }
     }
 
-    Path zip() {
-        return zip;
+    @Override
+    URI uriOf(String path) {
+        return URI.create("jar:" + zip.toUri() + "!" + path);
     }
 
-    private void checkOpen() {
+    @Override
+    void checkOpen() {
         if (!open) {
             throw new ClosedFileSystemException();
         }
     }
 
+    @Override
     boolean isDirectory(String key) {
         return directories.contains(key);
     }
 
+    @Override
     boolean isFile(String key) {
         return files.containsKey(key);
     }
 
-    void checkExists(ZipPath path) throws NoSuchFileException {
-        checkOpen();
-        String key = path.key();
-        if (!isFile(key) && !isDirectory(key)) {
-            throw new NoSuchFileException(path.toString());
-        }
-    }
-
-    byte[] read(ZipPath path) throws IOException {
+    @Override
+    byte[] read(EntryPath path) throws IOException {
         checkOpen();
         byte[] bytes = files.get(path.key());
         if (bytes == null) {
@@ -104,7 +94,8 @@ final class ZipFileSystem extends FileSystem {
         return bytes;
     }
 
-    void write(ZipPath path, byte[] bytes, boolean createNew) throws IOException {
+    @Override
+    void write(EntryPath path, byte[] bytes, boolean createNew) throws IOException {
         checkOpen();
         String key = path.key();
         if (isDirectory(key)) {
@@ -118,7 +109,8 @@ final class ZipFileSystem extends FileSystem {
         changed = true;
     }
 
-    void createDirectory(ZipPath path) throws IOException {
+    @Override
+    void createDirectory(EntryPath path) throws IOException {
         checkOpen();
         String key = path.key();
         if (isFile(key) || isDirectory(key)) {
@@ -129,14 +121,15 @@ final class ZipFileSystem extends FileSystem {
         changed = true;
     }
 
-    private void checkParent(ZipPath path, String key) throws NoSuchFileException {
+    private void checkParent(EntryPath path, String key) throws NoSuchFileException {
         String parent = key.substring(0, Math.max(1, key.lastIndexOf('/')));
         if (!isDirectory(parent)) {
             throw new NoSuchFileException(path.toString(), null, "no parent directory");
         }
     }
 
-    void delete(ZipPath path) throws IOException {
+    @Override
+    void delete(EntryPath path) throws IOException {
         checkOpen();
         String key = path.key();
         if (files.remove(key) != null) {
@@ -153,6 +146,7 @@ final class ZipFileSystem extends FileSystem {
         changed = true;
     }
 
+    @Override
     List<String> children(String key) throws NotDirectoryException {
         if (!isDirectory(key)) {
             throw new NotDirectoryException(key);
@@ -170,6 +164,7 @@ final class ZipFileSystem extends FileSystem {
         return children;
     }
 
+    @Override
     long size(String key) {
         byte[] bytes = files.get(key);
         return bytes == null ? 0 : bytes.length;
@@ -208,90 +203,5 @@ final class ZipFileSystem extends FileSystem {
     @Override
     public boolean isOpen() {
         return open;
-    }
-
-    @Override
-    public boolean isReadOnly() {
-        return false;
-    }
-
-    @Override
-    public String getSeparator() {
-        return "/";
-    }
-
-    @Override
-    public Iterable<Path> getRootDirectories() {
-        return List.of(new ZipPath(this, "/"));
-    }
-
-    @Override
-    public Iterable<FileStore> getFileStores() {
-        return List.of();
-    }
-
-    @Override
-    public Set<String> supportedFileAttributeViews() {
-        return Set.of("basic");
-    }
-
-    @Override
-    public Path getPath(String first, String... more) {
-        StringBuilder joined = new StringBuilder(first);
-        for (String name : more) {
-            if (!name.isEmpty()) {
-                joined.append('/').append(name);
-            }
-        }
-        return new ZipPath(this, joined.toString());
-    }
-
-    @Override
-    public PathMatcher getPathMatcher(String syntaxAndPattern) {
-        int colon = syntaxAndPattern.indexOf(':');
-        if (colon <= 0) {
-            throw new IllegalArgumentException(syntaxAndPattern);
-        }
-        String syntax = syntaxAndPattern.substring(0, colon);
-        String pattern = syntaxAndPattern.substring(colon + 1);
-        Pattern compiled = switch (syntax) {
-            case "regex" -> Pattern.compile(pattern);
-            case "glob" -> Pattern.compile(glob(pattern));
-            default -> throw new UnsupportedOperationException(syntax);
-        };
-        return path -> compiled.matcher(path.toString()).matches();
-    }
-
-    // * stops at a slash and ** does not
-    private static String glob(String glob) {
-        StringBuilder regex = new StringBuilder();
-        for (int at = 0; at < glob.length(); at++) {
-            char next = glob.charAt(at);
-            if (next == '*' && at + 1 < glob.length() && glob.charAt(at + 1) == '*') {
-                regex.append(".*");
-                at++;
-            } else if (next == '*') {
-                regex.append("[^/]*");
-            } else if (next == '?') {
-                regex.append("[^/]");
-            } else {
-                regex.append(Pattern.quote(String.valueOf(next)));
-            }
-        }
-        return regex.toString();
-    }
-
-    @Override
-    public UserPrincipalLookupService getUserPrincipalLookupService() {
-        throw new UnsupportedOperationException("a zip file system has no users");
-    }
-
-    @Override
-    public WatchService newWatchService() {
-        throw new UnsupportedOperationException("a zip file system cannot be watched");
-    }
-
-    InputStream newInputStream(ZipPath path) throws IOException {
-        return new ByteArrayInputStream(read(path));
     }
 }
