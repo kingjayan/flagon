@@ -6,6 +6,7 @@ import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.Binding;
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.Layout;
 import dev.jayanpatel.flagon.lwjgl.spirv.Module;
 import dev.jayanpatel.flagon.lwjgl.spirv.Shader;
+import dev.jayanpatel.flagon.platform.graphics.StateKey;
 import dev.jayanpatel.flagon.platform.graphics.WebGpu;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -175,7 +176,8 @@ final class Pipelines {
         final Defaults defaults;
         private final Map<Boolean, Shader[]> shaders = new HashMap<>();
         private final Map<Boolean, Object[]> modules = new HashMap<>();
-        private final Map<String, Object> variants = new HashMap<>();
+        private final Map<StateKey, Object> variants = new HashMap<>();
+        private final StateKey key = new StateKey();
         final Groups groups;
 
         Graphics(Device device, Layout layout, Stage vertex, Stage fragment,
@@ -216,11 +218,11 @@ final class Pipelines {
 
         // the webgpu pipeline for this state, made once
         Object variant(State state, String indexFormat) {
-            String key = state.key(this, indexFormat);
+            state.addTo(key.reset(), bindings, indexFormat);
             Object pipeline = variants.get(key);
             if (pipeline == null) {
                 pipeline = create(state, indexFormat);
-                variants.put(key, pipeline);
+                variants.put(key.keep(), pipeline);
             }
             return pipeline;
         }
@@ -457,11 +459,27 @@ final class Pipelines {
                     live.contains(8) ? now.reference() : fixed.reference());
         }
 
-        String key(Graphics pipeline, String indexFormat) {
-            return topology + "|" + cullMode + frontFace + "|" + depthBias + biasConstant + ","
-                    + biasClamp + "," + biasSlope + "|" + depthTest + depthWrite + depthCompare
-                    + "|" + stencilTest + front + back + "|" + flip + "|" + strides + "|"
-                    + indexFormat;
+        private static void addFace(StateKey key, StencilFace face) {
+            if (face == null) {
+                key.add(-1);
+                return;
+            }
+            key.add(face.fail()).add(face.pass()).add(face.depthFail()).add(face.compare())
+                    .add(face.compareMask()).add(face.writeMask()).add(face.reference());
+        }
+
+        void addTo(StateKey key, VertexBinding[] bindings, String indexFormat) {
+            key.add(topology).add(cullMode).add(frontFace).add(depthBias).add(biasConstant)
+                    .add(biasClamp).add(biasSlope).add(depthTest).add(depthWrite)
+                    .add(depthCompare).add(stencilTest).add(flip)
+                    .add(indexFormat == null ? 0 : indexFormat.equals("uint16") ? 2 : 4);
+            addFace(key, front);
+            addFace(key, back);
+            if (strides != null) {
+                for (VertexBinding binding : bindings) {
+                    key.add(strides.getOrDefault(binding.binding(), -1));
+                }
+            }
         }
     }
 

@@ -15,8 +15,10 @@ final class Formats {
     static final int DEPTH_STENCIL = 6;
 
     static final class Format {
+        final int id = GlObjects.nextId();
         final int internal;
         final String gpu;
+        final boolean wideFloat;
         // bytes per texel of the gpu format; 0 for compressed formats
         final int bytes;
         final int kind;
@@ -35,6 +37,7 @@ final class Formats {
                boolean signed, int blockWidth, int blockHeight, int blockBytes, String feature) {
             this.internal = internal;
             this.gpu = gpu;
+            wideFloat = gpu.contains("32float");
             this.bytes = bytes;
             this.kind = kind;
             this.base = base;

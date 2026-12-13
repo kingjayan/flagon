@@ -1,5 +1,6 @@
 package dev.jayanpatel.flagon.platform.webgpu;
 
+import dev.jayanpatel.flagon.platform.graphics.StateKey;
 import dev.jayanpatel.flagon.platform.webgpu.glsl.Ast;
 import dev.jayanpatel.flagon.platform.webgpu.glsl.Program;
 import java.util.ArrayList;
@@ -12,7 +13,30 @@ final class GlObjects {
     private GlObjects() {
     }
 
+    private static int ids;
+
+    static int nextId() {
+        return ++ids;
+    }
+
+    // a gpu object with a number to use in cache keys
+    static final class Handle {
+        final int id = nextId();
+        final JSObject gpu;
+        // the shape of a texture view
+        int shape;
+
+        Handle(JSObject gpu) {
+            this.gpu = gpu;
+        }
+
+        static int id(Handle handle) {
+            return handle == null ? 0 : handle.id;
+        }
+    }
+
     static final class Buffer {
+        final int id = nextId();
         JSObject gpu;
         long size;
         int usage = Gl.STATIC_DRAW;
@@ -39,10 +63,9 @@ final class GlObjects {
             return minFilter != Gl.NEAREST && minFilter != Gl.LINEAR;
         }
 
-        String key() {
-            return minFilter + "," + magFilter + "," + wrapS + "," + wrapT + "," + wrapR + ","
-                    + minLod + "," + maxLod + "," + compareMode + "," + compareFunc + ","
-                    + anisotropy;
+        void addTo(StateKey key) {
+            key.add(minFilter).add(magFilter).add(wrapS).add(wrapT).add(wrapR).add(minLod)
+                    .add(maxLod).add(compareMode).add(compareFunc).add(anisotropy);
         }
     }
 
@@ -68,6 +91,12 @@ final class GlObjects {
         int lastUse;
         int version;
         final Map<String, JSObject> views = new HashMap<>();
+        final List<Handle> sampled = new ArrayList<>();
+
+        void forgetViews() {
+            views.clear();
+            sampled.clear();
+        }
 
         int faces() {
             return target == Gl.TEXTURE_CUBE_MAP ? 6 : 1;

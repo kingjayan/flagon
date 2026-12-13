@@ -7,6 +7,7 @@ import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Attachment;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Buffer;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Feedback;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Framebuffer;
+import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Handle;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Level;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Location;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.ProgramObject;
@@ -1767,7 +1768,7 @@ public final class WebGpuEsContext implements EsContext {
         texture.depth = depth;
         texture.allocatedLevels = levels;
         texture.version++;
-        texture.views.clear();
+        texture.forgetViews();
         texture.lastUse = commands.epoch;
         return true;
     }
@@ -2184,7 +2185,7 @@ public final class WebGpuEsContext implements EsContext {
                     return;
                 }
                 texture.baseLevel = (int) value;
-                texture.views.clear();
+                texture.forgetViews();
             }
             case Gl.TEXTURE_MAX_LEVEL -> {
                 if (value < 0) {
@@ -2192,7 +2193,7 @@ public final class WebGpuEsContext implements EsContext {
                     return;
                 }
                 texture.maxLevel = (int) value;
-                texture.views.clear();
+                texture.forgetViews();
             }
             case Gl.TEXTURE_SWIZZLE_R, Gl.TEXTURE_SWIZZLE_G, Gl.TEXTURE_SWIZZLE_B,
                  Gl.TEXTURE_SWIZZLE_A -> texture.swizzle[name - Gl.TEXTURE_SWIZZLE_R] = (int) value;
@@ -2366,6 +2367,8 @@ public final class WebGpuEsContext implements EsContext {
         return status(framebuffer);
     }
 
+    private final List<Attachment> checked = new ArrayList<>();
+
     int status(Framebuffer framebuffer) {
         if (framebuffer == screen) {
             return Gl.FRAMEBUFFER_COMPLETE;
@@ -2374,7 +2377,8 @@ public final class WebGpuEsContext implements EsContext {
         int height = -1;
         int samples = -1;
         boolean any = false;
-        List<Attachment> all = new ArrayList<>();
+        List<Attachment> all = checked;
+        all.clear();
         for (Attachment color : framebuffer.colors) {
             if (color != null) {
                 Formats.Format format = color.format();
@@ -4216,15 +4220,20 @@ public final class WebGpuEsContext implements EsContext {
     }
 
     // a view of a texture for sampling, cached per shape
-    JSObject sampleView(Texture texture, String dimension, String aspect, int base, int count) {
-        String key = dimension + aspect + base + "," + count;
-        JSObject view = texture.views.get(key);
-        if (view == null) {
-            int layers = dimension.equals("cube") ? 6 : dimension.equals("3d") ? 1
-                    : texture.depth;
-            view = Gpu.createView(texture.gpu, null, dimension, base, count, 0, layers, aspect);
-            texture.views.put(key, view);
+    Handle sampleView(Texture texture, int dimension, boolean depthOnly, int base, int count) {
+        int shape = dimension | (depthOnly ? 4 : 0) | base << 3 | count << 8;
+        for (int at = 0; at < texture.sampled.size(); at++) {
+            Handle view = texture.sampled.get(at);
+            if (view.shape == shape) {
+                return view;
+            }
         }
+        int layers = dimension == Type.DIM_CUBE ? 6 : dimension == Type.DIM_3D ? 1
+                : texture.depth;
+        Handle view = new Handle(Gpu.createView(texture.gpu, null, Renderer.DIMENSIONS[dimension],
+                base, count, 0, layers, depthOnly ? "depth-only" : "all"));
+        view.shape = shape;
+        texture.sampled.add(view);
         return view;
     }
 
