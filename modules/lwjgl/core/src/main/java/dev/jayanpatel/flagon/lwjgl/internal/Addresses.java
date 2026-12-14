@@ -80,6 +80,13 @@ public final class Addresses {
         return linear() && address >>> 32 == 0 && address != NULL;
     }
 
+    // a direct buffer's memory without a copy; null when it has no linear address
+    static ByteBuffer linearBytes(Buffer buffer, int offset, int size) {
+        int address = linear() ? TLinearBuffers.address(buffer) : 0;
+        return address == 0 ? null
+                : TLinearBuffers.view(address + offset, size).order(ByteOrder.nativeOrder());
+    }
+
     public static long of(Buffer buffer) {
         return buffer == null ? NULL : base(buffer)
                 + (long) buffer.position() * elementSize(buffer);

@@ -23,8 +23,8 @@ import dev.jayanpatel.flagon.platform.graphics.Winding;
 import dev.jayanpatel.flagon.platform.graphics.TextureFilter;
 import dev.jayanpatel.flagon.platform.graphics.TextureWrap;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -170,10 +170,9 @@ final class RecordingGraphicsDevice implements GraphicsDevice {
     }
 
     @Override
-    public void bufferData(BufferTarget target, byte[] data, int length, BufferUsage usage) {
-        lastByteData = new byte[length];
-        System.arraycopy(data, 0, lastByteData, 0, length);
-        calls.add("byteData" + target + " " + length + " " + usage);
+    public void bufferData(BufferTarget target, ByteBuffer data, BufferUsage usage) {
+        lastByteData = kept(data, data.remaining());
+        calls.add("byteData" + target + " " + data.remaining() + " " + usage);
     }
 
     @Override
@@ -191,10 +190,9 @@ final class RecordingGraphicsDevice implements GraphicsDevice {
     }
 
     @Override
-    public void bufferSubData(BufferTarget target, int offsetInBytes, byte[] data, int length) {
-        lastByteData = new byte[length];
-        System.arraycopy(data, 0, lastByteData, 0, length);
-        calls.add("byteSubData" + target + " " + offsetInBytes + " " + length);
+    public void bufferSubData(BufferTarget target, int offsetInBytes, ByteBuffer data) {
+        lastByteData = kept(data, data.remaining());
+        calls.add("byteSubData" + target + " " + offsetInBytes + " " + data.remaining());
     }
 
     @Override
@@ -591,18 +589,20 @@ final class RecordingGraphicsDevice implements GraphicsDevice {
     }
 
     @Override
-    public void textureImage(int level, int width, int height, byte[] rgba) {
+    public void textureImage(int level, int width, int height, ByteBuffer rgba) {
         lastTextureBytes = kept(rgba, width * height * 4);
         calls.add("textureImage " + level + " " + width + "x" + height);
         lastRgba = lastTextureBytes;
     }
 
-    private static byte[] kept(byte[] rgba, int needed) {
-        return rgba.length == needed ? rgba : Arrays.copyOf(rgba, needed);
+    private static byte[] kept(ByteBuffer data, int size) {
+        byte[] bytes = new byte[size];
+        data.duplicate().get(bytes);
+        return bytes;
     }
 
     @Override
-    public void textureSubImage(int level, int x, int y, int width, int height, byte[] rgba) {
+    public void textureSubImage(int level, int x, int y, int width, int height, ByteBuffer rgba) {
         lastTextureBytes = kept(rgba, width * height * 4);
         calls.add("textureSubImage " + level + " " + x + "," + y + " " + width + "x" + height);
         lastRgba = lastTextureBytes;

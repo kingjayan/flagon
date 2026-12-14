@@ -24,6 +24,7 @@ import dev.jayanpatel.flagon.platform.webgpu.glsl.Parser;
 import dev.jayanpatel.flagon.platform.webgpu.glsl.Program;
 import dev.jayanpatel.flagon.platform.webgpu.glsl.ShaderError;
 import dev.jayanpatel.flagon.platform.webgpu.glsl.Type;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -1015,20 +1016,20 @@ public final class WebGpuEsContext implements EsContext {
     }
 
     @Override
-    public void bufferData(int target, byte[] data, int usage) {
+    public void bufferData(int target, ByteBuffer data, int usage) {
         Buffer buffer = writableBuffer(target);
         if (buffer == null) {
             return;
         }
-        reallocate(buffer, data.length, usage);
-        int aligned = data.length & ~3;
+        int length = data.remaining();
+        reallocate(buffer, length, usage);
+        int aligned = length & ~3;
         if (aligned > 0) {
-            Gpu.writeBuffer(commands.queue, buffer.gpu, 0, JsArrays.bytes(data, data.length), 0,
-                    aligned);
+            Gpu.writeBuffer(commands.queue, buffer.gpu, 0, JsArrays.bytes(data), 0, aligned);
         }
-        if (aligned < data.length) {
+        if (aligned < length) {
             byte[] tail = new byte[4];
-            System.arraycopy(data, aligned, tail, 0, data.length - aligned);
+            data.duplicate().position(data.position() + aligned).get(tail, 0, length - aligned);
             Gpu.writeBuffer(commands.queue, buffer.gpu, aligned, JsArrays.bytes(tail, 4), 0, 4);
         }
     }
@@ -1059,31 +1060,31 @@ public final class WebGpuEsContext implements EsContext {
     }
 
     @Override
-    public void bufferSubData(int target, long offset, byte[] data) {
+    public void bufferSubData(int target, long offset, ByteBuffer data) {
         Buffer buffer = writableBuffer(target);
         if (buffer == null) {
             return;
         }
-        if (offset < 0 || offset + data.length > buffer.size) {
+        if (offset < 0 || offset + data.remaining() > buffer.size) {
             error(Gl.INVALID_VALUE);
             return;
         }
-        writeBuffer(buffer, offset, data, 0, data.length);
+        writeBuffer(buffer, offset, data);
     }
 
     // in order with recorded draws: direct when nothing pending reads it, else staged
-    void writeBuffer(Buffer buffer, long offset, byte[] data, int start, int length) {
+    void writeBuffer(Buffer buffer, long offset, ByteBuffer data) {
+        int length = data.remaining();
         if (length == 0) {
             return;
         }
         boolean aligned = offset % 4 == 0 && length % 4 == 0;
         if (aligned && buffer.lastUse != commands.epoch) {
-            Gpu.writeBuffer(commands.queue, buffer.gpu, offset, JsArrays.bytes(
-                    start == 0 ? data : Arrays.copyOfRange(data, start, start + length),
-                    length), 0, length);
+            Gpu.writeBuffer(commands.queue, buffer.gpu, offset, JsArrays.bytes(data), 0,
+                    length);
             return;
         }
-        int at = commands.stage(data, start, length);
+        int at = commands.stage(data);
         if (aligned) {
             commands.endPass();
             Gpu.copyBuffer(commands.encoder(), commands.arena(), at, buffer.gpu, offset, length);
@@ -1516,23 +1517,23 @@ public final class WebGpuEsContext implements EsContext {
 
     @Override
     public void texImage2D(int target, int level, int internalFormat, int width, int height,
-                           int border, int format, int type, byte[] data) {
-        texImage(target, level, internalFormat, width, height, 1, border, format, type, data, 0,
+                           int border, int format, int type, ByteBuffer data) {
+        texImage(target, level, internalFormat, width, height, 1, border, format, type, data,
                 false);
     }
 
     @Override
     public void texImage2D(int target, int level, int internalFormat, int width, int height,
                            int border, int format, int type, long offset) {
-        byte[] data = unpacked(offset, width, height, 1, format, type);
+        ByteBuffer data = unpacked(offset, width, height, 1, format, type);
         if (data != null || pixelUnpackBuffer == null) {
             texImage(target, level, internalFormat, width, height, 1, border, format, type, data,
-                    0, false);
+                    false);
         }
     }
 
     // client data from the bound unpack buffer, or null without one
-    private byte[] unpacked(long offset, int width, int height, int depth, int format,
+    private ByteBuffer unpacked(long offset, int width, int height, int depth, int format,
                             int type) {
         if (pixelUnpackBuffer == null) {
             return null;
@@ -1542,7 +1543,7 @@ public final class WebGpuEsContext implements EsContext {
             error(Gl.INVALID_OPERATION);
             return null;
         }
-        return readBuffer(pixelUnpackBuffer, offset, size);
+        return ByteBuffer.wrap(readBuffer(pixelUnpackBuffer, offset, size));
     }
 
     private byte[] readBuffer(Buffer buffer, long offset, int size) {
@@ -1565,23 +1566,23 @@ public final class WebGpuEsContext implements EsContext {
 
     @Override
     public void texImage3D(int target, int level, int internalFormat, int width, int height,
-                           int depth, int border, int format, int type, byte[] data) {
+                           int depth, int border, int format, int type, ByteBuffer data) {
         texImage(target, level, internalFormat, width, height, depth, border, format, type, data,
-                0, true);
+                true);
     }
 
     @Override
     public void texImage3D(int target, int level, int internalFormat, int width, int height,
                            int depth, int border, int format, int type, long offset) {
-        byte[] data = unpacked(offset, width, height, depth, format, type);
+        ByteBuffer data = unpacked(offset, width, height, depth, format, type);
         if (data != null || pixelUnpackBuffer == null) {
             texImage(target, level, internalFormat, width, height, depth, border, format, type,
-                    data, 0, true);
+                    data, true);
         }
     }
 
     private void texImage(int target, int level, int internalFormat, int width, int height,
-                          int depth, int border, int format, int type, byte[] data, int offset,
+                          int depth, int border, int format, int type, ByteBuffer data,
                           boolean volume) {
         if (!imageTarget(target, volume)) {
             return;
@@ -1608,7 +1609,7 @@ public final class WebGpuEsContext implements EsContext {
             error(Gl.INVALID_OPERATION);
             return;
         }
-        if (data != null && data.length - offset < Formats.imageBytes(unpack, width, height,
+        if (data != null && data.remaining() < Formats.imageBytes(unpack, width, height,
                 depth, format, type)) {
             error(Gl.INVALID_OPERATION);
             return;
@@ -1619,21 +1620,20 @@ public final class WebGpuEsContext implements EsContext {
             return;
         }
         if (data != null && width > 0 && height > 0 && depth > 0) {
-            upload(texture, level, face, 0, 0, 0, width, height, depth, format, type, data,
-                    offset);
+            upload(texture, level, face, 0, 0, 0, width, height, depth, format, type, data);
         }
     }
 
     @Override
     public void texSubImage2D(int target, int level, int x, int y, int width, int height,
-                              int format, int type, byte[] data) {
+                              int format, int type, ByteBuffer data) {
         texSubImage(target, level, x, y, 0, width, height, 1, format, type, data, false);
     }
 
     @Override
     public void texSubImage2D(int target, int level, int x, int y, int width, int height,
                               int format, int type, long offset) {
-        byte[] data = unpacked(offset, width, height, 1, format, type);
+        ByteBuffer data = unpacked(offset, width, height, 1, format, type);
         if (data != null) {
             texSubImage(target, level, x, y, 0, width, height, 1, format, type, data, false);
         } else if (pixelUnpackBuffer == null) {
@@ -1643,14 +1643,14 @@ public final class WebGpuEsContext implements EsContext {
 
     @Override
     public void texSubImage3D(int target, int level, int x, int y, int z, int width, int height,
-                              int depth, int format, int type, byte[] data) {
+                              int depth, int format, int type, ByteBuffer data) {
         texSubImage(target, level, x, y, z, width, height, depth, format, type, data, true);
     }
 
     @Override
     public void texSubImage3D(int target, int level, int x, int y, int z, int width, int height,
                               int depth, int format, int type, long offset) {
-        byte[] data = unpacked(offset, width, height, depth, format, type);
+        ByteBuffer data = unpacked(offset, width, height, depth, format, type);
         if (data != null) {
             texSubImage(target, level, x, y, z, width, height, depth, format, type, data, true);
         } else if (pixelUnpackBuffer == null) {
@@ -1659,7 +1659,7 @@ public final class WebGpuEsContext implements EsContext {
     }
 
     private void texSubImage(int target, int level, int x, int y, int z, int width, int height,
-                             int depth, int format, int type, byte[] data, boolean volume) {
+                             int depth, int format, int type, ByteBuffer data, boolean volume) {
         if (!imageTarget(target, volume)) {
             return;
         }
@@ -1683,13 +1683,13 @@ public final class WebGpuEsContext implements EsContext {
             error(Gl.INVALID_OPERATION);
             return;
         }
-        if (data == null || data.length < Formats.imageBytes(unpack, width, height, depth,
+        if (data == null || data.remaining() < Formats.imageBytes(unpack, width, height, depth,
                 format, type)) {
             error(Gl.INVALID_OPERATION);
             return;
         }
         if (width > 0 && height > 0 && depth > 0) {
-            upload(texture, level, face, x, y, z, width, height, depth, format, type, data, 0);
+            upload(texture, level, face, x, y, z, width, height, depth, format, type, data);
         }
     }
 
@@ -1783,18 +1783,18 @@ public final class WebGpuEsContext implements EsContext {
     }
 
     private void upload(Texture texture, int level, int layer, int x, int y, int z, int width,
-                        int height, int depth, int format, int type, byte[] data, int offset) {
+                        int height, int depth, int format, int type, ByteBuffer data) {
         Formats.Format target = texture.level(level, texture.target == Gl.TEXTURE_CUBE_MAP
                 ? layer : 0).format;
-        byte[] texels = Formats.upload(target, format, type, data, offset, unpack, width,
-                height, depth);
+        ByteBuffer texels = Formats.upload(target, format, type, data, unpack, width, height,
+                depth);
         int slice = texture.target == Gl.TEXTURE_CUBE_MAP ? layer : z;
         writeTexels(texture, level, x, y, slice, width, height, depth, target, texels);
     }
 
     // texels into a texture, in order with recorded draws
     void writeTexels(Texture texture, int level, int x, int y, int z, int width, int height,
-                     int depth, Formats.Format format, byte[] texels) {
+                     int depth, Formats.Format format, ByteBuffer texels) {
         boolean depthAspect = format.depth() && !format.gpu.equals("depth16unorm");
         if (depthAspect || format.stencil() && format.depth()) {
             renderer.writeDepthStencil(texture, level, x, y, z, width, height, format, texels);
@@ -1817,16 +1817,11 @@ public final class WebGpuEsContext implements EsContext {
         String aspect = format.kind == Formats.STENCIL ? "stencil-only" : "all";
         if (texture.lastUse != commands.epoch) {
             Gpu.writeTexture(commands.queue, texture.gpu, level, x, y, z, aspect,
-                    JsArrays.bytes(texels, texels.length), 0, bytesPerRow, rows, copyWidth,
-                    copyHeight, depth);
+                    JsArrays.bytes(texels), 0, bytesPerRow, rows, copyWidth, copyHeight, depth);
             return;
         }
         int padded = (bytesPerRow + 255) & ~255;
-        byte[] staged = new byte[padded * rows * depth];
-        for (int row = 0; row < rows * depth; row++) {
-            System.arraycopy(texels, row * bytesPerRow, staged, row * padded, bytesPerRow);
-        }
-        int at = commands.stage(staged, 0, staged.length);
+        int at = commands.stageRows(texels, bytesPerRow, padded, rows * depth);
         commands.endPass();
         Gpu.copyBufferToTexture(commands.encoder(), commands.arena(), at, padded, rows,
                 texture.gpu, level, x, y, z, aspect, copyWidth, copyHeight, depth);
@@ -1834,37 +1829,37 @@ public final class WebGpuEsContext implements EsContext {
 
     @Override
     public void compressedTexImage2D(int target, int level, int internalFormat, int width,
-                                     int height, int border, byte[] data) {
+                                     int height, int border, ByteBuffer data) {
         compressedImage(target, level, internalFormat, width, height, 1, border, data, false);
     }
 
     @Override
     public void compressedTexImage2D(int target, int level, int internalFormat, int width,
                                      int height, int border, int size, long offset) {
-        byte[] data = compressedUnpacked(offset, size);
+        ByteBuffer data = compressedUnpacked(offset, size);
         if (data != null) {
             compressedImage(target, level, internalFormat, width, height, 1, border, data, false);
         }
     }
 
-    private byte[] compressedUnpacked(long offset, int size) {
+    private ByteBuffer compressedUnpacked(long offset, int size) {
         if (pixelUnpackBuffer == null || offset < 0 || offset + size > pixelUnpackBuffer.size) {
             error(Gl.INVALID_OPERATION);
             return null;
         }
-        return readBuffer(pixelUnpackBuffer, offset, size);
+        return ByteBuffer.wrap(readBuffer(pixelUnpackBuffer, offset, size));
     }
 
     @Override
     public void compressedTexSubImage2D(int target, int level, int x, int y, int width,
-                                        int height, int format, byte[] data) {
+                                        int height, int format, ByteBuffer data) {
         compressedSubImage(target, level, x, y, 0, width, height, 1, format, data, false);
     }
 
     @Override
     public void compressedTexSubImage2D(int target, int level, int x, int y, int width,
                                         int height, int format, int size, long offset) {
-        byte[] data = compressedUnpacked(offset, size);
+        ByteBuffer data = compressedUnpacked(offset, size);
         if (data != null) {
             compressedSubImage(target, level, x, y, 0, width, height, 1, format, data, false);
         }
@@ -1872,14 +1867,14 @@ public final class WebGpuEsContext implements EsContext {
 
     @Override
     public void compressedTexImage3D(int target, int level, int internalFormat, int width,
-                                     int height, int depth, int border, byte[] data) {
+                                     int height, int depth, int border, ByteBuffer data) {
         compressedImage(target, level, internalFormat, width, height, depth, border, data, true);
     }
 
     @Override
     public void compressedTexImage3D(int target, int level, int internalFormat, int width,
                                      int height, int depth, int border, int size, long offset) {
-        byte[] data = compressedUnpacked(offset, size);
+        ByteBuffer data = compressedUnpacked(offset, size);
         if (data != null) {
             compressedImage(target, level, internalFormat, width, height, depth, border, data,
                     true);
@@ -1888,7 +1883,7 @@ public final class WebGpuEsContext implements EsContext {
 
     @Override
     public void compressedTexSubImage3D(int target, int level, int x, int y, int z, int width,
-                                        int height, int depth, int format, byte[] data) {
+                                        int height, int depth, int format, ByteBuffer data) {
         compressedSubImage(target, level, x, y, z, width, height, depth, format, data, true);
     }
 
@@ -1896,7 +1891,7 @@ public final class WebGpuEsContext implements EsContext {
     public void compressedTexSubImage3D(int target, int level, int x, int y, int z, int width,
                                         int height, int depth, int format, int size,
                                         long offset) {
-        byte[] data = compressedUnpacked(offset, size);
+        ByteBuffer data = compressedUnpacked(offset, size);
         if (data != null) {
             compressedSubImage(target, level, x, y, z, width, height, depth, format, data, true);
         }
@@ -1909,7 +1904,8 @@ public final class WebGpuEsContext implements EsContext {
     }
 
     private void compressedImage(int target, int level, int internalFormat, int width,
-                                 int height, int depth, int border, byte[] data, boolean volume) {
+                                 int height, int depth, int border, ByteBuffer data,
+                                 boolean volume) {
         if (!imageTarget(target, volume)) {
             return;
         }
@@ -1928,7 +1924,7 @@ public final class WebGpuEsContext implements EsContext {
             return;
         }
         if (level < 0 || width < 0 || height < 0 || border != 0
-                || data.length != compressedSize(format, width, height, depth)) {
+                || data.remaining() != compressedSize(format, width, height, depth)) {
             error(Gl.INVALID_VALUE);
             return;
         }
@@ -1941,7 +1937,7 @@ public final class WebGpuEsContext implements EsContext {
     }
 
     private void compressedSubImage(int target, int level, int x, int y, int z, int width,
-                                    int height, int depth, int internalFormat, byte[] data,
+                                    int height, int depth, int internalFormat, ByteBuffer data,
                                     boolean volume) {
         if (!imageTarget(target, volume)) {
             return;
@@ -1959,7 +1955,7 @@ public final class WebGpuEsContext implements EsContext {
         Formats.Format format = spec.format;
         if (x % format.blockWidth != 0 || y % format.blockHeight != 0
                 || x + width > spec.width || y + height > spec.height || z + depth > spec.depth
-                || data.length != compressedSize(format, width, height, depth)) {
+                || data.remaining() != compressedSize(format, width, height, depth)) {
             error(Gl.INVALID_VALUE);
             return;
         }
@@ -2928,7 +2924,7 @@ public final class WebGpuEsContext implements EsContext {
         }
         byte[] into = readBuffer(pixelPackBuffer, offset, size);
         if (readPixels(x, y, width, height, format, type, into, 0)) {
-            writeBuffer(pixelPackBuffer, offset, into, 0, size);
+            writeBuffer(pixelPackBuffer, offset, ByteBuffer.wrap(into, 0, size));
         }
     }
 

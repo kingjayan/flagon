@@ -76,6 +76,11 @@ final class RecordingEs {
         for (Object argument : arguments) {
             parts.add(switch (argument) {
                 case byte[] bytes -> Arrays.toString(bytes);
+                case java.nio.ByteBuffer buffer -> {
+                    byte[] bytes = new byte[buffer.remaining()];
+                    buffer.duplicate().get(bytes);
+                    yield Arrays.toString(bytes);
+                }
                 case int[] ints -> Arrays.toString(ints);
                 case float[] floats -> Arrays.toString(floats);
                 case Object[] objects -> Arrays.toString(objects);

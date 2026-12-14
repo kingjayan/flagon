@@ -160,27 +160,27 @@ public class GL15C extends GL14 {
     public static void glBufferSubData(int target, long offset, FloatBuffer data) {
         replace(target, offset, data);
     }
-    // gl uploads position..limit; the device wants flat bytes
+    // gl uploads position..limit
     static void upload(int target, Buffer data, int usage) {
-        byte[] bytes = Buffers.readRemaining(data);
+        ByteBuffer bytes = Buffers.bytes(data);
         if (!tracked(target)) {
             es().bufferData(bound(target), bytes, usage);
             return;
         }
-        GLState.get().device().bufferData(target(target, "glBufferData"), bytes, bytes.length,
+        GLState.get().device().bufferData(target(target, "glBufferData"), bytes,
                 usage(usage, "glBufferData"));
     }
     static void replace(int target, long offset, Buffer data) {
         if (offset < 0 || offset > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("buffer offset out of range: " + offset);
         }
-        byte[] bytes = Buffers.readRemaining(data);
+        ByteBuffer bytes = Buffers.bytes(data);
         if (!tracked(target)) {
             es().bufferSubData(bound(target), offset, bytes);
             return;
         }
         GLState.get().device().bufferSubData(target(target, "glBufferSubData"), (int) offset,
-                bytes, bytes.length);
+                bytes);
     }
     static boolean tracked(int target) {
         return target == GL_ARRAY_BUFFER || target == GL_ELEMENT_ARRAY_BUFFER;

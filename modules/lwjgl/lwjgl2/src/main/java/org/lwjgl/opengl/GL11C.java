@@ -1273,14 +1273,17 @@ public class GL11C {
             device().generateMipmap();
         }
     }
-    static byte[] readRgba(ByteBuffer pixels, int width, int height, int format, String call) {
+    static ByteBuffer readRgba(ByteBuffer pixels, int width, int height, int format, String call) {
         int step = components(format, call);
         int row = width * step;
         int stride = Textures.rowBytes(step, width);
         int start = pixels.position() + Textures.unpack(GL_UNPACK_SKIP_ROWS) * stride
                 + Textures.unpack(GL_UNPACK_SKIP_PIXELS) * step;
-        byte[] read = format == GL_RGBA ? new byte[row * height] : scratch(row * height);
         ByteBuffer source = pixels.duplicate();
+        if (format == GL_RGBA && stride == row) {
+            return source.position(start).limit(start + row * height);
+        }
+        byte[] read = format == GL_RGBA ? new byte[row * height] : scratch(row * height);
         if (stride == row) {
             source.position(start);
             source.get(read, 0, row * height);
@@ -1290,7 +1293,8 @@ public class GL11C {
                 source.get(read, y * row, row);
             }
         }
-        return format == GL_RGBA ? read : toRgba(read, width * height, format, step);
+        return ByteBuffer.wrap(format == GL_RGBA ? read
+                : toRgba(read, width * height, format, step));
     }
 
     // shared scratch for narrow formats
@@ -1630,13 +1634,14 @@ public class GL11C {
     static void drawIndices(int mode, int type, Buffer indices, int baseVertex, int instances) {
         state().refuseWhileRecording("glDrawElements");
         IndexType indexType = indexType(type);
-        byte[] bytes = Buffers.readRemaining(indices);
+        ByteBuffer bytes = Buffers.bytes(indices);
         if (baseVertex != 0) {
-            ByteBuffer read = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
-            int count = bytes.length / indexType.sizeInBytes();
+            ByteBuffer read = bytes.duplicate().order(ByteOrder.nativeOrder());
+            int start = read.position();
+            int count = read.remaining() / indexType.sizeInBytes();
             ByteBuffer moved = ByteBuffer.allocate(count * 4).order(ByteOrder.nativeOrder());
             for (int i = 0; i < count; i++) {
-                int at = i * indexType.sizeInBytes();
+                int at = start + i * indexType.sizeInBytes();
                 int index = switch (indexType) {
                     case UNSIGNED_BYTE -> read.get(at) & 0xFF;
                     case UNSIGNED_SHORT -> read.getShort(at) & 0xFFFF;
@@ -1644,7 +1649,7 @@ public class GL11C {
                 };
                 moved.putInt(i * 4, index + baseVertex);
             }
-            bytes = moved.array();
+            bytes = moved;
             indexType = IndexType.UNSIGNED_INT;
         }
         state().drawClientElements(primitive(mode), indexType, bytes, instances);

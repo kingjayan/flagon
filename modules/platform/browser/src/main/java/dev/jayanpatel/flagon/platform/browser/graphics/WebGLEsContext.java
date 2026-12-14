@@ -4,6 +4,7 @@ import dev.jayanpatel.flagon.platform.Names;
 import dev.jayanpatel.flagon.platform.browser.js.JsArrays;
 import dev.jayanpatel.flagon.platform.graphics.EsContext;
 
+import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -147,8 +148,8 @@ final class WebGLEsContext implements EsContext {
         return values;
     }
 
-    private static Int8Array bytes(byte[] data) {
-        return JsArrays.bytes(data, data.length);
+    private static Int8Array bytes(ByteBuffer data) {
+        return JsArrays.bytes(data);
     }
 
     private static Variable variable(WebGL2Es.ActiveInfo info) {
@@ -468,12 +469,12 @@ final class WebGLEsContext implements EsContext {
     }
 
     @Override
-    public void bufferData(int target, byte[] data, int usage) {
+    public void bufferData(int target, ByteBuffer data, int usage) {
         gl.bufferData(target, bytes(data), usage);
     }
 
     @Override
-    public void bufferSubData(int target, long offset, byte[] data) {
+    public void bufferSubData(int target, long offset, ByteBuffer data) {
         gl.bufferSubData(target, offset, bytes(data));
     }
 
@@ -630,7 +631,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void texImage2D(int target, int level, int internalFormat, int width, int height,
-                           int border, int format, int type, byte[] data) {
+                           int border, int format, int type, ByteBuffer data) {
         gl.texImage2D(target, level, internalFormat, width, height, border, format, type,
                 data == null ? null : view(bytes(data), type));
     }
@@ -644,7 +645,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void texSubImage2D(int target, int level, int x, int y, int width, int height,
-                              int format, int type, byte[] data) {
+                              int format, int type, ByteBuffer data) {
         gl.texSubImage2D(target, level, x, y, width, height, format, type,
                 view(bytes(data), type));
     }
@@ -657,7 +658,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void texImage3D(int target, int level, int internalFormat, int width, int height,
-                           int depth, int border, int format, int type, byte[] data) {
+                           int depth, int border, int format, int type, ByteBuffer data) {
         gl.texImage3D(target, level, internalFormat, width, height, depth, border, format, type,
                 data == null ? null : view(bytes(data), type));
     }
@@ -671,7 +672,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void texSubImage3D(int target, int level, int x, int y, int z, int width, int height,
-                              int depth, int format, int type, byte[] data) {
+                              int depth, int format, int type, ByteBuffer data) {
         gl.texSubImage3D(target, level, x, y, z, width, height, depth, format, type,
                 view(bytes(data), type));
     }
@@ -685,7 +686,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void compressedTexImage2D(int target, int level, int internalFormat, int width,
-                                     int height, int border, byte[] data) {
+                                     int height, int border, ByteBuffer data) {
         gl.compressedTexImage2D(target, level, internalFormat, width, height, border,
                 bytes(data));
     }
@@ -699,7 +700,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void compressedTexSubImage2D(int target, int level, int x, int y, int width,
-                                        int height, int format, byte[] data) {
+                                        int height, int format, ByteBuffer data) {
         gl.compressedTexSubImage2D(target, level, x, y, width, height, format, bytes(data));
     }
 
@@ -711,7 +712,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void compressedTexImage3D(int target, int level, int internalFormat, int width,
-                                     int height, int depth, int border, byte[] data) {
+                                     int height, int depth, int border, ByteBuffer data) {
         gl.compressedTexImage3D(target, level, internalFormat, width, height, depth, border,
                 bytes(data));
     }
@@ -725,7 +726,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void compressedTexSubImage3D(int target, int level, int x, int y, int z, int width,
-                                        int height, int depth, int format, byte[] data) {
+                                        int height, int depth, int format, ByteBuffer data) {
         gl.compressedTexSubImage3D(target, level, x, y, z, width, height, depth, format,
                 bytes(data));
     }

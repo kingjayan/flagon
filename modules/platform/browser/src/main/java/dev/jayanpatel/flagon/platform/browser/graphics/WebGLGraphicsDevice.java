@@ -34,6 +34,7 @@ import org.teavm.jso.typedarrays.Int8Array;
 import org.teavm.jso.typedarrays.Uint32Array;
 import org.teavm.jso.typedarrays.Uint8Array;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -600,9 +601,9 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
 
     // hand over only the used prefix; JsArrays picks view or copy
     @Override
-    public void bufferData(BufferTarget target, byte[] data, int length, BufferUsage usage) {
-        gl.bufferData(targetConstant(target), JsArrays.bytes(data, length),
-                usageConstant(usage), 0, length);
+    public void bufferData(BufferTarget target, ByteBuffer data, BufferUsage usage) {
+        gl.bufferData(targetConstant(target), JsArrays.bytes(data),
+                usageConstant(usage), 0, data.remaining());
     }
 
     @Override
@@ -618,9 +619,9 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
     }
 
     @Override
-    public void bufferSubData(BufferTarget target, int offsetInBytes, byte[] data, int length) {
-        gl.bufferSubData(targetConstant(target), offsetInBytes, JsArrays.bytes(data, length),
-                0, length);
+    public void bufferSubData(BufferTarget target, int offsetInBytes, ByteBuffer data) {
+        gl.bufferSubData(targetConstant(target), offsetInBytes, JsArrays.bytes(data),
+                0, data.remaining());
     }
 
     @Override
@@ -1238,7 +1239,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
     }
 
     @Override
-    public void textureImage(int level, int width, int height, byte[] rgba) {
+    public void textureImage(int level, int width, int height, ByteBuffer rgba) {
         Uint8Array data = pixels(width, height, rgba);
         gl.texImage2D(WebGL2.TEXTURE_2D, level, WebGL2.RGBA, width, height, 0,
                 WebGL2.RGBA, WebGL2.UNSIGNED_BYTE, data);
@@ -1268,7 +1269,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
     }
 
     @Override
-    public void textureSubImage(int level, int x, int y, int width, int height, byte[] rgba) {
+    public void textureSubImage(int level, int x, int y, int width, int height, ByteBuffer rgba) {
         Uint8Array data = pixels(width, height, rgba);
         gl.texSubImage2D(WebGL2.TEXTURE_2D, level, x, y, width, height,
                 WebGL2.RGBA, WebGL2.UNSIGNED_BYTE, data);
@@ -1428,14 +1429,15 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         };
     }
 
-    private static Uint8Array pixels(int width, int height, byte[] rgba) {
+    private static Uint8Array pixels(int width, int height, ByteBuffer rgba) {
         int needed = width * height * 4;
-        if (rgba.length < needed) {
+        if (rgba.remaining() < needed) {
             throw new IllegalArgumentException(
-                    "need " + needed + " bytes, got " + rgba.length);
+                    "need " + needed + " bytes, got " + rgba.remaining());
         }
 
-        return JsArrays.unsignedBytes(rgba, needed);
+        Int8Array bytes = JsArrays.bytes(rgba);
+        return new Uint8Array(bytes.getBuffer(), bytes.getByteOffset(), needed);
     }
 
     @Override

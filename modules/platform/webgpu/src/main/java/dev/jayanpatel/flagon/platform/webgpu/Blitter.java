@@ -340,7 +340,7 @@ final class Blitter {
                 }
             }
         }
-        return commands.stage(bytes, 0, bytes.length);
+        return commands.stage(bytes);
     }
 
     private JSObject group(int source, int offset, JSObject view) {
@@ -498,7 +498,7 @@ final class Blitter {
         Formats.putInt(bytes, 8, (int) targetOffset);
         Formats.putInt(bytes, 12, (int) (targetOffset + size));
         Formats.putInt(bytes, 16, (int) sourceOffset);
-        int offset = commands.stage(bytes, 0, bytes.length);
+        int offset = commands.stage(bytes);
         JSObject pipeline = pipelines.get("patch");
         if (pipeline == null) {
             pipeline = Gpu.createComputePipeline(device, Gpu.auto(),

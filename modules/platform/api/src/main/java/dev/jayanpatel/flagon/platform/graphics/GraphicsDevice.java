@@ -1,5 +1,7 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
+import java.nio.ByteBuffer;
+
 public interface GraphicsDevice {
     int NO_BUFFER = 0;
     int NO_VERTEX_ARRAY = 0;
@@ -74,13 +76,13 @@ public interface GraphicsDevice {
 
     void bufferData(BufferTarget target, int sizeInBytes, BufferUsage usage);
 
-    void bufferData(BufferTarget target, byte[] data, int length, BufferUsage usage);
+    void bufferData(BufferTarget target, ByteBuffer data, BufferUsage usage);
 
     void bufferData(BufferTarget target, float[] data, int length, BufferUsage usage);
 
     void bufferData(BufferTarget target, int[] data, int length, BufferUsage usage);
 
-    void bufferSubData(BufferTarget target, int offsetInBytes, byte[] data, int length);
+    void bufferSubData(BufferTarget target, int offsetInBytes, ByteBuffer data);
 
     void bufferSubData(BufferTarget target, int offsetInBytes, float[] data, int length);
 
@@ -185,17 +187,17 @@ public interface GraphicsDevice {
 
     void bindTexture(int unit, int texture);
 
-    void textureImage(int level, int width, int height, byte[] rgba);
+    void textureImage(int level, int width, int height, ByteBuffer rgba);
 
-    void textureSubImage(int level, int x, int y, int width, int height, byte[] rgba);
+    void textureSubImage(int level, int x, int y, int width, int height, ByteBuffer rgba);
 
     default void textureImageArgb(int level, int width, int height, int[] argb, int count) {
-        textureImage(level, width, height, Argb.spread(argb, count));
+        textureImage(level, width, height, ByteBuffer.wrap(Argb.spread(argb, count)));
     }
 
     default void textureSubImageArgb(int level, int x, int y, int width, int height,
                                      int[] argb, int count) {
-        textureSubImage(level, x, y, width, height, Argb.spread(argb, count));
+        textureSubImage(level, x, y, width, height, ByteBuffer.wrap(Argb.spread(argb, count)));
     }
 
     void generateMipmap();

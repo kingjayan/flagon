@@ -13,6 +13,7 @@ import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Texture;
 import dev.jayanpatel.flagon.platform.webgpu.glsl.Program;
 import dev.jayanpatel.flagon.platform.webgpu.glsl.Pull;
 import dev.jayanpatel.flagon.platform.webgpu.glsl.Type;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -660,7 +661,7 @@ final class Renderer {
                 + Commands.ALIGNMENT * 3);
         if (program.dirty || program.uploadedEpoch != commands.epoch
                 || program.uploadedAt < 0) {
-            program.uploadedAt = commands.stage(program.uniforms, 0, program.uniforms.length);
+            program.uploadedAt = commands.stage(program.uniforms);
             program.uploadedEpoch = commands.epoch;
             program.dirty = false;
         }
@@ -669,7 +670,7 @@ final class Renderer {
                 && Arrays.equals(internal, lastInternal)) {
             internalAt = lastInternalAt;
         } else {
-            internalAt = commands.stage(internal, 0, internal.length);
+            internalAt = commands.stage(internal);
             System.arraycopy(internal, 0, lastInternal, 0, internal.length);
             lastInternalAt = internalAt;
             lastInternalEpoch = commands.epoch;
@@ -1551,8 +1552,8 @@ final class Renderer {
             }
         }
         commands.reserve(program.uniforms.length + data.length + Commands.ALIGNMENT * 3);
-        int uniformsAt = commands.stage(program.uniforms, 0, program.uniforms.length);
-        int internalAt = commands.stage(data, 0, data.length);
+        int uniformsAt = commands.stage(program.uniforms);
+        int internalAt = commands.stage(data);
         String layoutKey = layoutKey(program, kinds, true, true);
         JSObject layout = layout(layoutKey, program, kinds, true, true);
         JSObject pipeline = pipelines.get(layoutKey + "compute");
@@ -1900,7 +1901,9 @@ final class Renderer {
 
     // depth and stencil texels reach their texture through draws
     void writeDepthStencil(Texture texture, int level, int x, int y, int z, int width,
-                           int height, Formats.Format format, byte[] texels) {
+                           int height, Formats.Format format, ByteBuffer source) {
+        byte[] texels = new byte[source.remaining()];
+        source.duplicate().get(texels);
         int count = width * height;
         byte[] depthBits = new byte[count * 4];
         byte[] stencil = new byte[count];

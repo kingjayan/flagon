@@ -13,6 +13,7 @@ import dev.jayanpatel.flagon.platform.graphics.ShaderStage;
 import dev.jayanpatel.flagon.platform.graphics.StencilOp;
 import dev.jayanpatel.flagon.platform.graphics.Winding;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -523,15 +524,15 @@ public final class GLState implements RenderState {
         restoreBindings();
     }
 
-    public void drawClientElements(DrawMode mode, IndexType indexType, byte[] indices,
+    public void drawClientElements(DrawMode mode, IndexType indexType, ByteBuffer indices,
                                    int instances) {
         int previous = elementBuffer;
         if (clientIndices == GraphicsDevice.NO_BUFFER) {
             clientIndices = device.createBuffer();
         }
         bindBuffer(BufferTarget.ELEMENT, clientIndices);
-        device.bufferData(BufferTarget.ELEMENT, indices, indices.length, BufferUsage.STREAM);
-        int count = indices.length / indexType.sizeInBytes();
+        device.bufferData(BufferTarget.ELEMENT, indices, BufferUsage.STREAM);
+        int count = indices.remaining() / indexType.sizeInBytes();
         try {
             if (instances < 0) {
                 drawElements(mode, count, indexType, 0);

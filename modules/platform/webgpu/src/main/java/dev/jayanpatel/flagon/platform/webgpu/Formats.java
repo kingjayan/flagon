@@ -1,5 +1,6 @@
 package dev.jayanpatel.flagon.platform.webgpu;
 
+import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -316,34 +317,43 @@ final class Formats {
     // ---- upload
 
     // client pixels to tightly packed texels of the target format
-    static byte[] upload(Format target, int format, int type, byte[] data, int offset,
-                         Store store, int width, int height, int depth) {
+    static ByteBuffer upload(Format target, int format, int type, ByteBuffer data, Store store,
+                             int width, int height, int depth) {
         int texel = target.bytes;
-        byte[] out = new byte[width * height * depth * texel];
         int row = rowStride(store, width, format, type);
         int rows = store.imageHeight > 0 ? store.imageHeight : height;
         int pixel = pixelBytes(format, type);
-        int start = offset + store.skipImages * rows * row + store.skipRows * row
+        int start = store.skipImages * rows * row + store.skipRows * row
                 + store.skipPixels * pixel;
         boolean direct = natural(target, format, type);
+        if (direct && row == width * texel && (rows == height || depth == 1)) {
+            ByteBuffer packed = data.duplicate();
+            int from = data.position() + start;
+            packed.limit(from + row * height * depth).position(from);
+            return packed;
+        }
+        byte[] out = new byte[width * height * depth * texel];
+        ByteBuffer client = data.duplicate();
+        byte[] read = new byte[direct ? 0 : width * pixel];
         double[] values = new double[4];
         int at = 0;
         for (int z = 0; z < depth; z++) {
             for (int y = 0; y < height; y++) {
-                int source = start + z * rows * row + y * row;
+                client.position(data.position() + start + z * rows * row + y * row);
                 if (direct) {
-                    System.arraycopy(data, source, out, at, width * texel);
+                    client.get(out, at, width * texel);
                     at += width * texel;
                     continue;
                 }
+                client.get(read);
                 for (int x = 0; x < width; x++) {
-                    decode(data, source + x * pixel, format, type, values);
+                    decode(read, x * pixel, format, type, values);
                     encode(target, values, out, at);
                     at += texel;
                 }
             }
         }
-        return out;
+        return ByteBuffer.wrap(out);
     }
 
     // whether client pixels already match the gpu texel layout

@@ -1,5 +1,7 @@
 package dev.jayanpatel.flagon.platform.graphics;
 
+import java.nio.ByteBuffer;
+
 public interface EsContext {
     record Variable(String name, int size, int type) {
     }
@@ -91,9 +93,9 @@ public interface EsContext {
 
     void bufferData(int target, long size, int usage);
 
-    void bufferData(int target, byte[] data, int usage);
+    void bufferData(int target, ByteBuffer data, int usage);
 
-    void bufferSubData(int target, long offset, byte[] data);
+    void bufferSubData(int target, long offset, ByteBuffer data);
 
     void getBufferSubData(int target, long offset, byte[] into);
 
@@ -150,49 +152,49 @@ public interface EsContext {
     void bindTexture(int target, int texture);
 
     void texImage2D(int target, int level, int internalFormat, int width, int height,
-                    int border, int format, int type, byte[] data);
+                    int border, int format, int type, ByteBuffer data);
 
     void texImage2D(int target, int level, int internalFormat, int width, int height,
                     int border, int format, int type, long offset);
 
     void texSubImage2D(int target, int level, int x, int y, int width, int height, int format,
-                       int type, byte[] data);
+                       int type, ByteBuffer data);
 
     void texSubImage2D(int target, int level, int x, int y, int width, int height, int format,
                        int type, long offset);
 
     void texImage3D(int target, int level, int internalFormat, int width, int height, int depth,
-                    int border, int format, int type, byte[] data);
+                    int border, int format, int type, ByteBuffer data);
 
     void texImage3D(int target, int level, int internalFormat, int width, int height, int depth,
                     int border, int format, int type, long offset);
 
     void texSubImage3D(int target, int level, int x, int y, int z, int width, int height,
-                       int depth, int format, int type, byte[] data);
+                       int depth, int format, int type, ByteBuffer data);
 
     void texSubImage3D(int target, int level, int x, int y, int z, int width, int height,
                        int depth, int format, int type, long offset);
 
     void compressedTexImage2D(int target, int level, int internalFormat, int width, int height,
-                              int border, byte[] data);
+                              int border, ByteBuffer data);
 
     void compressedTexImage2D(int target, int level, int internalFormat, int width, int height,
                               int border, int size, long offset);
 
     void compressedTexSubImage2D(int target, int level, int x, int y, int width, int height,
-                                 int format, byte[] data);
+                                 int format, ByteBuffer data);
 
     void compressedTexSubImage2D(int target, int level, int x, int y, int width, int height,
                                  int format, int size, long offset);
 
     void compressedTexImage3D(int target, int level, int internalFormat, int width, int height,
-                              int depth, int border, byte[] data);
+                              int depth, int border, ByteBuffer data);
 
     void compressedTexImage3D(int target, int level, int internalFormat, int width, int height,
                               int depth, int border, int size, long offset);
 
     void compressedTexSubImage3D(int target, int level, int x, int y, int z, int width,
-                                 int height, int depth, int format, byte[] data);
+                                 int height, int depth, int format, ByteBuffer data);
 
     void compressedTexSubImage3D(int target, int level, int x, int y, int z, int width,
                                  int height, int depth, int format, int size, long offset);
