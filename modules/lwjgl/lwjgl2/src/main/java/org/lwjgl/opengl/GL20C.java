@@ -546,8 +546,8 @@ public class GL20C extends GL15 {
         for (int i = 0; i < strings.remaining(); i++) {
             long address = strings.get(strings.position() + i);
             int size = length == null ? -1 : length.get(length.position() + i);
-            source.append(size < 0 ? text(Addresses.bytesToEnd(address))
-                    : text(Addresses.bytes(address, size)));
+            source.append(text(size < 0 ? Addresses.string(address)
+                    : Addresses.bytes(address, size)));
         }
         glShaderSource(shader, source);
     }

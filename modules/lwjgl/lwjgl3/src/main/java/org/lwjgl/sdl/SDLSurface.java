@@ -1,7 +1,7 @@
 package org.lwjgl.sdl;
 
 import java.nio.ByteBuffer;
-import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.BufferUtils;
 
 public class SDLSurface {
     public static final int SDL_SURFACE_PREALLOCATED = 1;
@@ -29,7 +29,7 @@ public class SDLSurface {
 
     public static SDL_Surface SDL_CreateSurfaceFrom(int width, int height, int format,
                                                     ByteBuffer pixels, int pitch) {
-        return new SDL_Surface(MemoryUtil.memCalloc(SDL_Surface.SIZEOF))
+        return new SDL_Surface(BufferUtils.createByteBuffer(SDL_Surface.SIZEOF))
                 .pixels(format, width, height, pitch, pixels);
     }
 

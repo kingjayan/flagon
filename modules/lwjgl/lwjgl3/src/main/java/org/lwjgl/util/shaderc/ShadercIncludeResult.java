@@ -1,6 +1,7 @@
 package org.lwjgl.util.shaderc;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -32,15 +33,15 @@ public class ShadercIncludeResult extends Struct<ShadercIncludeResult> implement
     }
 
     public static ShadercIncludeResult create() {
-        return malloc();
+        return new ShadercIncludeResult(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static ShadercIncludeResult malloc(MemoryStack stack) {
-        return malloc();
+        return new ShadercIncludeResult(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static ShadercIncludeResult calloc(MemoryStack stack) {
-        return malloc();
+        return new ShadercIncludeResult(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static ShadercIncludeResult create(long address) {
@@ -98,7 +99,7 @@ public class ShadercIncludeResult extends Struct<ShadercIncludeResult> implement
 
     private ByteBuffer bytes(int pointer, int length) {
         int size = (int) container.getLong(length);
-        return size == 0 ? MemoryUtil.memAlloc(0)
+        return size == 0 ? BufferUtils.createByteBuffer(0)
                 : MemoryUtil.memByteBuffer(container.getLong(pointer), size);
     }
 }

@@ -10,7 +10,9 @@ import dev.jayanpatel.flagon.runtime.Program;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL33C;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
 
 public final class Gl33DemoProgram implements Program {
     private static final int SIZE = 64;
@@ -318,7 +320,11 @@ public final class Gl33DemoProgram implements Program {
 
     private static int compile(int stage, String source) {
         int shader = glCreateShader(stage);
-        glShaderSource(shader, source);
+        ByteBuffer text = MemoryUtil.memUTF8(source);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            GL33C.nglShaderSource(shader, 1, stack.mallocPointer(1).put(0, text).address(), NULL);
+        }
+        MemoryUtil.memFree(text);
         glCompileShader(shader);
         if (glGetShaderi(shader, GL_COMPILE_STATUS) != GL_TRUE) {
             throw new IllegalStateException("compile failed: " + glGetShaderInfoLog(shader));

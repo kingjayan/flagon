@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.system.MemoryUtil;
@@ -254,7 +255,7 @@ public class SDLVideo {
     private static final ByteBuffer CONTEXT = ByteBuffer.allocateDirect(1);
     private static final Map<Integer, Integer> ATTRIBUTES = new HashMap<>();
     private static final SDL_DisplayMode DESKTOP =
-            new SDL_DisplayMode(MemoryUtil.memCalloc(SDL_DisplayMode.SIZEOF));
+            new SDL_DisplayMode(BufferUtils.createByteBuffer(SDL_DisplayMode.SIZEOF));
 
     // every window shares the page's one surface; the newest takes input
     private static final List<Opened> OPENED = new ArrayList<>();
@@ -287,7 +288,7 @@ public class SDLVideo {
     }
 
     public static IntBuffer SDL_GetDisplays() {
-        return MemoryUtil.memAllocInt(1).put(0, DISPLAY_ID);
+        return BufferUtils.createIntBuffer(1).put(0, DISPLAY_ID);
     }
 
     public static int SDL_GetPrimaryDisplay() {

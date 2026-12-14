@@ -1,6 +1,7 @@
 package org.lwjgl.sdl;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -36,15 +37,15 @@ public class SDL_MouseMotionEvent extends Struct<SDL_MouseMotionEvent> implement
     }
 
     public static SDL_MouseMotionEvent create() {
-        return malloc();
+        return new SDL_MouseMotionEvent(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static SDL_MouseMotionEvent malloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_MouseMotionEvent(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_MouseMotionEvent calloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_MouseMotionEvent(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_MouseMotionEvent create(long address) {

@@ -2,6 +2,7 @@ package org.lwjgl.util.spvc;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.Struct;
@@ -32,15 +33,15 @@ public class SpvcReflectedResource extends Struct<SpvcReflectedResource> {
     }
 
     public static SpvcReflectedResource create() {
-        return malloc();
+        return new SpvcReflectedResource(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static SpvcReflectedResource malloc(MemoryStack stack) {
-        return malloc();
+        return new SpvcReflectedResource(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SpvcReflectedResource calloc(MemoryStack stack) {
-        return malloc();
+        return new SpvcReflectedResource(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SpvcReflectedResource create(long address) {
@@ -56,7 +57,7 @@ public class SpvcReflectedResource extends Struct<SpvcReflectedResource> {
     }
 
     public static Buffer create(int capacity) {
-        return malloc(capacity);
+        return new Buffer(BufferUtils.createByteBuffer(capacity * SIZEOF));
     }
 
     public static Buffer create(long address, int capacity) {
@@ -64,11 +65,11 @@ public class SpvcReflectedResource extends Struct<SpvcReflectedResource> {
     }
 
     public static Buffer malloc(int capacity, MemoryStack stack) {
-        return malloc(capacity);
+        return new Buffer(stack.calloc(Long.BYTES, capacity * SIZEOF));
     }
 
     public static Buffer calloc(int capacity, MemoryStack stack) {
-        return malloc(capacity);
+        return new Buffer(stack.calloc(Long.BYTES, capacity * SIZEOF));
     }
 
     public int id() {

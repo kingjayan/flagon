@@ -22,6 +22,7 @@ public abstract class Struct<SELF extends Struct<SELF>> implements Pointer, Nati
 
     @Override
     public void free() {
+        MemoryUtil.nmemFree(address());
     }
 
     // holds what a pointer member names while this view lives

@@ -1,6 +1,7 @@
 package org.lwjgl.util.freetype;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -32,15 +33,15 @@ public class FT_Matrix extends Struct<FT_Matrix> implements NativeResource {
     }
 
     public static FT_Matrix create() {
-        return malloc();
+        return new FT_Matrix(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static FT_Matrix malloc(MemoryStack stack) {
-        return malloc();
+        return new FT_Matrix(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static FT_Matrix calloc(MemoryStack stack) {
-        return malloc();
+        return new FT_Matrix(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static Buffer malloc(int capacity) {
@@ -52,15 +53,15 @@ public class FT_Matrix extends Struct<FT_Matrix> implements NativeResource {
     }
 
     public static Buffer create(int capacity) {
-        return malloc(capacity);
+        return new Buffer(BufferUtils.createByteBuffer(capacity * SIZEOF));
     }
 
     public static Buffer malloc(int capacity, MemoryStack stack) {
-        return malloc(capacity);
+        return new Buffer(stack.calloc(Long.BYTES, capacity * SIZEOF));
     }
 
     public static Buffer calloc(int capacity, MemoryStack stack) {
-        return malloc(capacity);
+        return new Buffer(stack.calloc(Long.BYTES, capacity * SIZEOF));
     }
 
     public long xx() {

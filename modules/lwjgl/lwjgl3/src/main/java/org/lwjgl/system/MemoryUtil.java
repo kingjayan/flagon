@@ -1,30 +1,27 @@
 package org.lwjgl.system;
 
 import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.lwjgl.internal.Allocations;
 import dev.jayanpatel.flagon.reflect.Reflectable;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
 import org.lwjgl.PointerBuffer;
+import org.teavm.classlib.java.nio.TLinearBuffers;
 
 public final class MemoryUtil {
     public static final long NULL = Addresses.NULL;
-
-    private static final Map<Long, ByteBuffer> RAW = new HashMap<>();
 
     private MemoryUtil() {
     }
 
     public static ByteBuffer memAlloc(int size) {
-        return ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder());
+        return Allocations.allocate(size);
     }
 
     public static ByteBuffer memCalloc(int size) {
@@ -52,7 +49,7 @@ public final class MemoryUtil {
     }
 
     public static PointerBuffer memAllocPointer(int size) {
-        return PointerBuffer.allocateDirect(size);
+        return PointerBuffer.create(memAlloc(size * Long.BYTES));
     }
 
     private static <B extends Buffer> B view(ByteBuffer bytes,
@@ -60,12 +57,8 @@ public final class MemoryUtil {
         return Addresses.derive(cut.apply(bytes), bytes, 0);
     }
 
-    // raw allocations stay reachable until nmemFree
     public static long nmemAlloc(long size) {
-        ByteBuffer bytes = memAlloc(Math.toIntExact(size));
-        long address = memAddress(bytes);
-        RAW.put(address, bytes);
-        return address;
+        return memAddress(memAlloc(Math.toIntExact(size)));
     }
 
     public static long nmemCalloc(long count, long size) {
@@ -73,12 +66,12 @@ public final class MemoryUtil {
     }
 
     public static void nmemFree(long address) {
-        RAW.remove(address);
+        Allocations.free(address);
     }
 
     public static long nmemRealloc(long address, long size) {
         long moved = nmemAlloc(size);
-        ByteBuffer old = RAW.get(address);
+        ByteBuffer old = Allocations.get(address);
         if (old != null) {
             memCopy(address, moved, Math.min(old.capacity(), size));
             nmemFree(address);
@@ -101,6 +94,7 @@ public final class MemoryUtil {
             from.clear().limit(Math.min(buffer.capacity(), size));
             moved.put(from);
             moved.position(Math.min(buffer.position(), size));
+            memFree(buffer);
         }
         return moved;
     }
@@ -112,6 +106,7 @@ public final class MemoryUtil {
                 moved.put(at, buffer.get(at));
             }
             moved.position(Math.min(buffer.position(), size));
+            memFree(buffer);
         }
         return moved;
     }
@@ -121,27 +116,51 @@ public final class MemoryUtil {
     }
 
     public static void memFree(Buffer buffer) {
+        if (buffer != null) {
+            nmemFree(memAddress(buffer, 0));
+        }
     }
 
     public static void memFree(ByteBuffer buffer) {
+        if (buffer != null) {
+            nmemFree(memAddress(buffer, 0));
+        }
     }
 
     public static void memFree(CustomBuffer<?> buffer) {
+        if (buffer != null) {
+            nmemFree(buffer.address0());
+        }
     }
 
     public static void memFree(ShortBuffer buffer) {
+        if (buffer != null) {
+            nmemFree(memAddress(buffer, 0));
+        }
     }
 
     public static void memFree(IntBuffer buffer) {
+        if (buffer != null) {
+            nmemFree(memAddress(buffer, 0));
+        }
     }
 
     public static void memFree(LongBuffer buffer) {
+        if (buffer != null) {
+            nmemFree(memAddress(buffer, 0));
+        }
     }
 
     public static void memFree(FloatBuffer buffer) {
+        if (buffer != null) {
+            nmemFree(memAddress(buffer, 0));
+        }
     }
 
     public static void memFree(DoubleBuffer buffer) {
+        if (buffer != null) {
+            nmemFree(memAddress(buffer, 0));
+        }
     }
 
     public static long memAddress(ByteBuffer buffer) {
@@ -186,6 +205,10 @@ public final class MemoryUtil {
 
     public static void memCopy(long source, long target, long bytes) {
         int size = Math.toIntExact(bytes);
+        if (Addresses.isLinear(source) && Addresses.isLinear(target)) {
+            TLinearBuffers.copy((int) source, (int) target, size);
+            return;
+        }
         byte[] moved = new byte[size];
         Addresses.bytes(source, size).get(moved);
         Addresses.bytes(target, size).put(moved);
@@ -196,6 +219,10 @@ public final class MemoryUtil {
     }
 
     public static void memSet(long address, int value, long bytes) {
+        if (Addresses.isLinear(address)) {
+            TLinearBuffers.fill((int) address, (byte) value, Math.toIntExact(bytes));
+            return;
+        }
         ByteBuffer target = Addresses.bytes(address, Math.toIntExact(bytes));
         for (int at = 0; at < target.capacity(); at++) {
             target.put(at, (byte) value);
@@ -203,26 +230,44 @@ public final class MemoryUtil {
     }
 
     public static byte memGetByte(long address) {
+        if (Addresses.isLinear(address)) {
+            return TLinearBuffers.getByte((int) address);
+        }
         return Addresses.bytes(address, Byte.BYTES).get(0);
     }
 
     public static short memGetShort(long address) {
+        if (Addresses.isLinear(address)) {
+            return TLinearBuffers.getShort((int) address);
+        }
         return Addresses.bytes(address, Short.BYTES).getShort(0);
     }
 
     public static int memGetInt(long address) {
+        if (Addresses.isLinear(address)) {
+            return TLinearBuffers.getInt((int) address);
+        }
         return Addresses.bytes(address, Integer.BYTES).getInt(0);
     }
 
     public static long memGetLong(long address) {
+        if (Addresses.isLinear(address)) {
+            return TLinearBuffers.getLong((int) address);
+        }
         return Addresses.bytes(address, Long.BYTES).getLong(0);
     }
 
     public static float memGetFloat(long address) {
+        if (Addresses.isLinear(address)) {
+            return TLinearBuffers.getFloat((int) address);
+        }
         return Addresses.bytes(address, Float.BYTES).getFloat(0);
     }
 
     public static double memGetDouble(long address) {
+        if (Addresses.isLinear(address)) {
+            return TLinearBuffers.getDouble((int) address);
+        }
         return Addresses.bytes(address, Double.BYTES).getDouble(0);
     }
 
@@ -231,26 +276,50 @@ public final class MemoryUtil {
     }
 
     public static void memPutByte(long address, byte value) {
+        if (Addresses.isLinear(address)) {
+            TLinearBuffers.putByte((int) address, value);
+            return;
+        }
         Addresses.bytes(address, Byte.BYTES).put(0, value);
     }
 
     public static void memPutShort(long address, short value) {
+        if (Addresses.isLinear(address)) {
+            TLinearBuffers.putShort((int) address, value);
+            return;
+        }
         Addresses.bytes(address, Short.BYTES).putShort(0, value);
     }
 
     public static void memPutInt(long address, int value) {
+        if (Addresses.isLinear(address)) {
+            TLinearBuffers.putInt((int) address, value);
+            return;
+        }
         Addresses.bytes(address, Integer.BYTES).putInt(0, value);
     }
 
     public static void memPutLong(long address, long value) {
+        if (Addresses.isLinear(address)) {
+            TLinearBuffers.putLong((int) address, value);
+            return;
+        }
         Addresses.bytes(address, Long.BYTES).putLong(0, value);
     }
 
     public static void memPutFloat(long address, float value) {
+        if (Addresses.isLinear(address)) {
+            TLinearBuffers.putFloat((int) address, value);
+            return;
+        }
         Addresses.bytes(address, Float.BYTES).putFloat(0, value);
     }
 
     public static void memPutDouble(long address, double value) {
+        if (Addresses.isLinear(address)) {
+            TLinearBuffers.putDouble((int) address, value);
+            return;
+        }
         Addresses.bytes(address, Double.BYTES).putDouble(0, value);
     }
 
@@ -330,7 +399,8 @@ public final class MemoryUtil {
 
         @Override
         public long aligned_alloc(long alignment, long size) {
-            return nmemAlloc(size);
+            return Allocations.allocateAligned(Math.toIntExact(alignment),
+                    Math.toIntExact(size));
         }
 
         @Override
@@ -340,6 +410,9 @@ public final class MemoryUtil {
     };
 
     public static void memFree(PointerBuffer buffer) {
+        if (buffer != null) {
+            nmemFree(buffer.address0());
+        }
     }
 
     public static long memAddress(Buffer buffer) {
@@ -363,7 +436,7 @@ public final class MemoryUtil {
     }
 
     public static ByteBuffer memByteBuffer(long address, int capacity) {
-        return Addresses.bytes(address, capacity);
+        return Addresses.view(address, capacity);
     }
 
     public static ByteBuffer memByteBufferSafe(long address, int capacity) {
@@ -453,15 +526,9 @@ public final class MemoryUtil {
     }
 
     private static byte[] untilTerminator(long address) {
-        ByteBuffer bytes = Addresses.bytesToEnd(address);
-        int length = 0;
-        while (length < bytes.limit() && bytes.get(length) != 0) {
-            length++;
-        }
-        byte[] read = new byte[length];
-        for (int at = 0; at < length; at++) {
-            read[at] = bytes.get(at);
-        }
+        ByteBuffer bytes = Addresses.string(address);
+        byte[] read = new byte[bytes.remaining()];
+        bytes.get(read);
         return read;
     }
 }

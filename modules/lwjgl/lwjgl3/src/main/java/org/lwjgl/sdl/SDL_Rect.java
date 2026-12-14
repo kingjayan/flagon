@@ -1,6 +1,7 @@
 package org.lwjgl.sdl;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -32,15 +33,15 @@ public class SDL_Rect extends Struct<SDL_Rect> implements NativeResource {
     }
 
     public static SDL_Rect create() {
-        return malloc();
+        return new SDL_Rect(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static SDL_Rect malloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_Rect(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_Rect calloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_Rect(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_Rect create(long address) {
@@ -56,7 +57,7 @@ public class SDL_Rect extends Struct<SDL_Rect> implements NativeResource {
     }
 
     public static Buffer create(int capacity) {
-        return malloc(capacity);
+        return new Buffer(BufferUtils.createByteBuffer(capacity * SIZEOF));
     }
 
     public static Buffer create(long address, int capacity) {
@@ -64,11 +65,11 @@ public class SDL_Rect extends Struct<SDL_Rect> implements NativeResource {
     }
 
     public static Buffer malloc(int capacity, MemoryStack stack) {
-        return malloc(capacity);
+        return new Buffer(stack.calloc(Long.BYTES, capacity * SIZEOF));
     }
 
     public static Buffer calloc(int capacity, MemoryStack stack) {
-        return malloc(capacity);
+        return new Buffer(stack.calloc(Long.BYTES, capacity * SIZEOF));
     }
 
     public int x() {

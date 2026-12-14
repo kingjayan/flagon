@@ -5,6 +5,7 @@ import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
@@ -13,6 +14,9 @@ import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.teavm.classlib.java.nio.TLinearBuffers;
+import org.teavm.interop.PlatformMarker;
+import org.teavm.interop.Platforms;
 
 public final class Addresses {
 
@@ -66,6 +70,16 @@ public final class Addresses {
     private Addresses() {
     }
 
+    // direct buffers under wasm use their real address, below 4 GB; the rest are handles above it
+    @PlatformMarker(Platforms.WEBASSEMBLY_GC)
+    private static boolean linear() {
+        return false;
+    }
+
+    public static boolean isLinear(long address) {
+        return linear() && address >>> 32 == 0 && address != NULL;
+    }
+
     public static long of(Buffer buffer) {
         return buffer == null ? NULL : base(buffer)
                 + (long) buffer.position() * elementSize(buffer);
@@ -76,6 +90,9 @@ public final class Addresses {
     }
 
     public static <B extends Buffer> B derive(B view, ByteBuffer root, int byteOffset) {
+        if (linear() && TLinearBuffers.address(root) != 0) {
+            return view;
+        }
         long handle = base(root) + byteOffset;
         int identity = System.identityHashCode(view);
         Held known = find(identity, view);
@@ -90,6 +107,12 @@ public final class Addresses {
     }
 
     private static long base(Buffer buffer) {
+        if (linear()) {
+            int address = TLinearBuffers.address(buffer);
+            if (address != 0) {
+                return Integer.toUnsignedLong(address);
+            }
+        }
         int identity = System.identityHashCode(buffer);
         int seat = memoSeat(identity);
         Held remembered = MEMOED[seat];
@@ -269,6 +292,9 @@ public final class Addresses {
     }
 
     public static ByteBuffer bytes(long address, int capacity) {
+        if (isLinear(address)) {
+            return linearView(address, capacity);
+        }
         ByteBuffer slot = byteSlot(address);
         int offset = (int) address;
         if (offset + capacity > slot.capacity()) {
@@ -285,18 +311,39 @@ public final class Addresses {
         copy.limit(copy.capacity());
         copy.position(offset);
         copy.limit(offset + size);
-        return derive(copy.slice().order(java.nio.ByteOrder.LITTLE_ENDIAN), root, offset);
+        return derive(copy.slice().order(ByteOrder.LITTLE_ENDIAN), root, offset);
     }
 
     // the same window, whose own address is the one asked for
     public static ByteBuffer view(long address, int capacity) {
         ByteBuffer window = bytes(address, capacity);
+        if (isLinear(address)) {
+            return window;
+        }
         return derive(window, byteSlot(address), (int) address);
     }
 
-    public static ByteBuffer bytesToEnd(long address) {
+    // a c string without its terminator
+    public static ByteBuffer string(long address) {
+        if (isLinear(address)) {
+            int end = (int) address;
+            while (TLinearBuffers.getByte(end) != 0) {
+                end++;
+            }
+            return linearView(address, end - (int) address);
+        }
         ByteBuffer slot = byteSlot(address);
-        return window(slot, (int) address, slot.capacity());
+        int end = (int) address;
+        while (end < slot.capacity() && slot.get(end) != 0) {
+            end++;
+        }
+        return window(slot, (int) address, end);
+    }
+
+    private static ByteBuffer linearView(long address, int capacity) {
+        ByteBuffer view = TLinearBuffers.view((int) address, capacity);
+        view.order(ByteOrder.LITTLE_ENDIAN);
+        return view;
     }
 
     private static ByteBuffer window(ByteBuffer slot, int from, int to) {
@@ -323,11 +370,17 @@ public final class Addresses {
     }
 
     public static int mark() {
+        if (linear()) {
+            return 0;
+        }
         sweep();
         return sequence;
     }
 
     public static void reset(int mark) {
+        if (linear()) {
+            return;
+        }
         sweep();
         while (!REGISTERED.isEmpty()) {
             Held held = REGISTERED.get(REGISTERED.size() - 1);
@@ -354,7 +407,7 @@ public final class Addresses {
     }
 
     public static boolean isKnown(long address) {
-        return held(address) != null;
+        return isLinear(address) || held(address) != null;
     }
 
     private static Held held(long address) {

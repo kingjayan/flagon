@@ -1,6 +1,7 @@
 package org.lwjgl.sdl;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -34,15 +35,15 @@ public class SDL_DropEvent extends Struct<SDL_DropEvent> implements NativeResour
     }
 
     public static SDL_DropEvent create() {
-        return malloc();
+        return new SDL_DropEvent(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static SDL_DropEvent malloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_DropEvent(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_DropEvent calloc(MemoryStack stack) {
-        return malloc();
+        return new SDL_DropEvent(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static SDL_DropEvent create(long address) {

@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api(project(":platform:api"))
+    compileOnly("dev.jayanpatel.flagon:teavm:${project.version}")
 }
 
 val testFixtures = configurations.register("testFixtures") {

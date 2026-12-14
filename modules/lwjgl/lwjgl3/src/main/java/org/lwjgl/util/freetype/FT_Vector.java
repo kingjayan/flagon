@@ -1,6 +1,7 @@
 package org.lwjgl.util.freetype;
 
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.NativeResource;
@@ -30,15 +31,15 @@ public class FT_Vector extends Struct<FT_Vector> implements NativeResource {
     }
 
     public static FT_Vector create() {
-        return malloc();
+        return new FT_Vector(BufferUtils.createByteBuffer(SIZEOF));
     }
 
     public static FT_Vector malloc(MemoryStack stack) {
-        return malloc();
+        return new FT_Vector(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static FT_Vector calloc(MemoryStack stack) {
-        return malloc();
+        return new FT_Vector(stack.calloc(Long.BYTES, SIZEOF));
     }
 
     public static Buffer malloc(int capacity) {
@@ -50,15 +51,15 @@ public class FT_Vector extends Struct<FT_Vector> implements NativeResource {
     }
 
     public static Buffer create(int capacity) {
-        return malloc(capacity);
+        return new Buffer(BufferUtils.createByteBuffer(capacity * SIZEOF));
     }
 
     public static Buffer malloc(int capacity, MemoryStack stack) {
-        return malloc(capacity);
+        return new Buffer(stack.calloc(Long.BYTES, capacity * SIZEOF));
     }
 
     public static Buffer calloc(int capacity, MemoryStack stack) {
-        return malloc(capacity);
+        return new Buffer(stack.calloc(Long.BYTES, capacity * SIZEOF));
     }
 
     public long x() {

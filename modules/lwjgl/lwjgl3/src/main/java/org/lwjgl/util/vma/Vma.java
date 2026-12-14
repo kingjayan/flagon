@@ -113,7 +113,7 @@ public final class Vma {
     public static int vmaCreateAllocator(VmaAllocatorCreateInfo pCreateInfo,
                                          PointerBuffer pAllocator) {
         VkDevice device = pCreateInfo.deviceObject();
-        VkPhysicalDeviceMemoryProperties properties = VkPhysicalDeviceMemoryProperties.calloc();
+        VkPhysicalDeviceMemoryProperties properties = VkPhysicalDeviceMemoryProperties.create();
         VK10.vkGetPhysicalDeviceMemoryProperties(device.getPhysicalDevice(), properties);
         int[] types = new int[properties.memoryTypeCount()];
         for (int at = 0; at < types.length; at++) {
@@ -152,7 +152,7 @@ public final class Vma {
         if (result != VK_SUCCESS) {
             return result;
         }
-        VkMemoryRequirements requirements = VkMemoryRequirements.calloc();
+        VkMemoryRequirements requirements = VkMemoryRequirements.create();
         VK10.vkGetBufferMemoryRequirements(held.device, buffer[0], requirements);
         long[] allocation = new long[1];
         result = allocate(held, requirements, pAllocationCreateInfo, allocation);
@@ -191,7 +191,7 @@ public final class Vma {
         if (result != VK_SUCCESS) {
             return result;
         }
-        VkMemoryRequirements requirements = VkMemoryRequirements.calloc();
+        VkMemoryRequirements requirements = VkMemoryRequirements.create();
         VK10.vkGetImageMemoryRequirements(held.device, image[0], requirements);
         long[] allocation = new long[1];
         result = allocate(held, requirements, pAllocationCreateInfo, allocation);
@@ -265,7 +265,7 @@ public final class Vma {
         if (type < 0) {
             return VK_ERROR_FEATURE_NOT_PRESENT;
         }
-        VkMemoryAllocateInfo allocate = VkMemoryAllocateInfo.calloc()
+        VkMemoryAllocateInfo allocate = VkMemoryAllocateInfo.create()
                 .sType(VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO)
                 .allocationSize(requirements.size()).memoryTypeIndex(type);
         long[] memory = new long[1];

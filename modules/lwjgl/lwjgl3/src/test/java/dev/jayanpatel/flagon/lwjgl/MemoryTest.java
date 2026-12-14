@@ -1,17 +1,22 @@
 package dev.jayanpatel.flagon.lwjgl;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import dev.jayanpatel.flagon.lwjgl.internal.Allocations;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.PointerBuffer;
+import org.lwjgl.sdl.SDL_Rect;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.vulkan.VkRect2D;
 
 class MemoryTest {
 
@@ -46,6 +51,39 @@ class MemoryTest {
         assertEquals("flagon", MemoryUtil.memUTF8(MemoryUtil.memAddress(encoded)));
         assertEquals("flagon",
                 MemoryUtil.memASCII(MemoryUtil.memAddress(MemoryUtil.memASCII("flagon"))));
+    }
+
+    @Test
+    void freesOnce() {
+        IntBuffer buffer = MemoryUtil.memAllocInt(4);
+        buffer.position(2);
+        MemoryUtil.memFree(buffer);
+
+        assertDoesNotThrow(() -> MemoryUtil.memFree(buffer));
+        assertDoesNotThrow(() -> MemoryUtil.memFree((ByteBuffer) null));
+    }
+
+    @Test
+    void keepsStructsUntilFreed() {
+        long address = SDL_Rect.malloc().address();
+        long array = VkRect2D.calloc(2).address();
+        assertNotNull(Allocations.get(address));
+        assertNotNull(Allocations.get(array));
+
+        SDL_Rect.create(address).free();
+        VkRect2D.create(array, 2).free();
+        assertNull(Allocations.get(address));
+        assertNull(Allocations.get(array));
+    }
+
+    @Test
+    void alignsAllocator() {
+        long address = MemoryUtil.getAllocator().aligned_alloc(64, 16);
+        MemoryUtil.memPutLong(address + 8, 7L);
+
+        assertEquals(0, address % 64);
+        assertEquals(7L, MemoryUtil.memGetLong(address + 8));
+        MemoryUtil.getAllocator().aligned_free(address);
     }
 
     @Test

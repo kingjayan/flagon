@@ -603,6 +603,7 @@ public final class VulkanSources {
                 import java.util.function.Consumer;
                 import org.lwjgl.PointerBuffer;
                 import org.lwjgl.system.MemoryStack;
+                import org.lwjgl.system.MemoryUtil;
                 import org.lwjgl.system.NativeResource;
                 import org.lwjgl.system.Struct;
                 import org.lwjgl.system.StructBuffer;
@@ -705,8 +706,9 @@ public final class VulkanSources {
                 }
             }
             String body = switch (id + "(" + signature + ")") {
-                case "malloc()", "calloc()", "create()" ->
-                        "return new " + name + "(Memory.allocate(SIZEOF));";
+                case "malloc()", "calloc()" ->
+                        "return new " + name + "(MemoryUtil.memCalloc(SIZEOF));";
+                case "create()" -> "return new " + name + "(Memory.allocate(SIZEOF));";
                 case "create(long)" -> "return new " + name + "(Memory.at(address, SIZEOF));";
                 case "createSafe(long)" ->
                         "return address == 0 ? null : new " + name
@@ -714,7 +716,9 @@ public final class VulkanSources {
                 case "malloc(MemoryStack)", "calloc(MemoryStack)" ->
                         "return new " + name + "(Memory.stack(stack, ALIGNOF, SIZEOF, "
                                 + id.equals("calloc") + "));";
-                case "malloc(int)", "calloc(int)", "create(int)" ->
+                case "malloc(int)", "calloc(int)" ->
+                        "return new Buffer(MemoryUtil.memCalloc(capacity * SIZEOF));";
+                case "create(int)" ->
                         "return new Buffer(Memory.allocate(capacity * SIZEOF));";
                 case "create(long,int)" -> "return new Buffer(address, capacity);";
                 case "createSafe(long,int)" ->

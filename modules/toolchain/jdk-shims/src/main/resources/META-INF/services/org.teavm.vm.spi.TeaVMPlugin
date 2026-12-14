@@ -21,4 +21,5 @@ dev.jayanpatel.flagon.shims.SendReflectionCalls
 dev.jayanpatel.flagon.shims.SendStreamCalls
 dev.jayanpatel.flagon.shims.SendPatternCalls
 dev.jayanpatel.flagon.shims.SendBufferCalls
+dev.jayanpatel.flagon.shims.SendLinearBufferCalls
 dev.jayanpatel.flagon.shims.WrapInitErrors
