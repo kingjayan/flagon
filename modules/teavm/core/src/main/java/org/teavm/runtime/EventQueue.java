@@ -47,6 +47,11 @@ public final class EventQueue {
         return offerQueued(action, time);
     }
 
+    // flagon: a js thread begins under its own native thread, which a negative time asks for
+    public static void offerThread(Event action) {
+        offerJS(action, -1);
+    }
+
     // flagon: page runs gc events; under wasi this queue does
     private static int offerOutside(Event action, long time) {
         return offerWasmGC(action, time);
@@ -76,7 +81,7 @@ public final class EventQueue {
     @Intrinsified
     private static native int offerWasmGC(Event action, double time);
 
-    // Implemented by the JavaScript backend's EventQueueGenerator, on top of setTimeout.
+    // Implemented by the JavaScript backend's EventQueueGenerator and eventQueue.js.
     private static native int offerJS(Event action, double time);
 
     private static void run(Event action) {

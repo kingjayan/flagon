@@ -412,11 +412,43 @@ function coreImports(imports, context) {
   };
 }
 
+// flagon: browsers hold nested timers for 4 ms, so due events go through a port, under negative ids
+function dueEvents() {
+  const events = /* @__PURE__ */ new Map();
+  const fire = (id) => {
+    const run = events.get(id);
+    if (run) {
+      events.delete(id);
+      run();
+    }
+  };
+  let post;
+  if (typeof setImmediate === "function") {
+    post = (id) => setImmediate(fire, id);
+  } else {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (message) => fire(message.data);
+    post = (id) => channel.port2.postMessage(id);
+  }
+  let last = 0;
+  return {
+    add(run) {
+      last = last === -0x80000000 ? -1 : last - 1;
+      events.set(last, run);
+      post(last);
+      return last;
+    },
+    remove(id) {
+      events.delete(id);
+    }
+  };
+}
+
 function asyncImports(imports, context) {
+  let due = null;
   imports.teavmAsync = {
     offer(instance, fn, time) {
-      const dt = Math.max(0, time - Date.now());
-      return setTimeout(() => {
+      const run = () => {
         if (context.killedWithCode !== null) {
           return;
         }
@@ -427,10 +459,20 @@ function asyncImports(imports, context) {
             throw e;
           }
         }
-      }, dt);
+      };
+      const dt = time - Date.now();
+      if (dt > 0) {
+        return setTimeout(run, dt);
+      }
+      due ??= dueEvents();
+      return due.add(run);
     },
     kill(id) {
-      clearTimeout(id);
+      if (id < 0) {
+        due.remove(id);
+      } else {
+        clearTimeout(id);
+      }
     }
   };
 }
