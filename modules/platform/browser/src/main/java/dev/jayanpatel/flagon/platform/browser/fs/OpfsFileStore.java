@@ -1,11 +1,15 @@
 package dev.jayanpatel.flagon.platform.browser.fs;
 
+import dev.jayanpatel.flagon.platform.browser.js.JsArrays;
+import dev.jayanpatel.flagon.platform.fs.FilePart;
 import dev.jayanpatel.flagon.platform.fs.FilePaths;
 import dev.jayanpatel.flagon.platform.fs.FileStore;
 import dev.jayanpatel.flagon.platform.fs.FileStoreException;
 import org.teavm.jso.core.JSArray;
 import org.teavm.jso.core.JSString;
 import org.teavm.jso.typedarrays.Int8Array;
+
+import java.util.List;
 
 public final class OpfsFileStore implements FileStore {
 
@@ -74,12 +78,17 @@ public final class OpfsFileStore implements FileStore {
         if (!isFile(at)) {
             throw new FileStoreException("no such file: " + at);
         }
-        Int8Array data = opfs.read(at);
-        byte[] bytes = new byte[data.getLength()];
-        for (int index = 0; index < bytes.length; index++) {
-            bytes[index] = data.get(index);
-        }
-        return bytes;
+        return JsArrays.bytesOf(opfs.read(at));
+    }
+
+    @Override
+    public byte[] read(String path, int offset, int count) {
+        return JsArrays.bytesOf(opfs.read(FilePaths.normalize(path), offset, count));
+    }
+
+    @Override
+    public void write(String path, List<FilePart> parts, int length) {
+        opfs.write(FilePaths.normalize(path), parts, length);
     }
 
     @Override

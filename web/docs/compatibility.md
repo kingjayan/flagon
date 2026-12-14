@@ -137,7 +137,8 @@ These JDK calls behave differently in a browser:
 - In a private window, or if OPFS refuses access, files stay in memory for the session.
 - Only the first look at a folder and the first read of a file wait for OPFS. After that, files of 64 KiB or less stay in memory.
 - Writes, deletes and renames return right away, and a background thread applies them to OPFS in order.
-- A file loads fully into memory when it opens.
+- A file of 64 KiB or less loads when it opens. Larger files load in blocks as a program reads them.
+- A save writes only the changed ranges of a large file. A worker writes them in place, or the browser copies the file first if it has no sync access handles.
 - Streams write on `flush()` and `close()`.
 - `RandomAccessFile` writes on `close()`, or on every write in `rwd` and `rws` modes.
 - Changes from another tab on the same origin show up after a reload.

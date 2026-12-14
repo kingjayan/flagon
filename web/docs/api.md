@@ -760,6 +760,14 @@ class FilePaths
     static boolean isRoot(String path);
 ```
 
+### FilePart
+
+Bytes at an offset of a file. The data must not change once handed over.
+
+```java
+record FilePart(int offset, byte[] data)
+```
+
 ### FileStore
 
 Files and directories by absolute path.
@@ -774,7 +782,9 @@ interface FileStore
     int size(String path);
     long lastModified(String path);
     byte[] read(String path);
+    byte[] read(String path, int offset, int count); // fewer bytes past the end
     void write(String path, byte[] data); // replaces the file's contents, creating it if it does not exist.
+    void write(String path, List<FilePart> parts, int length); // writes the parts in place, then ends the file at length
     boolean createFile(String path);
     boolean createDirectory(String path);
     boolean delete(String path);

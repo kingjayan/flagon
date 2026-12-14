@@ -100,4 +100,17 @@ class MirrorFileStoreTest {
         assertArrayEquals(bytes("b"), backing.read("/region/r.0.0.mca"));
         assertArrayEquals(bytes("b"), mirror.read("/region/r.0.0.mca"));
     }
+
+    @Test
+    void readsUnderPendingParts() {
+        backing.write("/r.0.0.mca", new byte[200_000]);
+        mirror.write("/r.0.0.mca", List.of(new FilePart(70_000, bytes("chunk"))), 200_010);
+        mirror.write("/r.0.0.mca", List.of(new FilePart(70_000, bytes("c2"))), 200_010);
+
+        assertArrayEquals(bytes("c2unk"), mirror.read("/r.0.0.mca", 70_000, 5));
+        assertEquals(200_010, mirror.read("/r.0.0.mca").length);
+        drain();
+        assertArrayEquals(bytes("c2unk"), backing.read("/r.0.0.mca", 70_000, 5));
+        assertEquals(200_010, backing.size("/r.0.0.mca"));
+    }
 }

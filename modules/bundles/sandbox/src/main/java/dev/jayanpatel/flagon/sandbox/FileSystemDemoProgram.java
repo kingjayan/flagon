@@ -42,7 +42,9 @@ public final class FileSystemDemoProgram implements Program {
             throw new IllegalStateException("could not create " + HOME);
         }
 
-        console.info("run " + count());
+        int run = count();
+        console.info("run " + run);
+        world(console, run);
         streams(console);
         randomAccess(console);
         channels(console);
@@ -90,6 +92,20 @@ public final class FileSystemDemoProgram implements Program {
             file.seek(0);
             console.info("a missing file opened to write is made: " + region.exists()
                     + ", holding " + file.readInt());
+        }
+    }
+
+    // too big to rewrite for one changed chunk
+    private void world(ConsoleSink console, int run) throws Exception {
+        try (RandomAccessFile file = new RandomAccessFile(new File(HOME, "world.mca"), "rw")) {
+            if (file.length() == 0) {
+                file.setLength(200_000);
+            }
+            file.seek(150_000);
+            console.info("the chunk was saved by run " + file.readInt() + " of "
+                    + file.length() + " bytes");
+            file.seek(150_000);
+            file.writeInt(run);
         }
     }
 
