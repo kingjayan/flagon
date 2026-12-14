@@ -2,9 +2,7 @@ package dev.jayanpatel.flagon.lwjgl.vulkan;
 
 import static dev.jayanpatel.flagon.lwjgl.vulkan.Resources.map;
 
-import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.Allocation;
 import dev.jayanpatel.flagon.platform.graphics.WebGpu;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +13,6 @@ final class Device {
     final WebGpu gpu;
     final Queue queue;
     final Helpers helpers;
-    final List<Allocation> hostMemory = new ArrayList<>();
     private final Map<String, Object> groupLayouts = new HashMap<>();
     private final Map<String, Object> modules = new HashMap<>();
     private final Map<String, Object> emptyGroups = new HashMap<>();

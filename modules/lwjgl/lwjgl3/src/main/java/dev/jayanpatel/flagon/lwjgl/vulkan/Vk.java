@@ -731,19 +731,16 @@ public final class Vk {
             if (type < 0 || type >= Properties.MEMORY_TYPES.length) {
                 return VK_ERROR_OUT_OF_DEVICE_MEMORY;
             }
-            boolean host = (Properties.MEMORY_TYPES[type] & 0x2) != 0;
-            Allocation allocation = new Allocation(info.allocationSize(), host);
-            if (host) {
-                device(device).hostMemory.add(allocation);
-            }
-            return created(allocation, memory);
+            return created(new Allocation(info.allocationSize(), Properties.MEMORY_TYPES[type]),
+                    memory);
         });
     }
 
     public static void vkFreeMemory(VkDevice device, long memory, VkAllocationCallbacks allocator) {
         Allocation allocation = Resources.find(memory, Allocation.class);
         if (allocation != null) {
-            device(device).hostMemory.remove(allocation);
+            device(device).queue.complete();
+            allocation.free();
             destroy(memory);
         }
     }
@@ -761,15 +758,15 @@ public final class Vk {
     }
 
     public static void vkUnmapMemory(VkDevice device, long memory) {
-        Allocation allocation = get(memory, Allocation.class);
-        allocation.mapped = false;
-        allocation.touched = true;
+        get(memory, Allocation.class).unmap(device(device).queue.submits());
     }
 
     public static int vkFlushMappedMemoryRanges(VkDevice device,
                                                 VkMappedMemoryRange.Buffer ranges) {
         for (int at = 0; at < ranges.remaining(); at++) {
-            get(ranges.get(ranges.position() + at).memory(), Allocation.class).touched = true;
+            VkMappedMemoryRange range = ranges.get(ranges.position() + at);
+            device(device).queue.flush(get(range.memory(), Allocation.class), range.offset(),
+                    range.size());
         }
         return VK_SUCCESS;
     }
@@ -836,7 +833,7 @@ public final class Vk {
 
     public static void vkGetBufferMemoryRequirements(VkDevice device, long buffer,
                                                      VkMemoryRequirements requirements) {
-        requirements(get(buffer, BufferObject.class).size, 0xF, requirements);
+        requirements(get(buffer, BufferObject.class).size, 0x1F, requirements);
     }
 
     public static void vkGetBufferMemoryRequirements2(VkDevice device,
@@ -846,7 +843,7 @@ public final class Vk {
 
     public static void vkGetDeviceBufferMemoryRequirements(VkDevice device,
             VkDeviceBufferMemoryRequirements info, VkMemoryRequirements2 requirements) {
-        requirements(info.pCreateInfo().size(), 0xF, requirements.memoryRequirements());
+        requirements(info.pCreateInfo().size(), 0x1F, requirements.memoryRequirements());
     }
 
     public static int vkBindBufferMemory(VkDevice device, long buffer, long memory, long offset) {

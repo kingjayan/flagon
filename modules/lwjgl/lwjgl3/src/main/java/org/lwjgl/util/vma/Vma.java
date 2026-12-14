@@ -17,6 +17,7 @@ import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkBufferCreateInfo;
 import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkImageCreateInfo;
+import org.lwjgl.vulkan.VkMappedMemoryRange;
 import org.lwjgl.vulkan.VkMemoryAllocateInfo;
 import org.lwjgl.vulkan.VkMemoryRequirements;
 import org.lwjgl.vulkan.VkPhysicalDeviceMemoryProperties;
@@ -250,9 +251,12 @@ public final class Vma {
         }
     }
 
-    // host-visible memory is always coherent
     public static void vmaFlushAllocation(long allocator, long allocation, long offset,
                                           long size) {
+        VkMappedMemoryRange.Buffer range = VkMappedMemoryRange.calloc(1);
+        range.get(0).memory(allocation(allocation).memory).offset(offset).size(size);
+        VK10.vkFlushMappedMemoryRanges(allocator(allocator).device, range);
+        range.free();
     }
 
     public static void vmaInvalidateAllocation(long allocator, long allocation, long offset,

@@ -25,6 +25,7 @@ import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.SetLayout;
 import dev.jayanpatel.flagon.lwjgl.vulkan.Resources.Subpass;
 import dev.jayanpatel.flagon.lwjgl.spirv.Shader;
 import dev.jayanpatel.flagon.platform.graphics.WebGpu;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -116,8 +117,9 @@ final class Replay {
                 byte[] data = gpu.read(staging, (int) size);
                 int start = (int) target.offset;
                 int length = (int) Math.min(target.size, target.memory.size - start);
-                System.arraycopy(data, 0, target.memory.bytes, start, length);
-                System.arraycopy(data, 0, target.memory.uploaded, start, length);
+                if (!target.memory.freed) {
+                    target.memory.receive(data, start, length);
+                }
                 gpu.destroy(staging);
             });
         }
@@ -126,7 +128,7 @@ final class Replay {
 
     private void submitSegment() {
         if (used > flushed) {
-            gpu.writeBuffer(ring, flushed, arena, flushed, used - flushed);
+            gpu.writeBuffer(ring, flushed, ByteBuffer.wrap(arena, flushed, used - flushed));
             flushed = used;
         }
         gpu.submit(encoder);
@@ -443,6 +445,7 @@ final class Replay {
             String key = bound[0] + ":" + bound[1] + ":" + bound[2];
             if (!key.equals(appliedVertices.get(slot))) {
                 BufferObject buffer = get(bound[0], BufferObject.class);
+                device.queue.sync(buffer, bound[1], bound[2]);
                 gpu.setVertexBuffer(pass, slot, buffer.gpu(), bound[1], bound[2]);
                 appliedVertices.put(slot, key);
             }
@@ -450,8 +453,9 @@ final class Replay {
         if (indexed) {
             String key = indexBuffer + ":" + indexOffset + ":" + indexFormat;
             if (!key.equals(appliedIndex)) {
-                gpu.setIndexBuffer(pass, get(indexBuffer, BufferObject.class).gpu(), indexFormat,
-                        indexOffset, -1);
+                BufferObject buffer = get(indexBuffer, BufferObject.class);
+                device.queue.sync(buffer, indexOffset, -1);
+                gpu.setIndexBuffer(pass, buffer.gpu(), indexFormat, indexOffset, -1);
                 appliedIndex = key;
             }
         }
@@ -503,6 +507,7 @@ final class Replay {
         for (int index = 0; index < groups.groupLayouts.length; index++) {
             Object group;
             int[] dynamic;
+            DescriptorSet set = null;
             if (index == groups.pushGroup && groups.usesPush) {
                 group = device.ringGroup("push", groups.groupLayouts[index]);
                 dynamic = new int[] {slot(push)};
@@ -512,7 +517,7 @@ final class Replay {
                     group = device.emptyGroup(groups.keys[index], groups.groupLayouts[index]);
                     dynamic = new int[0];
                 } else {
-                    DescriptorSet set = get(sets[which][index], DescriptorSet.class);
+                    set = get(sets[which][index], DescriptorSet.class);
                     Object layout = groups.groupLayouts[index];
                     group = set.groups.get(groups.keys[index]);
                     if (group == null) {
@@ -520,11 +525,13 @@ final class Replay {
                         set.groups.put(groups.keys[index], group);
                     }
                     dynamic = dynamicOffsets(set.layout, resources, offsets[which][index]);
-                    markWrites(set, resources);
                 }
             }
             String key = Arrays.toString(dynamic);
             if (group != appliedGroups[index] || !key.equals(appliedOffsets[index])) {
+                if (set != null) {
+                    useBuffers(set, groups.resources.get(index), dynamic);
+                }
                 gpu.setBindGroup(pass, index, group, dynamic);
                 appliedGroups[index] = group;
                 appliedOffsets[index] = key;
@@ -553,16 +560,32 @@ final class Replay {
         return values;
     }
 
-    private void markWrites(DescriptorSet set, Map<Integer, Shader.Resource> resources) {
-        for (Shader.Resource resource : resources.values()) {
-            if (resource.kind().equals("storage")) {
-                BufferObject buffer = Resources.find(set.at(resource.binding(), 0).buffer,
-                        BufferObject.class);
-                if (buffer != null) {
-                    written.add(buffer);
+    // host writes reach the gpu before it reads or writes a bound buffer
+    private void useBuffers(DescriptorSet set, Map<Integer, Shader.Resource> resources,
+                            int[] dynamic) {
+        int at = 0;
+        for (Map.Entry<Integer, Binding> entry : set.layout.bindings.entrySet()) {
+            Shader.Resource resource = resources.get(entry.getKey());
+            if (resource == null) {
+                continue;
+            }
+            int moved = entry.getValue().dynamic() ? dynamic[at++] : 0;
+            Descriptor descriptor = set.at(resource.binding(), 0);
+            switch (resource.kind()) {
+                case "storage" -> wrote(get(descriptor.buffer, BufferObject.class));
+                case "uniform", "read-only-storage" -> device.queue.sync(
+                        get(descriptor.buffer, BufferObject.class), descriptor.offset + moved,
+                        descriptor.range);
+                default -> {
                 }
             }
         }
+    }
+
+    // finish reads the whole buffer back, so all of it is sent first
+    private void wrote(BufferObject buffer) {
+        device.queue.sync(buffer, 0, -1);
+        written.add(buffer);
     }
 
     private Object createGroup(DescriptorSet set, Map<Integer, Shader.Resource> resources,
@@ -609,9 +632,10 @@ final class Replay {
 
     void drawIndirect(long handle, long offset, int count, int stride, boolean indexed) {
         if (prepareDraw(indexed)) {
-            Object buffer = get(handle, BufferObject.class).gpu();
+            BufferObject buffer = get(handle, BufferObject.class);
+            device.queue.sync(buffer, offset, (long) count * Math.max(stride, 20));
             for (int at = 0; at < count; at++) {
-                gpu.drawIndirect(pass, buffer, offset + (long) at * stride, indexed);
+                gpu.drawIndirect(pass, buffer.gpu(), offset + (long) at * stride, indexed);
             }
         }
     }
@@ -640,7 +664,9 @@ final class Replay {
 
     void dispatchIndirect(long handle, long offset) {
         prepareDispatch();
-        gpu.dispatchIndirect(pass, get(handle, BufferObject.class).gpu(), offset);
+        BufferObject buffer = get(handle, BufferObject.class);
+        device.queue.sync(buffer, offset, 12);
+        gpu.dispatchIndirect(pass, buffer.gpu(), offset);
     }
 
     // ---- transfers
@@ -659,21 +685,22 @@ final class Replay {
         outsidePasses();
         BufferObject source = get(sourceHandle, BufferObject.class);
         BufferObject target = get(targetHandle, BufferObject.class);
+        wrote(target);
         for (long[] copy : copies) {
             long size = copy[2];
             if (size % 4 == 0 && copy[0] % 4 == 0 && copy[1] % 4 == 0) {
+                device.queue.sync(source, copy[0], size);
                 gpu.copyBufferToBuffer(encoder, source.gpu(), copy[0], target.gpu(), copy[1],
                         size);
             } else if (source.memory != null && source.memory.host) {
-                byte[] bytes = Arrays.copyOfRange(source.memory.bytes,
-                        (int) (source.offset + copy[0]), (int) (source.offset + copy[0] + size));
+                byte[] bytes = new byte[(int) size];
+                source.memory.view.duplicate().position((int) (source.offset + copy[0])).get(bytes);
                 writeUnaligned(target, copy[1], bytes);
             } else {
                 throw new VulkanException(org.lwjgl.vulkan.VK10.VK_ERROR_UNKNOWN, "webgpu copies "
                         + "device buffers only in 4-byte steps");
             }
         }
-        written.add(target);
     }
 
     // writes bytes at any offset, keeping the 4-byte neighbours the gpu already has
@@ -684,10 +711,10 @@ final class Replay {
         if (target.memory != null && target.memory.host) {
             int from = (int) (target.offset + start);
             int length = (int) Math.min(padded.length, target.memory.size - from);
-            System.arraycopy(target.memory.bytes, from, padded, 0, Math.max(0, length));
+            target.memory.view.duplicate().position(from).get(padded, 0, length);
         }
         System.arraycopy(bytes, 0, padded, (int) (offset - start), bytes.length);
-        queueWrite(() -> gpu.writeBuffer(target.gpu(), start, padded, 0, padded.length));
+        queueWrite(() -> gpu.writeBuffer(target.gpu(), start, ByteBuffer.wrap(padded)));
     }
 
     private Map<String, Object> textureCopy(Image image, CommandBuffer.Subresource subresource,
@@ -724,20 +751,21 @@ final class Replay {
             int depth = copyDepth(image, region.subresource(), region.depth());
             Map<String, Object> target = textureCopy(image, region.subresource(), region.x(),
                     region.y(), region.z());
+            int rowBytes = (region.width() + blockWidth - 1) / blockWidth * texel;
+            int size = bytesPerRow * rows * (depth - 1) + bytesPerRow * (copyRows - 1) + rowBytes;
             if (bytesPerRow % 256 == 0) {
+                device.queue.sync(buffer, region.bufferOffset(), size);
                 gpu.copy(encoder, "BufferToTexture", map("buffer", buffer.gpu(),
                         "offset", region.bufferOffset(), "bytesPerRow", bytesPerRow,
                         "rowsPerImage", rows), target, region.width(), region.height(), depth);
             } else if (buffer.memory != null && buffer.memory.host) {
                 int start = (int) (buffer.offset + region.bufferOffset());
-                int size = bytesPerRow * rows * (depth - 1) + bytesPerRow * (copyRows - 1)
-                        + (region.width() + blockWidth - 1) / blockWidth * texel;
-                byte[] data = buffer.memory.bytes;
-                queueWrite(() -> gpu.writeTexture(target, data, start, size,
+                ByteBuffer data = buffer.memory.view.duplicate().position(start)
+                        .limit(start + size);
+                queueWrite(() -> gpu.writeTexture(target, data,
                         map("offset", 0, "bytesPerRow", bytesPerRow, "rowsPerImage", rows),
                         region.width(), region.height(), depth));
             } else {
-                int rowBytes = (region.width() + blockWidth - 1) / blockWidth * texel;
                 int aligned = (rowBytes + 255) & ~255;
                 Object temp = gpu.create("Buffer", map("size", (long) aligned * copyRows * depth,
                         "usage", COPY_SRC | COPY_DST));
@@ -760,6 +788,7 @@ final class Replay {
         outsidePasses();
         Image image = get(imageHandle, Image.class);
         BufferObject buffer = get(bufferHandle, BufferObject.class);
+        wrote(buffer);
         int format = image.format;
         for (Region region : regions) {
             int blockWidth = Formats.blockWidth(format);
@@ -796,7 +825,6 @@ final class Replay {
                 submission.completions.add(() -> gpu.destroy(temp));
             }
         }
-        written.add(buffer);
     }
 
     void copyImage(long sourceHandle, long targetHandle, ImageCopy[] copies) {
@@ -916,6 +944,7 @@ final class Replay {
     void fillBuffer(long handle, long offset, long size, int data) {
         outsidePasses();
         BufferObject buffer = get(handle, BufferObject.class);
+        wrote(buffer);
         long length = size == -1 ? (buffer.size - offset) & ~3L : size;
         if (data == 0) {
             gpu.clearBuffer(encoder, buffer.gpu(), offset, length);
@@ -927,16 +956,15 @@ final class Replay {
                 bytes[at + 2] = (byte) (data >>> 16);
                 bytes[at + 3] = (byte) (data >>> 24);
             }
-            queueWrite(() -> gpu.writeBuffer(buffer.gpu(), offset, bytes, 0, bytes.length));
+            queueWrite(() -> gpu.writeBuffer(buffer.gpu(), offset, ByteBuffer.wrap(bytes)));
         }
-        written.add(buffer);
     }
 
     void updateBuffer(long handle, long offset, byte[] bytes) {
         outsidePasses();
         BufferObject buffer = get(handle, BufferObject.class);
-        queueWrite(() -> gpu.writeBuffer(buffer.gpu(), offset, bytes, 0, bytes.length));
-        written.add(buffer);
+        wrote(buffer);
+        queueWrite(() -> gpu.writeBuffer(buffer.gpu(), offset, ByteBuffer.wrap(bytes)));
     }
 
     // ---- queries and events
@@ -1006,6 +1034,7 @@ final class Replay {
         outsidePasses();
         QueryPool pool = get(handle, QueryPool.class);
         BufferObject buffer = get(bufferHandle, BufferObject.class);
+        wrote(buffer);
         boolean wide = (flags & 0x1) != 0;
         boolean availability = (flags & 0x4) != 0;
         int each = wide ? 8 : 4;
@@ -1021,6 +1050,5 @@ final class Replay {
             }
         }
         writeUnaligned(buffer, offset, bytes);
-        written.add(buffer);
     }
 }

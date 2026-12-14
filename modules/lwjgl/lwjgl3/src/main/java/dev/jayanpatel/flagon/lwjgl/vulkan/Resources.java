@@ -1,16 +1,20 @@
 package dev.jayanpatel.flagon.lwjgl.vulkan;
 
+import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
 import dev.jayanpatel.flagon.lwjgl.spirv.Module;
 import dev.jayanpatel.flagon.platform.display.DisplaySurface;
 import dev.jayanpatel.flagon.platform.graphics.WebGpu;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.lwjgl.system.MemoryUtil;
+import org.teavm.classlib.java.nio.TLinearBuffers;
 
 // the objects behind vulkan handles
 final class Resources {
@@ -57,30 +61,111 @@ final class Resources {
     // ---- memory and buffers
 
     static final class Allocation {
+        static final int PAGE = 4096;
+        // minMemoryMapAlignment
+        private static final int ALIGNMENT = 64;
+
         final long size;
         final boolean host;
-        final byte[] bytes;
+        final boolean coherent;
+        private final ByteBuffer block;
         final ByteBuffer view;
-        byte[] uploaded;
         boolean mapped;
-        boolean touched;
+        boolean freed;
+        // the last submit before the host unmapped it; -1 before any host write
+        private int unmapped = -1;
+        private final int[] checked;
+        // of each page as the gpu has it, instead of a second copy
+        private final long[] hashes;
         final Set<BufferObject> buffers = new LinkedHashSet<>();
 
-        Allocation(long size, boolean host) {
+        Allocation(long size, int properties) {
             this.size = size;
-            this.host = host;
+            host = (properties & 0x2) != 0;
+            coherent = (properties & 0x4) != 0;
             if (host) {
-                if (size > Integer.MAX_VALUE - 8) {
+                if (size > Integer.MAX_VALUE - ALIGNMENT) {
                     throw new VulkanException(org.lwjgl.vulkan.VK10.VK_ERROR_OUT_OF_HOST_MEMORY,
                             "host memory past 2 GiB");
                 }
-                bytes = new byte[(int) size];
-                uploaded = new byte[(int) size];
-                view = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+                block = MemoryUtil.memCalloc((int) size + ALIGNMENT);
+                int skip = (int) -MemoryUtil.memAddress(block) & ALIGNMENT - 1;
+                view = Addresses.slice(block, skip, (int) size).order(ByteOrder.LITTLE_ENDIAN);
             } else {
-                bytes = null;
+                block = null;
                 view = null;
             }
+            int pages = host && coherent ? (int) ((size + PAGE - 1) / PAGE) : 0;
+            checked = new int[pages];
+            hashes = new long[pages];
+            if (pages > 0) {
+                Arrays.fill(hashes, hash(0));
+                hashes[pages - 1] = hash(pages - 1);
+            }
+        }
+
+        boolean hostWritten() {
+            return mapped || unmapped >= 0;
+        }
+
+        void unmap(int submit) {
+            mapped = false;
+            unmapped = submit;
+        }
+
+        void free() {
+            freed = true;
+            if (host) {
+                MemoryUtil.memFree(block);
+            }
+        }
+
+        // whether the host changed a page since the gpu got it; looks once per submit
+        boolean changed(int page, int submit) {
+            if (checked[page] == submit || !mapped && checked[page] > unmapped) {
+                return false;
+            }
+            checked[page] = submit;
+            long hash = hash(page);
+            if (hash == hashes[page]) {
+                return false;
+            }
+            hashes[page] = hash;
+            return true;
+        }
+
+        // gpu results; pages with unsent host writes stay changed
+        void receive(byte[] data, int start, int length) {
+            for (int at = start; at < start + length; ) {
+                int page = at / PAGE;
+                int end = Math.min(start + length, (page + 1) * PAGE);
+                boolean sent = coherent && hash(page) == hashes[page];
+                view.position(at).put(data, at - start, end - at);
+                if (sent) {
+                    hashes[page] = hash(page);
+                }
+                at = end;
+            }
+            view.position(0);
+        }
+
+        // every step is reversible, so a page with one changed word always differs
+        private long hash(int page) {
+            int at = page * PAGE;
+            int end = (int) Math.min(size, at + PAGE);
+            long address = MemoryUtil.memAddress(view, 0);
+            boolean linear = Addresses.isLinear(address);
+            int first = 0;
+            int second = 0;
+            for (; at + 4 <= end; at += 4) {
+                int word = linear ? TLinearBuffers.getInt((int) address + at) : view.getInt(at);
+                first = (first ^ word) * 0x9E3779B1;
+                second = Integer.rotateLeft(second + word * 0x85EBCA77, 13) * 0xC2B2AE3D;
+            }
+            for (; at < end; at++) {
+                first = (first ^ view.get(at)) * 0x9E3779B1;
+            }
+            return (long) first << 32 | second & 0xFFFFFFFFL;
         }
     }
 
@@ -90,7 +175,7 @@ final class Resources {
         Allocation memory;
         long offset;
         Object gpu;
-        boolean written;
+        int synced;
 
         BufferObject(long size, int usage) {
             this.size = size;
