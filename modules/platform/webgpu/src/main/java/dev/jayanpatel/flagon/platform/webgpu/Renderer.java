@@ -1,10 +1,12 @@
 package dev.jayanpatel.flagon.platform.webgpu;
 
 import dev.jayanpatel.flagon.platform.browser.js.JsArrays;
+import dev.jayanpatel.flagon.platform.graphics.StateKey;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Attachment;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Buffer;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Feedback;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Framebuffer;
+import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Handle;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Pointer;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.ProgramObject;
 import dev.jayanpatel.flagon.platform.webgpu.GlObjects.Query;
@@ -30,11 +32,11 @@ final class Renderer {
     private final WebGpuEsContext gl;
     private final Commands commands;
     private final JSObject device;
-    private final Map<String, JSObject> pipelines = new HashMap<>();
-    private final Map<String, JSObject> layouts = new HashMap<>();
-    private final Map<String, JSObject> groups = new HashMap<>();
-    private final Map<String, JSObject> gpuSamplers = new HashMap<>();
-    private final Map<String, JSObject> dummies = new HashMap<>();
+    private final Map<StateKey, JSObject> pipelines = new HashMap<>();
+    private final Map<StateKey, Handle> layouts = new HashMap<>();
+    private final Map<StateKey, JSObject> groups = new HashMap<>();
+    private final Map<StateKey, Handle> gpuSamplers = new HashMap<>();
+    private final Handle[] dummies = new Handle[DIMENSIONS.length * KINDS];
     private JSObject emptyStorage;
 
     // the dynamic state applied to the open pass
@@ -49,6 +51,27 @@ final class Renderer {
     private JSObject appliedGroup;
     private int appliedFirst;
     private int appliedSecond;
+    private final JSObject[] appliedVertices = new JSObject[8];
+    private final long[] appliedBases = new long[8];
+    private JSObject appliedElements;
+    private int appliedIndexSize;
+
+    // scratch for the draw being set up, so a draw allocates nothing
+    private final StateKey key = new StateKey();
+    private final int[] kinds = new int[16];
+    private final Slot[] slots = new Slot[16];
+    private int slotCount;
+    private final List<Buffer> pullBuffers = new ArrayList<>();
+    private final int[] extent = new int[2];
+    private final int[] scissorBox = new int[4];
+    private final double[] blendScratch = new double[4];
+    private final int[] outputs = new int[8];
+    private final Attachment[] targets = new Attachment[8];
+    private int[] sampleKinds = new int[0];
+    private Handle[] views = new Handle[0];
+    private Handle[] sampling = new Handle[0];
+    private Buffer[] blockBuffers = new Buffer[0];
+    private long[] blockOffsets = new long[0];
 
     // the per-draw internal uniform bytes, reused while unchanged
     private final byte[] internal = new byte[Program.INTERNAL_SIZE];
@@ -68,6 +91,9 @@ final class Renderer {
         this.commands = gl.commands;
         this.device = gl.device;
         commands.passEnding = this::closeSlot;
+        for (int at = 0; at < slots.length; at++) {
+            slots[at] = new Slot();
+        }
     }
 
     // ---- passes
@@ -200,6 +226,8 @@ final class Renderer {
         appliedReference = -1;
         appliedPipeline = null;
         appliedGroup = null;
+        Arrays.fill(appliedVertices, null);
+        appliedElements = null;
         if (querying) {
             openSlot = nextSlot++;
             Gpu.beginOcclusionQuery(pass, openSlot);
@@ -234,37 +262,51 @@ final class Renderer {
     // ---- clears
 
     private int[] framebufferSize(Framebuffer framebuffer) {
-        for (int index = 0; index < 8; index++) {
-            Attachment attachment = drawAttachment(framebuffer, index);
-            if (attachment != null) {
-                return new int[] {attachment.width(), attachment.height()};
-            }
+        int[] size = new int[2];
+        framebufferSize(framebuffer, size);
+        return size;
+    }
+
+    private void framebufferSize(Framebuffer framebuffer, int[] into) {
+        Attachment sized = null;
+        for (int index = 0; index < 8 && sized == null; index++) {
+            sized = drawAttachment(framebuffer, index);
         }
-        Attachment depth = depthAttachment(framebuffer);
-        if (depth != null) {
-            return new int[] {depth.width(), depth.height()};
+        if (sized == null) {
+            sized = depthAttachment(framebuffer);
         }
-        for (Attachment color : framebuffer.colors) {
-            if (color != null) {
-                return new int[] {color.width(), color.height()};
-            }
+        for (int index = 0; index < framebuffer.colors.length && sized == null; index++) {
+            sized = framebuffer.colors[index];
         }
-        return new int[] {0, 0};
+        into[0] = sized == null ? 0 : sized.width();
+        into[1] = sized == null ? 0 : sized.height();
     }
 
     // the scissor rectangle in attachment pixels, or null when nothing is covered
     private int[] scissorRect(int width, int height) {
-        if (!gl.scissorTest) {
-            return new int[] {0, 0, width, height};
+        int[] rect = new int[4];
+        return scissorRect(width, height, rect) ? rect : null;
+    }
+
+    private boolean scissorRect(int width, int height, int[] into) {
+        int x0 = 0;
+        int y0 = 0;
+        int x1 = width;
+        int y1 = height;
+        if (gl.scissorTest) {
+            x0 = Math.max(0, gl.scissor[0]);
+            y0 = Math.max(0, gl.scissor[1]);
+            x1 = (int) Math.min(width, (long) gl.scissor[0] + gl.scissor[2]);
+            y1 = (int) Math.min(height, (long) gl.scissor[1] + gl.scissor[3]);
+            if (x1 <= x0 || y1 <= y0) {
+                return false;
+            }
         }
-        int x0 = Math.max(0, gl.scissor[0]);
-        int y0 = Math.max(0, gl.scissor[1]);
-        int x1 = (int) Math.min(width, (long) gl.scissor[0] + gl.scissor[2]);
-        int y1 = (int) Math.min(height, (long) gl.scissor[1] + gl.scissor[3]);
-        if (x1 <= x0 || y1 <= y0) {
-            return null;
-        }
-        return new int[] {x0, y0, x1 - x0, y1 - y0};
+        into[0] = x0;
+        into[1] = y0;
+        into[2] = x1 - x0;
+        into[3] = y1 - y0;
+        return true;
     }
 
     void clearAttachments(Framebuffer framebuffer, int mask, float[] color, float depth,
@@ -468,8 +510,30 @@ final class Renderer {
         int stride;
         boolean instanced;
         long base;
-        final List<int[]> attributes = new ArrayList<>();
-        final List<String> formats = new ArrayList<>();
+        int count;
+        final int[] locations = new int[16];
+        final long[] offsets = new long[16];
+        final int[] formats = new int[16];
+    }
+
+    private Slot slot(Buffer buffer, int stride, boolean instanced, long offset, int size) {
+        Slot found = null;
+        for (int at = 0; at < slotCount; at++) {
+            Slot slot = slots[at];
+            if (slot.buffer == buffer && slot.stride == stride && slot.instanced == instanced
+                    && Math.abs(offset - slot.base) + size <= stride) {
+                found = slot;
+            }
+        }
+        if (found == null) {
+            found = slots[slotCount++];
+            found.buffer = buffer;
+            found.stride = stride;
+            found.instanced = instanced;
+            found.base = offset & ~3L;
+            found.count = 0;
+        }
+        return found;
     }
 
     private void render(ProgramObject program, int mode, int first, int count, boolean indexed,
@@ -480,10 +544,10 @@ final class Renderer {
         boolean pulled = mode == Gl.LINE_LOOP || mode == Gl.TRIANGLE_FAN
                 || indexType == Gl.UNSIGNED_BYTE || linked.flatVaryings && !points
                 || points && (indexed || instances > 1);
-        int[] kinds = new int[16];
         Arrays.fill(kinds, -1);
-        List<Slot> slots = new ArrayList<>();
-        for (Program.Attribute attribute : linked.attributes) {
+        slotCount = 0;
+        for (int each = 0; each < linked.attributes.size(); each++) {
+            Program.Attribute attribute = linked.attributes.get(each);
             for (int column = 0; column < attribute.slots(); column++) {
                 int location = attribute.location + column;
                 Pointer pointer = gl.vertexArray.pointers[location];
@@ -498,45 +562,29 @@ final class Renderer {
                 if (pulled) {
                     continue;
                 }
-                boolean integerAttribute = attribute.type.base != Type.FLOAT;
-                String format = vertexFormat(pointer, integerAttribute);
+                int format = vertexFormat(pointer, attribute.type.base != Type.FLOAT);
                 int stride = pointer.effectiveStride();
-                int size = formatBytes(format);
-                if (format == null || stride % 4 != 0 || pointer.offset % Math.min(4, size) != 0
+                if (format < 0 || stride % 4 != 0
+                        || pointer.offset % Math.min(4, formatBytes(format)) != 0
                         || pointer.divisor > 1 || points && pointer.divisor > 0) {
                     pulled = true;
                     continue;
                 }
-                kinds[location] = format.contains("sint") ? Program.ATTRIBUTE_SINT
-                        : format.contains("uint") ? Program.ATTRIBUTE_UINT
-                        : Program.ATTRIBUTE_FLOAT;
-                boolean instanced = pointer.divisor == 1 || points;
-                Slot slot = null;
-                for (Slot candidate : slots) {
-                    if (candidate.buffer == pointer.buffer && candidate.stride == stride
-                            && candidate.instanced == instanced
-                            && Math.abs(pointer.offset - candidate.base) + size <= stride) {
-                        slot = candidate;
-                    }
-                }
-                if (slot == null) {
-                    slot = new Slot();
-                    slot.buffer = pointer.buffer;
-                    slot.stride = stride;
-                    slot.instanced = instanced;
-                    slot.base = pointer.offset & ~3L;
-                    slots.add(slot);
-                }
+                kinds[location] = formatKind(format);
+                Slot slot = slot(pointer.buffer, stride, pointer.divisor == 1 || points,
+                        pointer.offset, formatBytes(format));
                 slot.base = Math.min(slot.base, pointer.offset & ~3L);
-                slot.attributes.add(new int[] {location, (int) pointer.offset});
-                slot.formats.add(format);
+                slot.locations[slot.count] = location;
+                slot.offsets[slot.count] = pointer.offset;
+                slot.formats[slot.count++] = format;
             }
         }
         if (!pulled) {
-            for (Slot slot : slots) {
-                for (int[] entry : slot.attributes) {
-                    String format = slot.formats.get(slot.attributes.indexOf(entry));
-                    if (entry[1] - slot.base + formatBytes(format) > Math.max(slot.stride, 4)) {
+            for (int index = 0; index < slotCount; index++) {
+                Slot slot = slots[index];
+                for (int at = 0; at < slot.count; at++) {
+                    if (slot.offsets[at] - slot.base + formatBytes(slot.formats[at])
+                            > Math.max(slot.stride, 4)) {
                         pulled = true;
                     }
                 }
@@ -547,7 +595,7 @@ final class Renderer {
                     }
                 }
             }
-            if (slots.size() > 8) {
+            if (slotCount > 8) {
                 pulled = true;
             }
         }
@@ -557,12 +605,13 @@ final class Renderer {
                     kinds[location] = -1;
                 }
             }
-            slots.clear();
+            slotCount = 0;
         }
         // the slots of pulled buffers
-        List<Buffer> pullBuffers = new ArrayList<>();
+        pullBuffers.clear();
         if (pulled) {
-            for (Program.Attribute attribute : linked.attributes) {
+            for (int each = 0; each < linked.attributes.size(); each++) {
+                Program.Attribute attribute = linked.attributes.get(each);
                 for (int column = 0; column < attribute.slots(); column++) {
                     Pointer pointer = gl.vertexArray.pointers[attribute.location + column];
                     if (pointer.enabled && !pullBuffers.contains(pointer.buffer)) {
@@ -576,17 +625,17 @@ final class Renderer {
             }
         }
         // viewport and scissor against the framebuffer
-        int[] size = framebufferSize(framebuffer);
-        int[] scissor = scissorRect(size[0], size[1]);
+        framebufferSize(framebuffer, extent);
+        boolean covered = scissorRect(extent[0], extent[1], scissorBox);
         int vx = gl.viewport[0];
         int vy = gl.viewport[1];
         int vw = gl.viewport[2];
         int vh = gl.viewport[3];
         int hx = Math.max(0, vx);
         int hy = Math.max(0, vy);
-        int hw = (int) Math.min(size[0], (long) vx + vw) - hx;
-        int hh = (int) Math.min(size[1], (long) vy + vh) - hy;
-        if (scissor == null || hw <= 0 || hh <= 0 || vw == 0 || vh == 0) {
+        int hw = (int) Math.min(extent[0], (long) vx + vw) - hx;
+        int hh = (int) Math.min(extent[1], (long) vy + vh) - hy;
+        if (!covered || hw <= 0 || hh <= 0 || vw == 0 || vh == 0) {
             return;
         }
         // internal uniforms
@@ -630,18 +679,24 @@ final class Renderer {
             }
         }
         // textures, before the pass so uploads and copies can still be recorded
-        int[] sampleKinds = new int[linked.samplers.size()];
-        JSObject[] views = new JSObject[sampleKinds.length];
-        JSObject[] sampling = new JSObject[sampleKinds.length];
-        for (int index = 0; index < sampleKinds.length; index++) {
+        int samplers = linked.samplers.size();
+        if (sampleKinds.length < samplers) {
+            sampleKinds = new int[samplers];
+            views = new Handle[samplers];
+            sampling = new Handle[samplers];
+        }
+        for (int index = 0; index < samplers; index++) {
             if (!texture(program, index, sampleKinds, views, sampling, framebuffer)) {
                 return;
             }
         }
         // uniform blocks
-        Buffer[] blockBuffers = new Buffer[linked.blocks.size()];
-        long[] blockOffsets = new long[blockBuffers.length];
-        for (int index = 0; index < blockBuffers.length; index++) {
+        int blocks = linked.blocks.size();
+        if (blockBuffers.length < blocks) {
+            blockBuffers = new Buffer[blocks];
+            blockOffsets = new long[blocks];
+        }
+        for (int index = 0; index < blocks; index++) {
             int binding = program.blockBindings[index];
             Buffer buffer = gl.uniformBindings[binding];
             long offset = gl.uniformOffsets[binding];
@@ -676,33 +731,17 @@ final class Renderer {
             lastInternalEpoch = commands.epoch;
         }
         // the pipeline
-        int[] outputs = new int[8];
-        Arrays.fill(outputs, -1);
-        List<Attachment> targets = new ArrayList<>();
         for (int index = 0; index < 8; index++) {
             Attachment attachment = drawAttachment(framebuffer, index);
-            targets.add(attachment);
+            targets[index] = attachment;
+            outputs[index] = -1;
             if (attachment != null) {
                 Formats.Format format = attachment.format();
                 outputs[index] = format.kind == Formats.SINT ? Type.INT
                         : format.kind == Formats.UINT ? Type.UINT : Type.FLOAT;
             }
         }
-        String layoutKey = layoutKey(program, sampleKinds, pulled, false);
-        JSObject layout = layout(layoutKey, program, sampleKinds, pulled, false);
-        String vertexKey = "v" + Arrays.toString(kinds) + points + pulled;
-        String fragmentKey = "f" + Arrays.toString(outputs);
-        JSObject vertexModule = program.modules.get(vertexKey);
-        if (vertexModule == null) {
-            vertexModule = Gpu.createShaderModule(device,
-                    linked.vertexModule(kinds, points && !pulled, pulled));
-            program.modules.put(vertexKey, vertexModule);
-        }
-        JSObject fragmentModule = program.modules.get(fragmentKey);
-        if (fragmentModule == null) {
-            fragmentModule = Gpu.createShaderModule(device, linked.fragmentModule(outputs));
-            program.modules.put(fragmentKey, fragmentModule);
-        }
+        Handle layout = layout(program, sampleKinds, pulled, false);
         String topology = points ? "triangle-strip" : switch (mode) {
             case Gl.LINES -> "line-list";
             case Gl.LINE_STRIP -> pulled ? "line-list" : "line-strip";
@@ -710,14 +749,14 @@ final class Renderer {
             case Gl.TRIANGLE_STRIP -> pulled ? "triangle-list" : "triangle-strip";
             default -> "triangle-list";
         };
-        String stripFormat = indexed && !pulled && topology.endsWith("strip")
-                ? (indexSize == 2 ? "uint16" : "uint32") : null;
-        JSObject pipeline = pipeline(program, layoutKey, layout, vertexKey, vertexModule,
-                fragmentKey, fragmentModule, slots, topology, stripFormat, triangles(mode),
-                framebuffer, targets);
+        boolean strip = points || !pulled
+                && (mode == Gl.LINE_STRIP || mode == Gl.TRIANGLE_STRIP);
+        int stripSize = strip && indexed && !pulled ? indexSize : 0;
+        JSObject pipeline = pipeline(program, layout, mode, points, pulled, topology, stripSize,
+                framebuffer);
         // the bind group
-        JSObject group = group(program, layoutKey, layout, sampleKinds, views, sampling,
-                blockBuffers, blockOffsets, pulled ? pullBuffers : null,
+        JSObject group = group(program, layout, sampleKinds, views, sampling, blockBuffers,
+                blockOffsets, pulled ? pullBuffers : null,
                 pulled && indexed ? gl.vertexArray.elements : null, null);
         // record
         JSObject pass = pass(framebuffer, 0, null, 0, 0, -1);
@@ -745,7 +784,7 @@ final class Renderer {
             appliedDepth[0] = near;
             appliedDepth[1] = far;
         }
-        applyScissor(pass, scissor);
+        applyScissor(pass, scissorBox);
         double[] constant = blendConstant();
         if (!Arrays.equals(constant, appliedBlend)) {
             Gpu.setBlendConstant(pass, constant[0], constant[1], constant[2], constant[3]);
@@ -756,16 +795,20 @@ final class Renderer {
             Gpu.setStencilReference(pass, reference);
             appliedReference = reference;
         }
-        for (int index = 0; index < slots.size(); index++) {
-            Slot slot = slots.get(index);
-            Gpu.setVertexBuffer(pass, index, slot.buffer.gpu, slot.base);
+        for (int index = 0; index < slotCount; index++) {
+            Slot slot = slots[index];
+            if (appliedVertices[index] != slot.buffer.gpu || appliedBases[index] != slot.base) {
+                Gpu.setVertexBuffer(pass, index, slot.buffer.gpu, slot.base);
+                appliedVertices[index] = slot.buffer.gpu;
+                appliedBases[index] = slot.base;
+            }
             slot.buffer.lastUse = commands.epoch;
         }
-        for (Buffer buffer : pullBuffers) {
-            buffer.lastUse = commands.epoch;
+        for (int index = 0; index < pullBuffers.size(); index++) {
+            pullBuffers.get(index).lastUse = commands.epoch;
         }
-        for (Buffer buffer : blockBuffers) {
-            buffer.lastUse = commands.epoch;
+        for (int index = 0; index < blocks; index++) {
+            blockBuffers[index].lastUse = commands.epoch;
         }
         if (indexed) {
             gl.vertexArray.elements.lastUse = commands.epoch;
@@ -783,8 +826,12 @@ final class Renderer {
         } else if (points) {
             Gpu.draw(pass, 4, count, 0, first);
         } else if (indexed) {
-            Gpu.setIndexBuffer(pass, gl.vertexArray.elements.gpu, indexSize == 2 ? "uint16"
-                    : "uint32", 0);
+            JSObject elements = gl.vertexArray.elements.gpu;
+            if (appliedElements != elements || appliedIndexSize != indexSize) {
+                Gpu.setIndexBuffer(pass, elements, indexSize == 2 ? "uint16" : "uint32", 0);
+                appliedElements = elements;
+                appliedIndexSize = indexSize;
+            }
             Gpu.drawIndexed(pass, count, instances, (int) (indexOffset / indexSize), 0);
         } else {
             Gpu.draw(pass, count, instances, first, 0);
@@ -806,64 +853,75 @@ final class Renderer {
                 || gl.blendDestinationRgb == Gl.CONSTANT_ALPHA
                 || gl.blendDestinationRgb == Gl.ONE_MINUS_CONSTANT_ALPHA;
         float[] color = gl.blendColor;
-        return alphaOnly ? new double[] {color[3], color[3], color[3], color[3]}
-                : new double[] {color[0], color[1], color[2], color[3]};
+        for (int index = 0; index < 4; index++) {
+            blendScratch[index] = color[alphaOnly ? 3 : index];
+        }
+        return blendScratch;
     }
 
-    // the webgpu vertex format of a pointer, or null when it needs pulling
-    private static String vertexFormat(Pointer pointer, boolean integerAttribute) {
-        int size = pointer.size;
-        boolean wide = size == 2 || size == 4;
-        String suffix = size == 1 ? "" : "x" + size;
+    private static final int FLOAT32 = 0;
+    private static final int FLOAT16 = 1;
+    // sint, uint, snorm and unorm of 8 bits, then of 16 bits
+    private static final int SMALL = 2;
+    private static final int SINT32 = 10;
+    private static final int UINT32 = 11;
+    private static final String[] FORMAT_BASES = {"float32", "float16", "sint8", "uint8", "snorm8",
+        "unorm8", "sint16", "uint16", "snorm16", "unorm16", "sint32", "uint32"};
+    private static final int[] FORMAT_BYTES = {4, 2, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4};
+    private static final int PACKED = FORMAT_BASES.length * 4;
+
+    // the webgpu vertex format of a pointer as base * 4 + size - 1, or -1 when it needs pulling
+    private static int vertexFormat(Pointer pointer, boolean integerAttribute) {
+        int size = pointer.size - 1;
+        boolean wide = size == 1 || size == 3;
         switch (pointer.type) {
             case Gl.FLOAT -> {
-                return integerAttribute ? null : "float32" + suffix;
+                return integerAttribute ? -1 : FLOAT32 * 4 + size;
             }
             case Gl.HALF_FLOAT, Gl.HALF_FLOAT_OES -> {
-                return integerAttribute || !wide ? null : "float16" + suffix;
+                return integerAttribute || !wide ? -1 : FLOAT16 * 4 + size;
             }
             case Gl.BYTE, Gl.UNSIGNED_BYTE, Gl.SHORT, Gl.UNSIGNED_SHORT -> {
-                if (!wide) {
-                    return null;
+                if (!wide || integerAttribute != pointer.integer) {
+                    return -1;
                 }
                 boolean signed = pointer.type == Gl.BYTE || pointer.type == Gl.SHORT;
-                int bits = pointer.type == Gl.BYTE || pointer.type == Gl.UNSIGNED_BYTE ? 8 : 16;
-                if (integerAttribute) {
-                    return pointer.integer ? (signed ? "sint" : "uint") + bits + suffix : null;
-                }
-                if (pointer.integer) {
-                    return null;
-                }
-                return (pointer.normalized ? (signed ? "snorm" : "unorm") : signed ? "sint"
-                        : "uint") + bits + suffix;
+                boolean small = pointer.type == Gl.BYTE || pointer.type == Gl.UNSIGNED_BYTE;
+                boolean normalized = !integerAttribute && pointer.normalized;
+                return (SMALL + (small ? 0 : 4) + (normalized ? 2 : 0) + (signed ? 0 : 1)) * 4
+                        + size;
             }
             case Gl.INT, Gl.UNSIGNED_INT -> {
-                String kind = pointer.type == Gl.INT ? "sint32" : "uint32";
-                if (integerAttribute) {
-                    return pointer.integer ? kind + suffix : null;
+                if (integerAttribute != pointer.integer
+                        || !integerAttribute && pointer.normalized) {
+                    return -1;
                 }
-                return pointer.normalized || pointer.integer ? null : kind + suffix;
+                return (pointer.type == Gl.INT ? SINT32 : UINT32) * 4 + size;
             }
             case Gl.UNSIGNED_INT_2_10_10_10_REV -> {
-                return !integerAttribute && pointer.normalized && !pointer.integer
-                        ? "unorm10-10-10-2" : null;
+                return !integerAttribute && pointer.normalized && !pointer.integer ? PACKED : -1;
             }
             default -> {
-                return null;
+                return -1;
             }
         }
     }
 
-    private static int formatBytes(String format) {
-        if (format == null) {
-            return 4;
-        }
-        if (format.equals("unorm10-10-10-2")) {
-            return 4;
-        }
-        int components = format.contains("x") ? format.charAt(format.length() - 1) - '0' : 1;
-        int bits = format.contains("8") ? 1 : format.contains("16") ? 2 : 4;
-        return components * bits;
+    private static String formatName(int format) {
+        return format == PACKED ? "unorm10-10-10-2"
+                : FORMAT_BASES[format / 4] + (format % 4 == 0 ? "" : "x" + (format % 4 + 1));
+    }
+
+    private static int formatBytes(int format) {
+        return format == PACKED ? 4 : FORMAT_BYTES[format / 4] * (format % 4 + 1);
+    }
+
+    private static int formatKind(int format) {
+        return switch (format / 4) {
+            case SMALL, SMALL + 4, SINT32 -> Program.ATTRIBUTE_SINT;
+            case SMALL + 1, SMALL + 5, UINT32 -> Program.ATTRIBUTE_UINT;
+            default -> Program.ATTRIBUTE_FLOAT;
+        };
     }
 
     private static int pullFormat(Pointer pointer) {
@@ -891,14 +949,14 @@ final class Renderer {
     private static final int KIND_DEPTH = 2;
     private static final int KIND_SINT = 3;
     private static final int KIND_UINT = 4;
+    private static final int KINDS = 5;
+    static final String[] DIMENSIONS = {"2d", "3d", "cube", "2d-array"};
+    private static final SamplerState DEFAULT_SAMPLER = new SamplerState();
 
-    private static String dimension(Type sampler) {
-        return switch (sampler.dimension) {
-            case Type.DIM_3D -> "3d";
-            case Type.DIM_CUBE -> sampler.sampled == Type.FLOAT ? "cube" : "2d-array";
-            case Type.DIM_2D_ARRAY -> "2d-array";
-            default -> "2d";
-        };
+    // the dimension a sampler reads with; integer cubes are read as arrays
+    private static int dimension(Type sampler) {
+        return sampler.dimension == Type.DIM_CUBE && sampler.sampled != Type.FLOAT
+                ? Type.DIM_2D_ARRAY : sampler.dimension;
     }
 
     private static int targetOf(Type sampler) {
@@ -914,18 +972,18 @@ final class Renderer {
         if (format.integer() || format.depth()) {
             return false;
         }
-        return !format.gpu.contains("32float") || gl.floatFilterable;
+        return !format.wideFloat || gl.floatFilterable;
     }
 
     // picks the view, sampler and binding kind of one sampler uniform
-    private boolean texture(ProgramObject program, int index, int[] kinds, JSObject[] views,
-                            JSObject[] sampling, Framebuffer framebuffer) {
+    private boolean texture(ProgramObject program, int index, int[] kinds, Handle[] views,
+                            Handle[] sampling, Framebuffer framebuffer) {
         Program.Sampler declared = program.linked.samplers.get(index);
         Type type = declared.type;
         int unit = program.samplerUnits[index];
         Texture texture = gl.textures[unit][targetOf(type)];
         SamplerState state = gl.samplers[unit] != null ? gl.samplers[unit] : texture;
-        String dimension = dimension(type);
+        int dimension = dimension(type);
         boolean usable = texture != null && texture.complete(state) && gl.allocate(texture);
         Formats.Format format = usable ? texture.format : null;
         int kind;
@@ -952,8 +1010,8 @@ final class Renderer {
         if (!usable) {
             kinds[index] = kind == KIND_UNFILTERABLE ? KIND_FLOAT : kind;
             views[index] = dummy(dimension, kinds[index]);
-            sampling[index] = kinds[index] == KIND_DEPTH ? gpuSampler(new SamplerState(), true,
-                    true) : gpuSampler(new SamplerState(), false, false);
+            sampling[index] = gpuSampler(DEFAULT_SAMPLER, kinds[index] == KIND_DEPTH,
+                    kinds[index] == KIND_DEPTH);
             return true;
         }
         int base = Math.min(texture.baseLevel, texture.allocatedLevels - 1);
@@ -965,9 +1023,9 @@ final class Renderer {
             gl.error(Gl.INVALID_OPERATION);
             return false;
         }
-        String aspect = format.depth() && format.stencil() ? "depth-only" : "all";
         kinds[index] = kind;
-        views[index] = gl.sampleView(texture, dimension, aspect, base, last - base + 1);
+        views[index] = gl.sampleView(texture, dimension, format.depth() && format.stencil(), base,
+                last - base + 1);
         sampling[index] = kind == KIND_SINT || kind == KIND_UINT ? null
                 : gpuSampler(state, kind == KIND_DEPTH, kind == KIND_UNFILTERABLE);
         texture.lastUse = commands.epoch;
@@ -976,24 +1034,29 @@ final class Renderer {
 
     private static boolean feedbackLoop(Framebuffer framebuffer, Texture texture, int base,
                                         int last) {
-        List<Attachment> attached = new ArrayList<>(Arrays.asList(framebuffer.colors));
-        attached.add(framebuffer.depth);
-        attached.add(framebuffer.stencil);
-        for (Attachment attachment : attached) {
-            if (attachment != null && attachment.texture == texture && attachment.level >= base
-                    && attachment.level <= last) {
+        if (shows(framebuffer.depth, texture, base, last)
+                || shows(framebuffer.stencil, texture, base, last)) {
+            return true;
+        }
+        for (Attachment color : framebuffer.colors) {
+            if (shows(color, texture, base, last)) {
                 return true;
             }
         }
         return false;
     }
 
-    private JSObject dummy(String dimension, int kind) {
-        String key = dimension + kind;
-        JSObject view = dummies.get(key);
-        if (view != null) {
-            return view;
+    private static boolean shows(Attachment attachment, Texture texture, int base, int last) {
+        return attachment != null && attachment.texture == texture && attachment.level >= base
+                && attachment.level <= last;
+    }
+
+    private Handle dummy(int shape, int kind) {
+        int slot = shape * KINDS + kind;
+        if (dummies[slot] != null) {
+            return dummies[slot];
         }
+        String dimension = DIMENSIONS[shape];
         String format = switch (kind) {
             case KIND_DEPTH -> "depth16unorm";
             case KIND_SINT -> "rgba8sint";
@@ -1013,11 +1076,10 @@ final class Renderer {
             Gpu.writeTexture(commands.queue, texture, 0, 0, 0, 0, "all",
                     WebGpuEsContext.bytes(texel), 0, 4, 1, 1, 1, count);
         }
-        view = Gpu.createView(texture, null, dimension, 0, 1, 0,
+        dummies[slot] = new Handle(Gpu.createView(texture, null, dimension, 0, 1, 0,
                 dimension.equals("cube") ? 6 : dimension.equals("2d-array") && kind >= KIND_SINT
-                        ? 6 : 1, "all");
-        dummies.put(key, view);
-        return view;
+                        ? 6 : 1, "all"));
+        return dummies[slot];
     }
 
     private static String address(int wrap) {
@@ -1041,9 +1103,10 @@ final class Renderer {
         };
     }
 
-    private JSObject gpuSampler(SamplerState state, boolean comparison, boolean nearest) {
-        String key = state.key() + comparison + nearest;
-        JSObject found = gpuSamplers.get(key);
+    private Handle gpuSampler(SamplerState state, boolean comparison, boolean nearest) {
+        key.reset().add(comparison).add(nearest);
+        state.addTo(key);
+        Handle found = gpuSamplers.get(key);
         if (found != null) {
             return found;
         }
@@ -1057,12 +1120,12 @@ final class Renderer {
         double lodMax = state.mipmapped() ? Math.max(lodMin, Math.min(32, state.maxLod)) : 0;
         int anisotropy = linearMin && linearMag && linearMip ? Math.max(1,
                 (int) state.anisotropy) : 1;
-        found = Gpu.createSampler(device, address(state.wrapS), address(state.wrapT),
+        found = new Handle(Gpu.createSampler(device, address(state.wrapS), address(state.wrapT),
                 address(state.wrapR), linearMag ? "linear" : "nearest",
                 linearMin ? "linear" : "nearest", linearMip ? "linear" : "nearest", lodMin,
                 Math.max(lodMin, lodMax), comparison ? compare(state.compareFunc) : null,
-                anisotropy);
-        gpuSamplers.put(key, found);
+                anisotropy));
+        gpuSamplers.put(key.keep(), found);
         return found;
     }
 
@@ -1072,14 +1135,13 @@ final class Renderer {
 
     // ---- layouts and bind groups
 
-    private String layoutKey(ProgramObject program, int[] kinds, boolean pulled,
-                             boolean feedback) {
-        return program.serial + Arrays.toString(kinds) + pulled + feedback;
-    }
-
-    private JSObject layout(String key, ProgramObject program, int[] kinds, boolean pulled,
-                            boolean feedback) {
-        JSObject found = layouts.get(key);
+    private Handle layout(ProgramObject program, int[] kinds, boolean pulled, boolean feedback) {
+        int samplers = program.linked.samplers.size();
+        key.reset().add(program.serial).add(pulled).add(feedback);
+        for (int index = 0; index < samplers; index++) {
+            key.add(kinds[index]);
+        }
+        Handle found = layouts.get(key);
         if (found != null) {
             return found;
         }
@@ -1099,7 +1161,7 @@ final class Renderer {
             Gpu.push(entries, bufferEntry(Program.BINDING_BLOCKS + index, visibility, "uniform",
                     false));
         }
-        for (int index = 0; index < kinds.length; index++) {
+        for (int index = 0; index < samplers; index++) {
             Program.Sampler sampler = linked.samplers.get(index);
             int visibility = feedback ? Gpu.STAGE_COMPUTE
                     : (sampler.vertex ? Gpu.STAGE_VERTEX : 0) | (sampler.fragment
@@ -1119,7 +1181,7 @@ final class Renderer {
                 case KIND_UINT -> "uint";
                 default -> "float";
             });
-            Gpu.set(info, "viewDimension", dimension(sampler.type));
+            Gpu.set(info, "viewDimension", DIMENSIONS[dimension(sampler.type)]);
             Gpu.set(texture, "texture", info);
             Gpu.push(entries, texture);
             if (kinds[index] != KIND_SINT && kinds[index] != KIND_UINT) {
@@ -1148,9 +1210,9 @@ final class Renderer {
             }
         }
         JSObject groupLayout = Gpu.createBindGroupLayout(device, entries);
-        found = Gpu.createPipelineLayout(device, groupLayout);
-        Gpu.set(found, "flagonGroup", groupLayout);
-        layouts.put(key, found);
+        found = new Handle(Gpu.createPipelineLayout(device, groupLayout));
+        Gpu.set(found.gpu, "flagonGroup", groupLayout);
+        layouts.put(key.keep(), found);
         return found;
     }
 
@@ -1173,39 +1235,33 @@ final class Renderer {
         return emptyStorage;
     }
 
-    private JSObject group(ProgramObject program, String layoutKey, JSObject layout, int[] kinds,
-                           JSObject[] views, JSObject[] sampling, Buffer[] blocks,
-                           long[] blockOffsets, List<Buffer> pulled, Buffer elements,
-                           Feedback feedback) {
+    private JSObject group(ProgramObject program, Handle layout, int[] kinds, Handle[] views,
+                           Handle[] sampling, Buffer[] blocks, long[] blockOffsets,
+                           List<Buffer> pulled, Buffer elements, Feedback feedback) {
         Program linked = program.linked;
-        StringBuilder key = new StringBuilder(layoutKey).append('|')
-                .append(commands.arenaGeneration);
-        for (int index = 0; index < blocks.length; index++) {
-            key.append('|').append(System.identityHashCode(blocks[index])).append(':')
-                    .append(blocks[index].version).append(':').append(blockOffsets[index]);
+        int blockCount = linked.blocks.size();
+        int samplers = linked.samplers.size();
+        key.reset().add(layout.id).add(commands.arenaGeneration);
+        for (int index = 0; index < blockCount; index++) {
+            key.add(blocks[index].id).add(blocks[index].version).add(blockOffsets[index]);
         }
-        for (int index = 0; index < views.length; index++) {
-            key.append('|').append(System.identityHashCode(views[index])).append(':')
-                    .append(System.identityHashCode(sampling[index]));
+        for (int index = 0; index < samplers; index++) {
+            key.add(views[index].id).add(Handle.id(sampling[index]));
         }
         if (pulled != null) {
-            for (Buffer buffer : pulled) {
-                key.append("|p").append(System.identityHashCode(buffer)).append(':')
-                        .append(buffer.version);
+            key.add(pulled.size());
+            for (int index = 0; index < pulled.size(); index++) {
+                key.add(pulled.get(index).id).add(pulled.get(index).version);
             }
-            if (elements != null) {
-                key.append("|e").append(System.identityHashCode(elements)).append(':')
-                        .append(elements.version);
-            }
+            key.add(elements == null ? 0 : elements.id).add(elements == null ? 0
+                    : elements.version);
         }
         if (feedback != null) {
             for (Buffer buffer : feedback.buffers) {
-                key.append("|t").append(buffer == null ? 0 : System.identityHashCode(buffer))
-                        .append(':').append(buffer == null ? 0 : buffer.version);
+                key.add(buffer == null ? 0 : buffer.id).add(buffer == null ? 0 : buffer.version);
             }
         }
-        String text = key.toString();
-        JSObject found = groups.get(text);
+        JSObject found = groups.get(key);
         if (found != null) {
             return found;
         }
@@ -1217,22 +1273,22 @@ final class Renderer {
                 Math.max(16, linked.uniformSize));
         Gpu.bindBuffer(entries, Program.BINDING_INTERNAL, commands.arena(), 0,
                 Program.INTERNAL_SIZE);
-        for (int index = 0; index < blocks.length; index++) {
+        for (int index = 0; index < blockCount; index++) {
             if (feedback != null && !linked.blocks.get(index).vertex) {
                 continue;
             }
             Gpu.bindBuffer(entries, Program.BINDING_BLOCKS + index, blocks[index].gpu,
                     blockOffsets[index], linked.blocks.get(index).size);
         }
-        for (int index = 0; index < views.length; index++) {
+        for (int index = 0; index < samplers; index++) {
             Program.Sampler sampler = linked.samplers.get(index);
             if (!sampler.vertex && !sampler.fragment || feedback != null && !sampler.vertex) {
                 continue;
             }
             int binding = Program.BINDING_TEXTURES + 2 * index;
-            Gpu.bindResource(entries, binding, views[index]);
+            Gpu.bindResource(entries, binding, views[index].gpu);
             if (kinds[index] != KIND_SINT && kinds[index] != KIND_UINT) {
-                Gpu.bindResource(entries, binding + 1, sampling[index]);
+                Gpu.bindResource(entries, binding + 1, sampling[index].gpu);
             }
         }
         if (pulled != null) {
@@ -1250,8 +1306,8 @@ final class Renderer {
                         feedback.buffers[index].gpu);
             }
         }
-        found = Gpu.createBindGroup(device, Gpu.get(layout, "flagonGroup"), entries);
-        groups.put(text, found);
+        found = Gpu.createBindGroup(device, Gpu.get(layout.gpu, "flagonGroup"), entries);
+        groups.put(key.keep(), found);
         return found;
     }
 
@@ -1307,67 +1363,91 @@ final class Renderer {
         return component;
     }
 
-    private JSObject pipeline(ProgramObject program, String layoutKey, JSObject layout,
-                              String vertexKey, JSObject vertexModule, String fragmentKey,
-                              JSObject fragmentModule, List<Slot> slots, String topology,
-                              String stripFormat, boolean filled, Framebuffer framebuffer,
-                              List<Attachment> targets) {
-        StringBuilder key = new StringBuilder(layoutKey).append(vertexKey).append(fragmentKey)
-                .append(topology).append(stripFormat);
-        for (Slot slot : slots) {
-            key.append('|').append(slot.stride).append(slot.instanced);
-            for (int index = 0; index < slot.attributes.size(); index++) {
-                key.append(',').append(slot.attributes.get(index)[0]).append(':')
-                        .append(slot.attributes.get(index)[1] - slot.base).append(':')
-                        .append(slot.formats.get(index));
-            }
+    // packs small values of at most 4 bits each, -1 included
+    private static int pack(int[] values, int from, int to) {
+        int packed = 0;
+        for (int at = from; at < to; at++) {
+            packed = packed << 4 | values[at] + 1;
         }
+        return packed;
+    }
+
+    private JSObject pipeline(ProgramObject program, Handle layout, int mode, boolean points,
+                              boolean pulled, String topology, int stripSize,
+                              Framebuffer framebuffer) {
+        boolean filled = triangles(mode);
         boolean screen = isScreen(gl, framebuffer);
-        for (Attachment attachment : targets) {
-            key.append('|').append(attachment == null ? "-" : attachment.format().gpu);
-        }
         Attachment depthStencil = depthAttachment(framebuffer);
         Formats.Format depthFormat = depthStencil == null ? null : depthStencil.format();
         int samples = samplesOf(framebuffer);
-        key.append('|').append(depthFormat == null ? "-" : depthFormat.gpu).append(samples)
-                .append(screen).append(gl.blend).append(gl.blendEquationRgb)
-                .append(gl.blendEquationAlpha).append(gl.blendSourceRgb)
-                .append(gl.blendDestinationRgb).append(gl.blendSourceAlpha)
-                .append(gl.blendDestinationAlpha).append(Arrays.toString(gl.colorMask))
-                .append(gl.depthTest).append(gl.depthFunc).append(gl.depthMask)
-                .append(gl.stencilTest).append(Arrays.toString(gl.stencilFunc))
-                .append(Arrays.toString(gl.stencilValueMask))
-                .append(Arrays.toString(gl.stencilWriteMask))
-                .append(Arrays.toString(gl.stencilFail))
-                .append(Arrays.toString(gl.stencilDepthFail))
-                .append(Arrays.toString(gl.stencilPass)).append(gl.cull).append(gl.cullMode)
-                .append(gl.frontFace).append(gl.polygonOffsetFill).append(gl.polygonFactor)
-                .append(gl.polygonUnits).append(gl.alphaToCoverage).append(gl.sampleCoverage)
-                .append(gl.coverageValue).append(gl.coverageInvert);
-        String text = key.toString();
-        JSObject found = pipelines.get(text);
+        int flags = (points ? 1 : 0) | (pulled ? 2 : 0) | (screen ? 4 : 0) | (gl.blend ? 8 : 0)
+                | (gl.depthTest ? 16 : 0) | (gl.depthMask ? 32 : 0) | (gl.stencilTest ? 64 : 0)
+                | (gl.cull ? 128 : 0) | (gl.polygonOffsetFill ? 256 : 0)
+                | (gl.alphaToCoverage ? 512 : 0) | (gl.sampleCoverage ? 1024 : 0)
+                | (gl.coverageInvert ? 2048 : 0);
+        for (int index = 0; index < 4; index++) {
+            flags |= gl.colorMask[index] ? 4096 << index : 0;
+        }
+        key.reset().add(layout.id).add(flags).add(mode).add(stripSize).add(samples)
+                .add(pack(kinds, 0, 8)).add(pack(kinds, 8, 16)).add(pack(outputs, 0, 8))
+                .add(slotCount);
+        for (int index = 0; index < slotCount; index++) {
+            Slot slot = slots[index];
+            key.add(slot.stride).add(slot.instanced).add(slot.count);
+            for (int at = 0; at < slot.count; at++) {
+                key.add(slot.locations[at]).add((int) (slot.offsets[at] - slot.base))
+                        .add(slot.formats[at]);
+            }
+        }
+        for (Attachment attachment : targets) {
+            key.add(attachment == null ? 0 : attachment.format().id);
+        }
+        key.add(depthFormat == null ? 0 : depthFormat.id).add(gl.blendEquationRgb)
+                .add(gl.blendEquationAlpha).add(gl.blendSourceRgb).add(gl.blendDestinationRgb)
+                .add(gl.blendSourceAlpha).add(gl.blendDestinationAlpha).add(gl.depthFunc)
+                .add(gl.stencilFunc).add(gl.stencilValueMask).add(gl.stencilWriteMask)
+                .add(gl.stencilFail).add(gl.stencilDepthFail).add(gl.stencilPass)
+                .add(gl.cullMode).add(gl.frontFace).add(gl.polygonFactor).add(gl.polygonUnits)
+                .add(gl.coverageValue);
+        JSObject found = pipelines.get(key);
         if (found != null) {
             return found;
         }
         if (pipelines.size() > CACHE_LIMIT) {
             pipelines.clear();
         }
+        StateKey kept = key.keep();
+        String vertexKey = "v" + Arrays.toString(kinds) + points + pulled;
+        JSObject vertexModule = program.modules.get(vertexKey);
+        if (vertexModule == null) {
+            vertexModule = Gpu.createShaderModule(device,
+                    program.linked.vertexModule(kinds, points && !pulled, pulled));
+            program.modules.put(vertexKey, vertexModule);
+        }
+        String fragmentKey = "f" + Arrays.toString(outputs);
+        JSObject fragmentModule = program.modules.get(fragmentKey);
+        if (fragmentModule == null) {
+            fragmentModule = Gpu.createShaderModule(device,
+                    program.linked.fragmentModule(outputs));
+            program.modules.put(fragmentKey, fragmentModule);
+        }
         JSObject descriptor = Gpu.object();
-        Gpu.set(descriptor, "layout", layout);
+        Gpu.set(descriptor, "layout", layout.gpu);
         JSObject vertex = Gpu.object();
         Gpu.set(vertex, "module", vertexModule);
         Gpu.set(vertex, "entryPoint", "main");
         JSObject buffers = Gpu.array();
-        for (Slot slot : slots) {
+        for (int each = 0; each < slotCount; each++) {
+            Slot slot = slots[each];
             JSObject buffer = Gpu.object();
             Gpu.set(buffer, "arrayStride", slot.stride);
             Gpu.set(buffer, "stepMode", slot.instanced ? "instance" : "vertex");
             JSObject attributes = Gpu.array();
-            for (int index = 0; index < slot.attributes.size(); index++) {
+            for (int index = 0; index < slot.count; index++) {
                 JSObject attribute = Gpu.object();
-                Gpu.set(attribute, "shaderLocation", slot.attributes.get(index)[0]);
-                Gpu.set(attribute, "offset", slot.attributes.get(index)[1] - slot.base);
-                Gpu.set(attribute, "format", slot.formats.get(index));
+                Gpu.set(attribute, "shaderLocation", slot.locations[index]);
+                Gpu.set(attribute, "offset", (int) (slot.offsets[index] - slot.base));
+                Gpu.set(attribute, "format", formatName(slot.formats[index]));
                 Gpu.push(attributes, attribute);
             }
             Gpu.set(buffer, "attributes", attributes);
@@ -1377,8 +1457,8 @@ final class Renderer {
         Gpu.set(descriptor, "vertex", vertex);
         JSObject primitive = Gpu.object();
         Gpu.set(primitive, "topology", topology);
-        if (stripFormat != null) {
-            Gpu.set(primitive, "stripIndexFormat", stripFormat);
+        if (stripSize != 0) {
+            Gpu.set(primitive, "stripIndexFormat", stripSize == 2 ? "uint16" : "uint32");
         }
         // the y flip turns windings around
         Gpu.set(primitive, "frontFace", gl.frontFace == Gl.CCW ? "cw" : "ccw");
@@ -1428,13 +1508,13 @@ final class Renderer {
         Gpu.set(fragment, "entryPoint", "main");
         JSObject colorTargets = Gpu.array();
         int count = 0;
-        for (int index = 0; index < targets.size(); index++) {
-            if (targets.get(index) != null) {
+        for (int index = 0; index < targets.length; index++) {
+            if (targets[index] != null) {
                 count = index + 1;
             }
         }
         for (int index = 0; index < count; index++) {
-            Attachment attachment = targets.get(index);
+            Attachment attachment = targets[index];
             if (attachment == null) {
                 Gpu.pushNull(colorTargets);
                 continue;
@@ -1447,7 +1527,7 @@ final class Renderer {
                     | (gl.colorMask[2] ? 4 : 0) | (gl.colorMask[3] && !screen ? 8 : 0) : 0;
             Gpu.set(target, "writeMask", mask);
             boolean blendable = !format.integer()
-                    && (!format.gpu.contains("32float") || gl.floatBlendable);
+                    && (!format.wideFloat || gl.floatBlendable);
             if (gl.blend && blendable && writes) {
                 JSObject blend = Gpu.object();
                 Gpu.set(blend, "color", blendComponent(gl.blendEquationRgb, gl.blendSourceRgb,
@@ -1461,7 +1541,7 @@ final class Renderer {
         Gpu.set(fragment, "targets", colorTargets);
         Gpu.set(descriptor, "fragment", fragment);
         found = Gpu.createRenderPipeline(device, descriptor);
-        pipelines.put(text, found);
+        pipelines.put(kept, found);
         return found;
     }
 
@@ -1489,8 +1569,8 @@ final class Renderer {
             return true;
         }
         int[] kinds = new int[linked.samplers.size()];
-        JSObject[] views = new JSObject[kinds.length];
-        JSObject[] sampling = new JSObject[kinds.length];
+        Handle[] views = new Handle[kinds.length];
+        Handle[] sampling = new Handle[kinds.length];
         for (int index = 0; index < kinds.length; index++) {
             if (!texture(program, index, kinds, views, sampling, new Framebuffer())) {
                 return false;
@@ -1554,20 +1634,20 @@ final class Renderer {
         commands.reserve(program.uniforms.length + data.length + Commands.ALIGNMENT * 3);
         int uniformsAt = commands.stage(program.uniforms);
         int internalAt = commands.stage(data);
-        String layoutKey = layoutKey(program, kinds, true, true);
-        JSObject layout = layout(layoutKey, program, kinds, true, true);
-        JSObject pipeline = pipelines.get(layoutKey + "compute");
+        Handle layout = layout(program, kinds, true, true);
+        key.reset().add(layout.id);
+        JSObject pipeline = pipelines.get(key);
         if (pipeline == null) {
             JSObject module = program.modules.get("feedback");
             if (module == null) {
                 module = Gpu.createShaderModule(device, linked.feedbackModule());
                 program.modules.put("feedback", module);
             }
-            pipeline = Gpu.createComputePipeline(device, layout, module);
-            pipelines.put(layoutKey + "compute", pipeline);
+            pipeline = Gpu.createComputePipeline(device, layout.gpu, module);
+            pipelines.put(key.keep(), pipeline);
         }
-        JSObject group = group(program, layoutKey, layout, kinds, views, sampling, blockBuffers,
-                blockOffsets, pullBuffers, null, feedback);
+        JSObject group = group(program, layout, kinds, views, sampling, blockBuffers, blockOffsets,
+                pullBuffers, null, feedback);
         commands.endPass();
         JSObject pass = Gpu.beginComputePass(commands.encoder());
         Gpu.setPipeline(pass, pipeline);

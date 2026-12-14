@@ -79,11 +79,15 @@ final class Replay {
 
     private Object appliedPipeline;
     private final Object[] appliedGroups = new Object[8];
-    private final String[] appliedOffsets = new String[8];
-    private final Map<Integer, String> appliedVertices = new HashMap<>();
-    private String appliedIndex;
-    private String appliedViewport;
-    private String appliedScissor;
+    private final int[][] appliedOffsets = new int[8][];
+    private final long[][] appliedVertices = new long[16][];
+    private long appliedIndexBuffer;
+    private long appliedIndexOffset;
+    private String appliedIndexFormat;
+    private final float[] viewportBox = new float[6];
+    private final float[] appliedViewport = new float[6];
+    private final int[] scissorBox = new int[4];
+    private final int[] appliedScissor = new int[4];
     private final Set<BufferObject> written = new LinkedHashSet<>();
 
     Replay(Device device, Queue.Submission submission, int commands) {
@@ -165,10 +169,10 @@ final class Replay {
         appliedPipeline = null;
         Arrays.fill(appliedGroups, null);
         Arrays.fill(appliedOffsets, null);
-        appliedVertices.clear();
-        appliedIndex = null;
-        appliedViewport = null;
-        appliedScissor = null;
+        Arrays.fill(appliedVertices, null);
+        appliedIndexFormat = null;
+        appliedViewport[2] = -1;
+        appliedScissor[2] = -1;
     }
 
     // ---- binding
@@ -442,21 +446,22 @@ final class Replay {
             if (bound == null) {
                 continue;
             }
-            String key = bound[0] + ":" + bound[1] + ":" + bound[2];
-            if (!key.equals(appliedVertices.get(slot))) {
+            if (!Arrays.equals(bound, appliedVertices[slot])) {
                 BufferObject buffer = get(bound[0], BufferObject.class);
                 device.queue.sync(buffer, bound[1], bound[2]);
                 gpu.setVertexBuffer(pass, slot, buffer.gpu(), bound[1], bound[2]);
-                appliedVertices.put(slot, key);
+                appliedVertices[slot] = bound;
             }
         }
         if (indexed) {
-            String key = indexBuffer + ":" + indexOffset + ":" + indexFormat;
-            if (!key.equals(appliedIndex)) {
+            if (indexBuffer != appliedIndexBuffer || indexOffset != appliedIndexOffset
+                    || !indexFormat.equals(appliedIndexFormat)) {
                 BufferObject buffer = get(indexBuffer, BufferObject.class);
                 device.queue.sync(buffer, indexOffset, -1);
                 gpu.setIndexBuffer(pass, buffer.gpu(), indexFormat, indexOffset, -1);
-                appliedIndex = key;
+                appliedIndexBuffer = indexBuffer;
+                appliedIndexOffset = indexOffset;
+                appliedIndexFormat = indexFormat;
             }
         }
         applyViewport();
@@ -485,10 +490,15 @@ final class Replay {
         float bottom = Math.min(targetHeight, y + height);
         float near = Math.max(0, Math.min(1, Math.min(viewport[4], viewport[5])));
         float far = Math.max(0, Math.min(1, Math.max(viewport[4], viewport[5])));
-        String key = left + "," + top + "," + right + "," + bottom + "," + near + "," + far;
-        if (!key.equals(appliedViewport) && right > left && bottom > top) {
+        viewportBox[0] = left;
+        viewportBox[1] = top;
+        viewportBox[2] = right;
+        viewportBox[3] = bottom;
+        viewportBox[4] = near;
+        viewportBox[5] = far;
+        if (!Arrays.equals(viewportBox, appliedViewport) && right > left && bottom > top) {
             gpu.setViewport(pass, left, top, right - left, bottom - top, near, far);
-            appliedViewport = key;
+            System.arraycopy(viewportBox, 0, appliedViewport, 0, 6);
         }
         int[] scissor = state.scissor != null ? state.scissor
                 : new int[] {0, 0, targetWidth, targetHeight};
@@ -496,10 +506,13 @@ final class Replay {
         int sy = Math.max(0, Math.min(targetHeight, scissor[1]));
         int sw = Math.max(0, Math.min(targetWidth - sx, scissor[2] - (sx - scissor[0])));
         int sh = Math.max(0, Math.min(targetHeight - sy, scissor[3] - (sy - scissor[1])));
-        String scissorKey = sx + "," + sy + "," + sw + "," + sh;
-        if (!scissorKey.equals(appliedScissor)) {
+        scissorBox[0] = sx;
+        scissorBox[1] = sy;
+        scissorBox[2] = sw;
+        scissorBox[3] = sh;
+        if (!Arrays.equals(scissorBox, appliedScissor)) {
             gpu.setScissor(pass, sx, sy, sw, sh);
-            appliedScissor = scissorKey;
+            System.arraycopy(scissorBox, 0, appliedScissor, 0, 4);
         }
     }
 
@@ -527,14 +540,14 @@ final class Replay {
                     dynamic = dynamicOffsets(set.layout, resources, offsets[which][index]);
                 }
             }
-            String key = Arrays.toString(dynamic);
-            if (group != appliedGroups[index] || !key.equals(appliedOffsets[index])) {
+            if (group != appliedGroups[index]
+                    || !Arrays.equals(dynamic, appliedOffsets[index])) {
                 if (set != null) {
                     useBuffers(set, groups.resources.get(index), dynamic);
                 }
                 gpu.setBindGroup(pass, index, group, dynamic);
                 appliedGroups[index] = group;
-                appliedOffsets[index] = key;
+                appliedOffsets[index] = dynamic;
             }
         }
     }

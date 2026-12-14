@@ -1025,8 +1025,8 @@ interface EsContext
     void bindBufferBase(int target, int index, int buffer);
     void bindBufferRange(int target, int index, int buffer, long offset, long size);
     void bufferData(int target, long size, int usage);
-    void bufferData(int target, byte[] data, int usage);
-    void bufferSubData(int target, long offset, byte[] data);
+    void bufferData(int target, ByteBuffer data, int usage);
+    void bufferSubData(int target, long offset, ByteBuffer data);
     void getBufferSubData(int target, long offset, byte[] into);
     void copyBufferSubData(int readTarget, int writeTarget, long readOffset, long writeOffset, long size);
     long getBufferParameter(int target, int name);
@@ -1053,21 +1053,21 @@ interface EsContext
     void deleteTexture(int texture);
     boolean isTexture(int texture);
     void bindTexture(int target, int texture);
-    void texImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, byte[] data);
+    void texImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, ByteBuffer data);
     void texImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, long offset);
-    void texSubImage2D(int target, int level, int x, int y, int width, int height, int format, int type, byte[] data);
+    void texSubImage2D(int target, int level, int x, int y, int width, int height, int format, int type, ByteBuffer data);
     void texSubImage2D(int target, int level, int x, int y, int width, int height, int format, int type, long offset);
-    void texImage3D(int target, int level, int internalFormat, int width, int height, int depth, int border, int format, int type, byte[] data);
+    void texImage3D(int target, int level, int internalFormat, int width, int height, int depth, int border, int format, int type, ByteBuffer data);
     void texImage3D(int target, int level, int internalFormat, int width, int height, int depth, int border, int format, int type, long offset);
-    void texSubImage3D(int target, int level, int x, int y, int z, int width, int height, int depth, int format, int type, byte[] data);
+    void texSubImage3D(int target, int level, int x, int y, int z, int width, int height, int depth, int format, int type, ByteBuffer data);
     void texSubImage3D(int target, int level, int x, int y, int z, int width, int height, int depth, int format, int type, long offset);
-    void compressedTexImage2D(int target, int level, int internalFormat, int width, int height, int border, byte[] data);
+    void compressedTexImage2D(int target, int level, int internalFormat, int width, int height, int border, ByteBuffer data);
     void compressedTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int size, long offset);
-    void compressedTexSubImage2D(int target, int level, int x, int y, int width, int height, int format, byte[] data);
+    void compressedTexSubImage2D(int target, int level, int x, int y, int width, int height, int format, ByteBuffer data);
     void compressedTexSubImage2D(int target, int level, int x, int y, int width, int height, int format, int size, long offset);
-    void compressedTexImage3D(int target, int level, int internalFormat, int width, int height, int depth, int border, byte[] data);
+    void compressedTexImage3D(int target, int level, int internalFormat, int width, int height, int depth, int border, ByteBuffer data);
     void compressedTexImage3D(int target, int level, int internalFormat, int width, int height, int depth, int border, int size, long offset);
-    void compressedTexSubImage3D(int target, int level, int x, int y, int z, int width, int height, int depth, int format, byte[] data);
+    void compressedTexSubImage3D(int target, int level, int x, int y, int z, int width, int height, int depth, int format, ByteBuffer data);
     void compressedTexSubImage3D(int target, int level, int x, int y, int z, int width, int height, int depth, int format, int size, long offset);
     void copyTexImage2D(int target, int level, int internalFormat, int x, int y, int width, int height, int border);
     void copyTexSubImage2D(int target, int level, int xOffset, int yOffset, int x, int y, int width, int height);
@@ -1266,10 +1266,10 @@ interface GraphicsDevice
     void deleteBuffer(int buffer);
     void bindBuffer(BufferTarget target, int buffer);
     void bufferData(BufferTarget target, int sizeInBytes, BufferUsage usage); // reserves ,sizeInBytes, of uninitialised storage, replacing any contents.
-    void bufferData(BufferTarget target, byte[] data, int length, BufferUsage usage); // uploads ,length, bytes from ,data,, replacing the bound buffer's contents.
+    void bufferData(BufferTarget target, ByteBuffer data, BufferUsage usage); // uploads `data` from its position to its limit, replacing the bound buffer's contents.
     void bufferData(BufferTarget target, float[] data, int length, BufferUsage usage); // uploads ,length, floats from ,data,, replacing the bound buffer's contents.
     void bufferData(BufferTarget target, int[] data, int length, BufferUsage usage); // uploads ,length, ints from ,data,, replacing the bound buffer's contents.
-    void bufferSubData(BufferTarget target, int offsetInBytes, byte[] data, int length);
+    void bufferSubData(BufferTarget target, int offsetInBytes, ByteBuffer data);
     void bufferSubData(BufferTarget target, int offsetInBytes, float[] data, int length);
     int createProgram(String vertexSource, String fragmentSource);
     int createShader(ShaderStage stage);
@@ -1320,8 +1320,8 @@ interface GraphicsDevice
     void deleteTexture(int texture);
     void activeTexture(int unit);
     void bindTexture(int unit, int texture);
-    void textureImage(int level, int width, int height, byte[] rgba);
-    void textureSubImage(int level, int x, int y, int width, int height, byte[] rgba);
+    void textureImage(int level, int width, int height, ByteBuffer rgba);
+    void textureSubImage(int level, int x, int y, int width, int height, ByteBuffer rgba);
     default void textureImageArgb(int level, int width, int height, int[] argb, int count); // the same upload from one 0xAARRGGBB int per pixel
     default void textureSubImageArgb(int level, int x, int y, int width, int height, int[] argb, int count);
     void generateMipmap();
@@ -1466,6 +1466,22 @@ enum ShaderStage
     static final ShaderStage FRAGMENT;
 ```
 
+### StateKey
+
+A cache key of plain numbers. One scratch key does every lookup, and `keep()` copies it to store.
+
+```java
+class StateKey
+    StateKey();
+    StateKey reset();
+    StateKey add(int word);
+    StateKey add(long value);
+    StateKey add(float value);
+    StateKey add(boolean value);
+    StateKey add(int[] values);
+    StateKey keep();
+```
+
 ### StencilOp
 
 What the stencil test does to the stored value.
@@ -1520,8 +1536,8 @@ interface WebGpu
     Object create(String kind, Map<String, ?> descriptor); // device.create<kind>, such as "Buffer"
     Object createView(Object texture, Map<String, ?> descriptor);
     void destroy(Object handle);
-    void writeBuffer(Object buffer, long offset, byte[] data, int start, int size);
-    void writeTexture(Map<String, ?> destination, byte[] data, int start, int size, Map<String, ?> layout, int width, int height, int depth);
+    void writeBuffer(Object buffer, long offset, ByteBuffer data);
+    void writeTexture(Map<String, ?> destination, ByteBuffer data, Map<String, ?> layout, int width, int height, int depth);
     Object createEncoder();
     Object beginRenderPass(Object encoder, Map<String, ?> descriptor);
     Object beginComputePass(Object encoder);
