@@ -69,6 +69,15 @@ val releaseBuild = providers.gradleProperty("flagon.release").isPresent
 val debugBuild = providers.gradleProperty("flagon.debug").isPresent
 // precise analysis is most of a compile
 val fastAnalysis = providers.gradleProperty("flagon.fastAnalysis").isPresent
+val backendNames = listOf("wasm", "jspi", "js")
+val backends = providers.gradleProperty("flagon.backends").orNull
+    ?.split(",")?.map(String::trim)?.filter(String::isNotEmpty)
+    ?: backendNames
+require(backends.isNotEmpty() && backendNames.containsAll(backends)) {
+    "flagon.backends takes a comma list of ${backendNames.joinToString()}, not '$backends'"
+}
+// a debug build's source map fits only one module
+val sharedAnalysis = !debugBuild && backends.containsAll(listOf("wasm", "jspi"))
 // wasm-opt would drop debug info
 val shrinking = releaseBuild && !debugBuild
 fun shrinks(variant: String): Provider<Boolean> =
@@ -173,7 +182,7 @@ if (!debugBuild) {
 }
 tasks.withType<GenerateJavaScriptTask>().configureEach { sourceFiles.setFrom() }
 
-val generateWasmJspi = tasks.register<GenerateWasmGCTask>("generateWasmJspi") {
+val generateWasmJspi = if (sharedAnalysis) generateWasmGC else tasks.register<GenerateWasmGCTask>("generateWasmJspi") {
     description = "compile this module to webassembly gc that pauses with jspi"
     // copy wasm's settings, not a mapped task provider: that would wait for the wasm compile
     val wasm = generateWasmGC.get()
@@ -248,6 +257,22 @@ val writeResourcePack = tasks.register<RunMain>("writeResourcePack") {
     arguments.addAll(bundle.vorbisQuality.map { listOf("--vorbis-quality=$it") }.orElse(listOf()))
 }
 
+// the two wasm builds differ only in how they write out one analyzed program
+if (sharedAnalysis) {
+    generateWasmGC.configure {
+        val jspi = wasmDir("jspi").zip(bundle.bundleName) { dir, name -> dir.file("$name.wasm") }
+        properties.put(
+            "flagon.jspi.output",
+            jspi.zip(wasmDir("wasm")) { file, dir ->
+                file.asFile.relativeTo(dir.asFile).invariantSeparatorsPath
+            },
+        )
+        val written = wasmDir("jspi")
+        outputs.dir(written).withPropertyName("jspi")
+        doFirst { written.get().asFile.deleteRecursively() }
+    }
+}
+
 val typesDir = layout.buildDirectory.dir("types")
 val writeTypes = tasks.register<RunMain>("writeTypes") {
     description = "declare the javascript module's exports for typescript"
@@ -318,13 +343,6 @@ val backendTasks = mapOf(
     "jspi" to listOf(optimizedJspi, html("jspi", optimizedJspi)),
     "js" to listOf(generateJavaScript, html("js", generateJavaScript), writeTypes),
 )
-val backends = providers.gradleProperty("flagon.backends").orNull
-    ?.split(",")?.map(String::trim)?.filter(String::isNotEmpty)
-    ?: backendTasks.keys.toList()
-require(backends.isNotEmpty() && backendTasks.keys.containsAll(backends)) {
-    "flagon.backends takes a comma list of ${backendTasks.keys.joinToString()}, not '$backends'"
-}
-
 tasks.register("bundle") {
     group = "flagon"
     description = "compile this module to webassembly gc and to javascript (-Pflagon.backends picks some)"
@@ -354,6 +372,7 @@ val generateWasi = tasks.register<GenerateWasmGCTask>("generateWasi") {
     debugInformation.set(false)
     properties.putAll(wasm.properties)
     properties.put("flagon.wasi", "true")
+    properties.put("flagon.jspi.output", "")
 }
 
 val wasiAdapter = tasks.register<DownloadFile>("wasiAdapter") {

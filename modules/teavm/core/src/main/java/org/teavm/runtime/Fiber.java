@@ -473,7 +473,7 @@ public final class Fiber {
         }
     }
 
-    // replaced with a constant at build time
+    // replaced with a constant as each module is written
     static native boolean jspi();
 
     @Import(module = "teavmFiber", name = "start")
