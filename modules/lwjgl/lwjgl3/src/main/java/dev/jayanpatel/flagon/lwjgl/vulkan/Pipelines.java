@@ -460,21 +460,29 @@ final class Pipelines {
         }
 
         private static void addFace(StateKey key, StencilFace face) {
-            if (face == null) {
-                key.add(-1);
-                return;
-            }
-            key.add(face.fail()).add(face.pass()).add(face.depthFail()).add(face.compare())
-                    .add(face.compareMask()).add(face.writeMask()).add(face.reference());
+            key.add(face.fail()).add(face.pass()).add(face.depthFail()).add(face.compare());
         }
 
+        // only what create reads, so unused state makes no new pipeline
         void addTo(StateKey key, VertexBinding[] bindings, String indexFormat) {
-            key.add(topology).add(cullMode).add(frontFace).add(depthBias).add(biasConstant)
-                    .add(biasClamp).add(biasSlope).add(depthTest).add(depthWrite)
-                    .add(depthCompare).add(stencilTest).add(flip)
+            key.add(topology).add(cullMode).add(frontFace).add(flip)
                     .add(indexFormat == null ? 0 : indexFormat.equals("uint16") ? 2 : 4);
-            addFace(key, front);
-            addFace(key, back);
+            key.add(depthTest);
+            if (depthTest) {
+                key.add(depthWrite).add(depthCompare);
+            }
+            boolean bias = depthBias && topology >= 3;
+            key.add(bias);
+            if (bias) {
+                key.add(biasConstant).add(biasClamp).add(biasSlope);
+            }
+            boolean stencil = stencilTest && front != null && back != null;
+            key.add(stencil);
+            if (stencil) {
+                addFace(key, front);
+                addFace(key, back);
+                key.add(front.compareMask() & 0xFF).add(front.writeMask() & 0xFF);
+            }
             if (strides != null) {
                 for (VertexBinding binding : bindings) {
                     key.add(strides.getOrDefault(binding.binding(), -1));

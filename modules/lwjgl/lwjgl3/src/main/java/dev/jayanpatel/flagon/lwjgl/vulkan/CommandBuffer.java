@@ -145,7 +145,10 @@ final class CommandBuffer {
     }
 
     void dynamic(Command command) {
-        add(command);
+        add(replay -> {
+            command.run(replay);
+            replay.restate();
+        });
     }
 
     // ---- passes
