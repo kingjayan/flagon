@@ -6,6 +6,8 @@ import java.util.Set;
 public final class LockSupport {
     // threads whose next park returns at once
     private static final Set<Thread> PERMITS = new HashSet<>();
+    // dead threads with unused permits go once the set doubles
+    private static int pruneAt = 16;
 
     private LockSupport() {
     }
@@ -35,6 +37,10 @@ public final class LockSupport {
         synchronized (thread) {
             PERMITS.add(thread);
             thread.notifyAll();
+        }
+        if (PERMITS.size() >= pruneAt) {
+            PERMITS.removeIf(held -> !held.isAlive());
+            pruneAt = Math.max(16, PERMITS.size() * 2);
         }
     }
 
