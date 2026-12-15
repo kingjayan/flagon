@@ -11,8 +11,14 @@ class GreenPool implements ExecutorService {
     private final int size;
     private final ThreadFactory factory;
 
+    // termination waiters wait here, so a new task wakes only a worker
+    private final Object terminated = new Object();
+
     private boolean shutdown;
+    // workers waiting for a task
     private int idle;
+    // idle workers woken but not yet running
+    private int woken;
     private int busy;
 
     GreenPool(int size, ThreadFactory factory) {
@@ -33,37 +39,43 @@ class GreenPool implements ExecutorService {
                 throw new RejectedExecutionException("this executor has been shut down");
             }
             queue.addLast(task);
-            // only start a worker when none is idle
-            if (idle == 0 && workers.size() < size) {
-                start();
-            }
-            notifyAll();
+            dispatch();
         }
     }
 
-    private void start() {
-        Thread worker = factory.newThread(this::work);
-        worker.setDaemon(true);
-        workers.add(worker);
-        worker.start();
+    // caller holds this
+    private void dispatch() {
+        if (idle > woken) {
+            woken++;
+            notify();
+        } else if (workers.size() < size) {
+            Thread worker = factory.newThread(this::work);
+            worker.setDaemon(true);
+            workers.add(worker);
+            worker.start();
+        }
     }
 
     private void work() {
         while (true) {
             Runnable task;
             synchronized (this) {
-                idle++;
                 try {
                     while (queue.isEmpty() && !shutdown) {
-                        wait();
+                        idle++;
+                        try {
+                            wait();
+                        } finally {
+                            idle--;
+                            woken = Math.max(0, woken - 1);
+                        }
                     }
                 } catch (InterruptedException interrupted) {
-                    idle--;
+                    leave();
                     return;
                 }
-                idle--;
                 if (queue.isEmpty()) {
-                    notifyAll();
+                    leave();
                     return;
                 }
                 task = queue.removeFirst();
@@ -74,11 +86,29 @@ class GreenPool implements ExecutorService {
             } catch (RuntimeException | Error uncaught) {
                 // a throwing task fails its future, not the worker
             } finally {
+                boolean done;
                 synchronized (this) {
                     busy--;
-                    notifyAll();
+                    done = isTerminated();
+                }
+                if (done) {
+                    signalTerminated();
                 }
             }
+        }
+    }
+
+    // caller holds this
+    private void leave() {
+        workers.remove(Thread.currentThread());
+        if (!queue.isEmpty() && !shutdown) {
+            dispatch();
+        }
+    }
+
+    private void signalTerminated() {
+        synchronized (terminated) {
+            terminated.notifyAll();
         }
     }
 
@@ -103,17 +133,24 @@ class GreenPool implements ExecutorService {
     }
 
     @Override
-    public synchronized void shutdown() {
-        shutdown = true;
-        notifyAll();
+    public void shutdown() {
+        synchronized (this) {
+            shutdown = true;
+            notifyAll();
+        }
+        signalTerminated();
     }
 
     @Override
-    public synchronized List<Runnable> shutdownNow() {
-        shutdown = true;
-        List<Runnable> abandoned = new ArrayList<>(queue);
-        queue.clear();
-        notifyAll();
+    public List<Runnable> shutdownNow() {
+        List<Runnable> abandoned;
+        synchronized (this) {
+            shutdown = true;
+            abandoned = new ArrayList<>(queue);
+            queue.clear();
+            notifyAll();
+        }
+        signalTerminated();
         return abandoned;
     }
 
@@ -128,13 +165,14 @@ class GreenPool implements ExecutorService {
     }
 
     @Override
-    public synchronized boolean awaitTermination(long timeout, TimeUnit unit)
-            throws InterruptedException {
+    public boolean awaitTermination(long timeout, TimeUnit unit) throws InterruptedException {
         long remaining = unit.toMillis(timeout);
         long deadline = System.currentTimeMillis() + remaining;
-        while (!isTerminated() && remaining > 0L) {
-            wait(remaining);
-            remaining = deadline - System.currentTimeMillis();
+        synchronized (terminated) {
+            while (!isTerminated() && remaining > 0L) {
+                terminated.wait(remaining);
+                remaining = deadline - System.currentTimeMillis();
+            }
         }
         return isTerminated();
     }

@@ -21,8 +21,11 @@ import java.util.concurrent.DelayQueue;
 import java.util.concurrent.Delayed;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Exchanger;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ForkJoinTask;
+import java.util.concurrent.Future;
 import java.util.concurrent.Phaser;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.RecursiveAction;
@@ -56,6 +59,7 @@ public final class ConcurrencyChecks {
         check(out, "delay", ConcurrencyChecks::delay);
         check(out, "future", ConcurrencyChecks::future);
         check(out, "park", ConcurrencyChecks::park);
+        check(out, "pool", ConcurrencyChecks::pool);
         return out;
     }
 
@@ -135,6 +139,25 @@ public final class ConcurrencyChecks {
             thrown = expected.getMessage();
         }
         out.add("a failing action throws " + thrown + " and breaks " + failing.isBroken());
+    }
+
+    private static void pool(List<String> out) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        for (int task = 0; task < 2; task++) {
+            pool.submit(() -> Thread.currentThread().interrupt()).get(1, TimeUnit.SECONDS);
+        }
+        List<Future<Integer>> squares = new ArrayList<>();
+        for (int task = 0; task < 6; task++) {
+            int n = task;
+            squares.add(pool.submit(() -> n * n));
+        }
+        int sum = 0;
+        for (Future<Integer> square : squares) {
+            sum += square.get(1, TimeUnit.SECONDS);
+        }
+        out.add("after interrupted tasks the pool sums squares to " + sum);
+        pool.shutdown();
+        out.add("it terminates " + pool.awaitTermination(1, TimeUnit.SECONDS));
     }
 
     private static void park(List<String> out) throws Exception {

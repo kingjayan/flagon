@@ -60,3 +60,5 @@ future: with 1 dependent, cancel true, cancelled true, join throws CancellationE
 future: copy v, minimal stage v, resultNow v, ends true, completeAsync a, getNow fallback
 park: unpark wakes a thread parked on a blocker true
 park: an early unpark lets the next park return true
+pool: after interrupted tasks the pool sums squares to 55
+pool: it terminates true
