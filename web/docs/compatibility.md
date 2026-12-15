@@ -91,7 +91,7 @@ The build puts every non-class file from the JARs into `<bundle>.pack`, gzipped.
 - `getResourceAsStream` reads from the pack. `Class.getResourceAsStream` looks up a relative name next to the class.
 - `getResource` returns a `flagon:` URL for a file in the pack, and `null` for other names. `openStream` on the URL reads the file. `Path.of(url.toURI())` gives a path in a read-only file system over the pack.
 - `getResources` returns at most one URL. A bundle holds one copy of each name, taken from the first JAR. The exceptions are `META-INF/services` lists and Log4j `Log4j2Plugins.dat` caches: the build merges these from every JAR into one file.
-- Files of `apartFrom` size or larger, and files named in `vendor/<name>/apart.txt`, load in the background after the program starts, smallest first. Reading one before it arrives throws `IOException`. Reads never wait, because the reader may hold a lock. On later visits, files already in the browser cache are ready before the program starts.
+- Files of `apartFrom` size or larger, and files named in `vendor/<name>/apart.txt`, load in the background after the program starts, smallest first. Reading one before it arrives throws `IOException`. Reads never wait, because the reader may hold a lock. The page keeps up to 64 MiB of them in memory and the rest in Cache Storage. A file read before it is back in memory throws too. On later visits, cached files read in the first minute of the last visit are ready before the program starts.
 
 ### JDK shims
 
