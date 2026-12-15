@@ -1,4 +1,4 @@
-import dev.jayanpatel.flagon.build.replaces
+import dev.jayanpatel.flagon.build.Patches
 import org.gradle.accessors.dm.LibrariesForLibs
 
 plugins {
@@ -29,7 +29,8 @@ val unpackStock = tasks.register<Sync>("unpackStock") {
     val resources: FileTree = main.resources
     from(provider { stock.map { zipTree(it) } })
     exclude("META-INF/MANIFEST.MF")
-    exclude { replaces(it.relativePath.pathString, java, resources) }
+    val patches by lazy { Patches(java, resources) }
+    exclude { patches.replaces(it.relativePath.pathString) }
     inputs.files(java, resources).withPropertyName("patches")
     into(layout.buildDirectory.dir("stock"))
 }
