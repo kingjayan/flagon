@@ -17,12 +17,24 @@ public final class Frames {
 
     private static int drawn;
 
-    @Async
-    public static native void awaitNextFrame();
+    // after a drawn frame
+    public static void awaitNextFrame() {
+        awaitFrame(true);
+    }
 
-    private static void awaitNextFrame(AsyncCallback<Void> callback) {
+    // with nothing new drawn, so the frame counter skips it
+    public static void skipFrame() {
+        awaitFrame(false);
+    }
+
+    @Async
+    private static native void awaitFrame(boolean counted);
+
+    private static void awaitFrame(boolean counted, AsyncCallback<Void> callback) {
         requestAnimationFrame(timestamp -> {
-            countFrame(++drawn);
+            if (counted) {
+                countFrame(++drawn);
+            }
             callback.complete(null);
         });
     }

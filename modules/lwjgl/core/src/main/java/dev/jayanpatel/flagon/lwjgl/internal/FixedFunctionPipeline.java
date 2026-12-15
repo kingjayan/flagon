@@ -22,6 +22,9 @@ public final class FixedFunctionPipeline {
     private static final int FOG = 8;
     private static final int MULTITEXTURE = 16;
     private static final int VARIANTS = 32;
+    // started while the program loads
+    private static final int[] COMMON = {0, FOG, LIGHTING, LIGHTING | FOG, MULTITEXTURE,
+        MULTITEXTURE | FOG};
     private static final String[] DEFINES = {"COMBINE", "GENERATE", "LIGHTING", "FOG",
         "MULTITEXTURE"};
 
@@ -65,12 +68,17 @@ public final class FixedFunctionPipeline {
 
     private final float[] textureMatrices = new float[16 * VertexArrays.UNITS];
     private final Uniforms[] variants = new Uniforms[VARIANTS];
+    private final int[] started = new int[VARIANTS];
     private Uniforms at;
 
     private Borrowed[] borrowed = new Borrowed[16];
 
     public FixedFunctionPipeline(GraphicsDevice device) {
         this.device = device;
+        for (int features : COMMON) {
+            started[features] = device.startProgram(source(FixedFunctionShaders.VERTEX, features),
+                    source(FixedFunctionShaders.FRAGMENT, features));
+        }
         this.at = variant(0);
         this.buffer = device.createBuffer();
         this.quadIndices = new QuadIndices(device);
@@ -389,18 +397,27 @@ public final class FixedFunctionPipeline {
 
     private Uniforms variant(int features) {
         if (variants[features] == null) {
-            StringBuilder defines = new StringBuilder("#version 300 es\n");
-            for (int bit = 0; bit < DEFINES.length; bit++) {
-                if ((features & 1 << bit) != 0) {
-                    defines.append("#define ").append(DEFINES[bit]).append('\n');
-                }
+            int program = started[features];
+            if (program != 0) {
+                started[features] = 0;
+                device.finishProgram(program);
+            } else {
+                program = device.createProgram(source(FixedFunctionShaders.VERTEX, features),
+                        source(FixedFunctionShaders.FRAGMENT, features));
             }
-            String header = defines.toString();
-            variants[features] = new Uniforms(device, device.createProgram(
-                    FixedFunctionShaders.VERTEX.replace("#version 300 es\n", header),
-                    FixedFunctionShaders.FRAGMENT.replace("#version 300 es\n", header)));
+            variants[features] = new Uniforms(device, program);
         }
         return variants[features];
+    }
+
+    private static String source(String shader, int features) {
+        StringBuilder defines = new StringBuilder("#version 300 es\n");
+        for (int bit = 0; bit < DEFINES.length; bit++) {
+            if ((features & 1 << bit) != 0) {
+                defines.append("#define ").append(DEFINES[bit]).append('\n');
+            }
+        }
+        return shader.replace("#version 300 es\n", defines.toString());
     }
 
     private float[] textureMatrices(RenderState render) {
@@ -640,6 +657,11 @@ public final class FixedFunctionPipeline {
         for (Uniforms variant : variants) {
             if (variant != null) {
                 device.deleteProgram(variant.program);
+            }
+        }
+        for (int program : started) {
+            if (program != GraphicsDevice.NO_PROGRAM) {
+                device.deleteProgram(program);
             }
         }
     }

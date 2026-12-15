@@ -38,6 +38,8 @@ final class WebGLEsContext implements EsContext {
     private static final int COLOR_BUFFER_BIT = 0x4000;
     private static final int NEAREST = 0x2600;
     private static final int TIMEOUT_IGNORED = -1;
+    private static final int PIXEL_UNPACK_BUFFER = 0x88EC;
+    private static final int PIXEL_UNPACK_BUFFER_BINDING = 0x88EF;
 
     private final WebGL2Es gl;
     private final JSObject screen;
@@ -46,6 +48,18 @@ final class WebGLEsContext implements EsContext {
     private final Names<JSObject> locations = new Names<>();
     private final Map<Integer, Map<String, Integer>> locationNames = new HashMap<>();
     private final String[] extensions;
+    // state kept here so presents and uploads need not ask the browser; unknown until asked,
+    // and again after the device changes it
+    private int scissorOn = -1;
+    private int discardOn = -1;
+    private boolean[] writeMask;
+    private boolean readKnown;
+    private JSObject readFramebuffer;
+    private boolean drawKnown;
+    private JSObject drawFramebuffer;
+    private boolean renderbufferKnown;
+    private JSObject renderbuffer;
+    private int unpackBuffer = -1;
 
     WebGLEsContext(JSObject gl, JSObject screen, JSObject defaultArray, Names<JSObject> objects) {
         this.gl = (WebGL2Es) gl;
@@ -70,25 +84,36 @@ final class WebGLEsContext implements EsContext {
         }
     }
 
+    // the device changed state behind this context
+    void forget() {
+        scissorOn = -1;
+        discardOn = -1;
+        writeMask = null;
+        readKnown = false;
+        drawKnown = false;
+        renderbufferKnown = false;
+        unpackBuffer = -1;
+    }
+
     void present(int width, int height) {
-        boolean scissor = gl.isEnabled(SCISSOR_TEST);
-        boolean discard = gl.isEnabled(RASTERIZER_DISCARD);
-        double[] mask = numbers(gl.getParameter(COLOR_WRITEMASK));
-        JSObject read = gl.getParameter(READ_FRAMEBUFFER_BINDING);
-        JSObject draw = gl.getParameter(DRAW_FRAMEBUFFER_BINDING);
+        boolean scissor = enabled(SCISSOR_TEST);
+        boolean discard = enabled(RASTERIZER_DISCARD);
+        boolean[] mask = writeMask();
+        JSObject read = boundFramebuffer(READ_FRAMEBUFFER);
+        JSObject draw = boundFramebuffer(DRAW_FRAMEBUFFER);
         if (scissor) {
             gl.disable(SCISSOR_TEST);
         }
         if (discard) {
             gl.disable(RASTERIZER_DISCARD);
         }
-        gl.colorMask(true, true, true, mask[3] != 0);
+        gl.colorMask(true, true, true, mask[3]);
         gl.bindFramebuffer(READ_FRAMEBUFFER, screen);
         gl.bindFramebuffer(DRAW_FRAMEBUFFER, null);
         gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, COLOR_BUFFER_BIT, NEAREST);
         gl.bindFramebuffer(READ_FRAMEBUFFER, read);
         gl.bindFramebuffer(DRAW_FRAMEBUFFER, draw);
-        gl.colorMask(mask[0] != 0, mask[1] != 0, mask[2] != 0, mask[3] != 0);
+        gl.colorMask(mask[0], mask[1], mask[2], mask[3]);
         if (discard) {
             gl.enable(RASTERIZER_DISCARD);
         }
@@ -98,11 +123,76 @@ final class WebGLEsContext implements EsContext {
     }
 
     JSObject boundRenderbuffer() {
-        return gl.getParameter(RENDERBUFFER_BINDING);
+        if (!renderbufferKnown) {
+            renderbuffer = gl.getParameter(RENDERBUFFER_BINDING);
+            renderbufferKnown = true;
+        }
+        return renderbuffer;
     }
 
     void restoreRenderbuffer(JSObject renderbuffer) {
         gl.bindRenderbuffer(RENDERBUFFER, renderbuffer);
+        this.renderbuffer = renderbuffer;
+        renderbufferKnown = true;
+    }
+
+    private boolean enabled(int capability) {
+        if (capability == SCISSOR_TEST) {
+            if (scissorOn < 0) {
+                scissorOn = gl.isEnabled(capability) ? 1 : 0;
+            }
+            return scissorOn == 1;
+        }
+        if (capability == RASTERIZER_DISCARD) {
+            if (discardOn < 0) {
+                discardOn = gl.isEnabled(capability) ? 1 : 0;
+            }
+            return discardOn == 1;
+        }
+        return gl.isEnabled(capability);
+    }
+
+    private void know(int capability, boolean on) {
+        if (capability == SCISSOR_TEST) {
+            scissorOn = on ? 1 : 0;
+        } else if (capability == RASTERIZER_DISCARD) {
+            discardOn = on ? 1 : 0;
+        }
+    }
+
+    private boolean[] writeMask() {
+        if (writeMask == null) {
+            double[] mask = numbers(gl.getParameter(COLOR_WRITEMASK));
+            writeMask = new boolean[] {mask[0] != 0, mask[1] != 0, mask[2] != 0, mask[3] != 0};
+        }
+        return writeMask;
+    }
+
+    // the framebuffer bound to READ_FRAMEBUFFER or DRAW_FRAMEBUFFER
+    private JSObject boundFramebuffer(int target) {
+        if (target == READ_FRAMEBUFFER) {
+            if (!readKnown) {
+                readFramebuffer = gl.getParameter(READ_FRAMEBUFFER_BINDING);
+                readKnown = true;
+            }
+            return readFramebuffer;
+        }
+        if (!drawKnown) {
+            drawFramebuffer = gl.getParameter(DRAW_FRAMEBUFFER_BINDING);
+            drawKnown = true;
+        }
+        return drawFramebuffer;
+    }
+
+    private void mark(int target, JSObject framebuffer) {
+        if (target != DRAW_FRAMEBUFFER) {
+            readFramebuffer = framebuffer;
+            readKnown = true;
+        }
+        if (target != READ_FRAMEBUFFER) {
+            drawFramebuffer = framebuffer;
+            drawKnown = true;
+        }
     }
 
     static void name(JSObject object, int name) {
@@ -240,16 +330,18 @@ final class WebGLEsContext implements EsContext {
     @Override
     public void enable(int capability) {
         gl.enable(capability);
+        know(capability, true);
     }
 
     @Override
     public void disable(int capability) {
         gl.disable(capability);
+        know(capability, false);
     }
 
     @Override
     public boolean isEnabled(int capability) {
-        return gl.isEnabled(capability);
+        return enabled(capability);
     }
 
     @Override
@@ -306,6 +398,7 @@ final class WebGLEsContext implements EsContext {
     @Override
     public void colorMask(boolean red, boolean green, boolean blue, boolean alpha) {
         gl.colorMask(red, green, blue, alpha);
+        writeMask = new boolean[] {red, green, blue, alpha};
     }
 
     @Override
@@ -408,6 +501,7 @@ final class WebGLEsContext implements EsContext {
             case 0x8DFA -> new double[] {1};
             case 0x821D -> new double[] {extensions.length};
             case 0x86A2 -> new double[] {numbers(gl.getParameter(0x86A3)).length};
+            case PIXEL_UNPACK_BUFFER_BINDING -> new double[] {unpackBuffer()};
             default -> numbers(gl.getParameter(name));
         };
     }
@@ -441,6 +535,16 @@ final class WebGLEsContext implements EsContext {
     public void deleteBuffer(int buffer) {
         gl.deleteBuffer(object(buffer));
         remove(buffer);
+        if (buffer != 0 && unpackBuffer == buffer) {
+            unpackBuffer = 0;
+        }
+    }
+
+    private int unpackBuffer() {
+        if (unpackBuffer < 0) {
+            unpackBuffer = numbersOf(PIXEL_UNPACK_BUFFER_BINDING);
+        }
+        return unpackBuffer;
     }
 
     @Override
@@ -451,6 +555,9 @@ final class WebGLEsContext implements EsContext {
     @Override
     public void bindBuffer(int target, int buffer) {
         gl.bindBuffer(target, object(buffer));
+        if (target == PIXEL_UNPACK_BUFFER) {
+            unpackBuffer = buffer;
+        }
     }
 
     @Override
@@ -799,11 +906,16 @@ final class WebGLEsContext implements EsContext {
         if (framebuffer == 0) {
             return;
         }
-        boolean bound = numbersOf(0x8CA6) == framebuffer;
-        gl.deleteFramebuffer(object(framebuffer));
+        JSObject deleted = object(framebuffer);
+        boolean bound = same(boundFramebuffer(DRAW_FRAMEBUFFER), deleted);
+        if (same(boundFramebuffer(READ_FRAMEBUFFER), deleted)) {
+            mark(READ_FRAMEBUFFER, null);
+        }
+        gl.deleteFramebuffer(deleted);
         remove(framebuffer);
         if (bound) {
             gl.bindFramebuffer(FRAMEBUFFER, screen);
+            mark(FRAMEBUFFER, screen);
         }
     }
 
@@ -818,7 +930,9 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void bindFramebuffer(int target, int framebuffer) {
-        gl.bindFramebuffer(target, framebuffer(framebuffer));
+        JSObject bound = framebuffer(framebuffer);
+        gl.bindFramebuffer(target, bound);
+        mark(target, bound);
     }
 
     @Override
@@ -858,7 +972,11 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void deleteRenderbuffer(int renderbuffer) {
-        gl.deleteRenderbuffer(object(renderbuffer));
+        JSObject deleted = object(renderbuffer);
+        if (renderbufferKnown && deleted != null && same(this.renderbuffer, deleted)) {
+            this.renderbuffer = null;
+        }
+        gl.deleteRenderbuffer(deleted);
         remove(renderbuffer);
     }
 
@@ -869,7 +987,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public void bindRenderbuffer(int target, int renderbuffer) {
-        gl.bindRenderbuffer(target, object(renderbuffer));
+        restoreRenderbuffer(object(renderbuffer));
     }
 
     @Override
@@ -923,7 +1041,8 @@ final class WebGLEsContext implements EsContext {
     }
 
     private boolean onScreen(int binding) {
-        return same(gl.getParameter(binding), screen);
+        return same(boundFramebuffer(binding == READ_FRAMEBUFFER_BINDING ? READ_FRAMEBUFFER
+                : DRAW_FRAMEBUFFER), screen);
     }
 
     @JSBody(params = {"a", "b"}, script = "return a === b;")

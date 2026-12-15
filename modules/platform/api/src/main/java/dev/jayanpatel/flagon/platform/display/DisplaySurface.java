@@ -30,5 +30,10 @@ public interface DisplaySurface {
 
     void present();
 
+    // returns when the next frame is due, showing the last one again
+    default void waitForFrame() {
+        present();
+    }
+
     void destroy();
 }

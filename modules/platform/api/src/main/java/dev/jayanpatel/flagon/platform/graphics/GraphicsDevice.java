@@ -88,6 +88,15 @@ public interface GraphicsDevice {
 
     int createProgram(String vertexSource, String fragmentSource);
 
+    // compiles in the background where the host can; finishProgram before first use
+    default int startProgram(String vertexSource, String fragmentSource) {
+        return createProgram(vertexSource, fragmentSource);
+    }
+
+    // throws ShaderException if the program failed
+    default void finishProgram(int program) {
+    }
+
     int createShader(ShaderStage stage);
 
     void shaderSource(int shader, String source);
