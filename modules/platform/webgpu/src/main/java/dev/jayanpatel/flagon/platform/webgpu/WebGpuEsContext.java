@@ -247,16 +247,17 @@ public final class WebGpuEsContext implements EsContext {
         int width = screenColor.width;
         int height = screenColor.height;
         int row = (width * 4 + 255) & ~255;
-        JSObject staging = Gpu.createBuffer(device, (long) row * height, Gpu.BUFFER_MAP_READ
-                | Gpu.BUFFER_COPY_DST);
+        JSObject staging = commands.takeReadback((long) row * height);
         commands.endPass();
         Gpu.copyTextureToBuffer(commands.encoder(), screenColor.gpu, 0, 0, 0, 0, "all", staging,
                 0, row, width, height);
         commands.afterSubmit(() -> Gpu.readLater(staging, row * height, data -> {
             if (data != null) {
                 Gpu.frame(width, height, row, data);
+                commands.giveReadback(staging, (long) row * height);
+            } else {
+                Gpu.destroy(staging);
             }
-            Gpu.destroy(staging);
         }));
     }
 
@@ -1108,16 +1109,7 @@ public final class WebGpuEsContext implements EsContext {
         if (into.length == 0) {
             return;
         }
-        long start = offset & ~3L;
-        int length = (int) (((offset + into.length + 3) & ~3L) - start);
-        JSObject staging = Gpu.createBuffer(device, length, Gpu.BUFFER_MAP_READ
-                | Gpu.BUFFER_COPY_DST);
-        commands.endPass();
-        Gpu.copyBuffer(commands.encoder(), buffer.gpu, start, staging, 0, length);
-        commands.flush();
-        byte[] read = JsArrays.bytesOf(Gpu.read(staging, length));
-        System.arraycopy(read, (int) (offset - start), into, 0, into.length);
-        Gpu.destroy(staging);
+        readBuffer(buffer, offset, into);
     }
 
     @Override
@@ -1549,20 +1541,22 @@ public final class WebGpuEsContext implements EsContext {
 
     private byte[] readBuffer(Buffer buffer, long offset, int size) {
         byte[] out = new byte[size];
-        if (size == 0) {
-            return out;
+        if (size > 0) {
+            readBuffer(buffer, offset, out);
         }
+        return out;
+    }
+
+    private void readBuffer(Buffer buffer, long offset, byte[] into) {
         long start = offset & ~3L;
-        int length = (int) (((offset + size + 3) & ~3L) - start);
-        JSObject staging = Gpu.createBuffer(device, length, Gpu.BUFFER_MAP_READ
-                | Gpu.BUFFER_COPY_DST);
+        int length = (int) (((offset + into.length + 3) & ~3L) - start);
+        JSObject staging = commands.takeReadback(length);
         commands.endPass();
         Gpu.copyBuffer(commands.encoder(), buffer.gpu, start, staging, 0, length);
         commands.flush();
         byte[] read = JsArrays.bytesOf(Gpu.read(staging, length));
-        System.arraycopy(read, (int) (offset - start), out, 0, size);
-        Gpu.destroy(staging);
-        return out;
+        commands.giveReadback(staging, length);
+        System.arraycopy(read, (int) (offset - start), into, 0, into.length);
     }
 
     @Override
@@ -2961,13 +2955,12 @@ public final class WebGpuEsContext implements EsContext {
         int copyWidth = right - left;
         int copyHeight = top - bottom;
         int row = (copyWidth * sourceFormat.bytes + 255) & ~255;
-        JSObject staging = Gpu.createBuffer(device, (long) row * copyHeight,
-                Gpu.BUFFER_MAP_READ | Gpu.BUFFER_COPY_DST);
+        JSObject staging = commands.takeReadback((long) row * copyHeight);
         renderer.copyAttachmentToBuffer(source, left, bottom, copyWidth, copyHeight, staging,
                 row);
         commands.flush();
         byte[] texels = JsArrays.bytesOf(Gpu.read(staging, row * copyHeight));
-        Gpu.destroy(staging);
+        commands.giveReadback(staging, (long) row * copyHeight);
         Formats.Store store = new Formats.Store();
         store.alignment = pack.alignment;
         store.rowLength = pack.rowLength > 0 ? pack.rowLength : width;

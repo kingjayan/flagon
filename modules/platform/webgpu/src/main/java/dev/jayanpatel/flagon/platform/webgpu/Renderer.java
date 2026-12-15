@@ -82,6 +82,7 @@ final class Renderer {
 
     // occlusion queries
     private JSObject querySet;
+    private JSObject queryResults;
     private Query occlusion;
     private int openSlot = -1;
     private int nextSlot;
@@ -213,6 +214,8 @@ final class Renderer {
         if (querying) {
             if (querySet == null) {
                 querySet = Gpu.createOcclusionQuerySet(device, QUERY_SLOTS);
+                queryResults = Gpu.createBuffer(device, QUERY_SLOTS * 8L,
+                        Gpu.BUFFER_QUERY_RESOLVE | Gpu.BUFFER_COPY_SRC);
             }
             Gpu.set(descriptor, "occlusionQuerySet", querySet);
         }
@@ -1736,13 +1739,9 @@ final class Renderer {
         List<Object[]> resolving = new ArrayList<>(slotsToResolve);
         slotsToResolve.clear();
         nextSlot = 0;
-        JSObject resolved = Gpu.createBuffer(device, used * 8L, Gpu.BUFFER_QUERY_RESOLVE
-                | Gpu.BUFFER_COPY_SRC);
-        JSObject readable = Gpu.createBuffer(device, used * 8L, Gpu.BUFFER_MAP_READ
-                | Gpu.BUFFER_COPY_DST);
-        Gpu.resolveQuerySet(commands.encoder(), querySet, 0, used, resolved, 0);
-        Gpu.copyBuffer(commands.encoder(), resolved, 0, readable, 0, used * 8L);
-        commands.destroyLater(resolved);
+        JSObject readable = commands.takeReadback(used * 8L);
+        Gpu.resolveQuerySet(commands.encoder(), querySet, 0, used, queryResults, 0);
+        Gpu.copyBuffer(commands.encoder(), queryResults, 0, readable, 0, used * 8L);
         commands.afterSubmit(() -> Gpu.readLater(readable, used * 8, result -> {
             byte[] values = result == null ? new byte[used * 8]
                     : JsArrays.bytesOf((Int8Array) result);
@@ -1760,7 +1759,11 @@ final class Renderer {
                     query.available = true;
                 }
             }
-            Gpu.destroy(readable);
+            if (result == null) {
+                Gpu.destroy(readable);
+            } else {
+                commands.giveReadback(readable, used * 8L);
+            }
         }));
         if (occlusion != null) {
             commands.beforeSubmit(this::resolveQueries);

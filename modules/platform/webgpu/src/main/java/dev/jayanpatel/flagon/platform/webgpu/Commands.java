@@ -3,6 +3,7 @@ package dev.jayanpatel.flagon.platform.webgpu;
 import dev.jayanpatel.flagon.platform.browser.js.JsArrays;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import org.teavm.jso.JSObject;
 
 // one command encoder at a time, the render or compute pass open in it, and an upload arena
@@ -10,6 +11,7 @@ import org.teavm.jso.JSObject;
 final class Commands {
     static final int ALIGNMENT = 256;
     private static final int ARENA_START = 1 << 20;
+    private static final int KEPT_READBACKS = 2;
 
     final JSObject device;
     final JSObject queue;
@@ -30,6 +32,8 @@ final class Commands {
     private final ArrayList<JSObject> doomed = new ArrayList<>();
     private final ArrayList<Task> beforeSubmit = new ArrayList<>();
     private final ArrayList<Task> afterSubmit = new ArrayList<>();
+    // unmapped MAP_READ buffers by power-of-two size
+    private final HashMap<Integer, ArrayList<JSObject>> readbacks = new HashMap<>();
 
     // not Runnable, whose pausing implementations would make every caller async
     interface Task {
@@ -139,6 +143,30 @@ final class Commands {
             arena.position(at + row * pitch).put(source);
         }
         return at;
+    }
+
+    JSObject takeReadback(long size) {
+        int bits = readbackBits(size);
+        ArrayList<JSObject> free = readbacks.get(bits);
+        if (free != null && !free.isEmpty()) {
+            return free.remove(free.size() - 1);
+        }
+        return Gpu.createBuffer(device, 1L << bits, Gpu.BUFFER_MAP_READ | Gpu.BUFFER_COPY_DST);
+    }
+
+    // size is what takeReadback was asked for
+    void giveReadback(JSObject buffer, long size) {
+        ArrayList<JSObject> free = readbacks.computeIfAbsent(readbackBits(size),
+                bits -> new ArrayList<>());
+        if (free.size() < KEPT_READBACKS) {
+            free.add(buffer);
+        } else {
+            Gpu.destroy(buffer);
+        }
+    }
+
+    private static int readbackBits(long size) {
+        return Math.max(8, 64 - Long.numberOfLeadingZeros(size - 1));
     }
 
     void destroyLater(JSObject object) {
