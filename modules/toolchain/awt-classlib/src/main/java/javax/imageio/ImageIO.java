@@ -1,11 +1,13 @@
 package javax.imageio;
 
 import dev.jayanpatel.flagon.platform.Platforms;
+import dev.jayanpatel.flagon.platform.graphics.Argb;
 import dev.jayanpatel.flagon.platform.graphics.Drawing;
+import dev.jayanpatel.flagon.platform.graphics.Png;
 
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.awt.image.RenderedImage;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -14,6 +16,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URL;
+import java.nio.ByteBuffer;
 import java.util.Locale;
 
 public final class ImageIO {
@@ -57,8 +60,8 @@ public final class ImageIO {
         if (format == null) {
             return null;
         }
-        if (format.equals("png") && !Png.interlaced(file)) {
-            return Png.read(new ByteArrayInputStream(file));
+        if (format.equals("png")) {
+            return readPng(file);
         }
         Drawing.Decoded decoded = Platforms.get().drawing().decode(file);
         int type = format.equals("jpeg") ? BufferedImage.TYPE_3BYTE_BGR
@@ -67,6 +70,35 @@ public final class ImageIO {
         image.setRGB(0, 0, decoded.width(), decoded.height(), decoded.argb(), 0,
                 decoded.width());
         return image;
+    }
+
+    private static BufferedImage readPng(byte[] file) throws IOException {
+        try {
+            Png png = Png.read(file, 0, file.length);
+            int width = png.width;
+            BufferedImage image = new BufferedImage(width, png.height,
+                    BufferedImage.TYPE_INT_ARGB);
+            int[] argb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+            png.decode((y, rgba, offset) -> {
+                for (int x = y * width, end = x + width; x < end; x++, offset += 4) {
+                    argb[x] = (rgba[offset + 3] & 0xFF) << 24 | (rgba[offset] & 0xFF) << 16
+                            | (rgba[offset + 1] & 0xFF) << 8 | rgba[offset + 2] & 0xFF;
+                }
+            });
+            return image;
+        } catch (IllegalStateException broken) {
+            throw new IOException("this png does not decode: " + broken.getMessage(), broken);
+        }
+    }
+
+    private static void writePng(BufferedImage image, OutputStream to) throws IOException {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int[] argb = image.getRGB(0, 0, width, height, null, 0, width);
+        byte[] rgba = Argb.spread(argb, width * height);
+        to.write(Png.encode(ByteBuffer.wrap(rgba, 0, width * height * 4), width, height, 4,
+                width * 4));
+        to.flush();
     }
 
     private static String formatOf(byte[] file) {
@@ -109,7 +141,7 @@ public final class ImageIO {
         if (!isPng(format)) {
             return false;
         }
-        Png.write(asBuffered(image), to);
+        writePng(asBuffered(image), to);
         return true;
     }
 
@@ -122,7 +154,7 @@ public final class ImageIO {
             return false;
         }
         try (OutputStream to = new FileOutputStream(file)) {
-            Png.write(asBuffered(image), to);
+            writePng(asBuffered(image), to);
         }
         return true;
     }

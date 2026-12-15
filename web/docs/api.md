@@ -1432,6 +1432,31 @@ enum IndexType
     int sizeInBytes();
 ```
 
+### Png
+
+Decodes PNG to 8-bit RGBA rows and encodes 8-bit pixels to PNG. `java.awt`, STB and FreeType share it. Errors throw `IllegalStateException`.
+
+```java
+class Png
+    final int width;
+    final int height;
+    final boolean alpha; // color type with alpha, or a tRNS chunk
+    static int[] size(byte[] data, int at, int length); // width and height from the header
+    static Png read(byte[] data, int at, int length); // reads the chunks; decode unpacks the pixels
+    void decode(Rows rows); // rows top to bottom, interlaced or not
+    byte[] rgba();
+    static byte[] encode(ByteBuffer pixels, int width, int height, int channels, int stride);
+```
+
+### Png.Rows
+
+Takes one decoded row.
+
+```java
+interface Png.Rows
+    void row(int y, byte[] rgba, int offset); // width * 4 bytes from offset
+```
+
 ### Primitive
 
 What a draw call assembles.

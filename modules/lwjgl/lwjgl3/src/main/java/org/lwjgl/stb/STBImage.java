@@ -1,6 +1,6 @@
 package org.lwjgl.stb;
 
-import dev.jayanpatel.flagon.lwjgl.internal.Png;
+import dev.jayanpatel.flagon.platform.graphics.Png;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import org.lwjgl.system.MemoryUtil;
@@ -25,23 +25,36 @@ public class STBImage {
         buffer.get(buffer.position(), file);
         Png png;
         try {
-            png = Png.decode(file, 0, file.length);
+            png = Png.read(file, 0, file.length);
         } catch (IllegalStateException unreadable) {
             failure = unreadable.getMessage();
             return null;
         }
         int found = png.alpha ? STBI_rgb_alpha : STBI_rgb;
         int channels = desired_channels == STBI_default ? found : desired_channels;
-        int count = png.width * png.height;
-        long address = MemoryUtil.nmemAlloc((long) count * channels);
-        ByteBuffer pixels = MemoryUtil.memByteBuffer(address, count * channels);
-        for (int pixel = 0; pixel < count; pixel++) {
-            convert(png.rgba, pixel * 4, pixels, pixel * channels, channels);
+        int row = png.width * channels;
+        long address = MemoryUtil.nmemAlloc((long) row * png.height);
+        ByteBuffer pixels = MemoryUtil.memByteBuffer(address, row * png.height);
+        byte[] converted = channels == STBI_rgb_alpha ? null : new byte[row];
+        try {
+            png.decode((line, rgba, offset) -> {
+                if (converted == null) {
+                    pixels.put(rgba, offset, row);
+                } else {
+                    convert(rgba, offset, converted, png.width, channels);
+                    pixels.put(converted, 0, row);
+                }
+            });
+        } catch (IllegalStateException unreadable) {
+            MemoryUtil.nmemFree(address);
+            failure = unreadable.getMessage();
+            return null;
         }
         x.put(x.position(), png.width);
         y.put(y.position(), png.height);
         channels_in_file.put(channels_in_file.position(), found);
         failure = null;
+        pixels.rewind();
         return pixels;
     }
 
@@ -58,21 +71,21 @@ public class STBImage {
     }
 
     // stb's luminance weights
-    private static void convert(byte[] rgba, int from, ByteBuffer to, int at, int channels) {
-        int red = rgba[from] & 0xFF;
-        int green = rgba[from + 1] & 0xFF;
-        int blue = rgba[from + 2] & 0xFF;
-        byte alpha = rgba[from + 3];
-        if (channels <= STBI_grey_alpha) {
-            to.put(at, (byte) ((red * 77 + green * 150 + blue * 29) >> 8));
-            if (channels == STBI_grey_alpha) {
-                to.put(at + 1, alpha);
+    private static void convert(byte[] rgba, int from, byte[] to, int width, int channels) {
+        for (int pixel = 0, at = 0; pixel < width; pixel++, from += 4) {
+            int red = rgba[from] & 0xFF;
+            int green = rgba[from + 1] & 0xFF;
+            int blue = rgba[from + 2] & 0xFF;
+            if (channels <= STBI_grey_alpha) {
+                to[at++] = (byte) ((red * 77 + green * 150 + blue * 29) >> 8);
+            } else {
+                to[at++] = (byte) red;
+                to[at++] = (byte) green;
+                to[at++] = (byte) blue;
             }
-            return;
-        }
-        to.put(at, (byte) red).put(at + 1, (byte) green).put(at + 2, (byte) blue);
-        if (channels == STBI_rgb_alpha) {
-            to.put(at + 3, alpha);
+            if (channels % 2 == 0) {
+                to[at++] = rgba[from + 3];
+            }
         }
     }
 }
