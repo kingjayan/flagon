@@ -1,5 +1,6 @@
 package dev.jayanpatel.flagon.lwjgl.internal;
 
+import dev.jayanpatel.flagon.platform.graphics.Png;
 import java.nio.ByteBuffer;
 
 // embedded bitmap strikes from cblc, eblc or bloc with their data tables, or from sbix
@@ -617,19 +618,43 @@ public final class Strikes {
                 return;
             }
             byte[] bytes = new byte[(int) length];
-            for (int at = 0; at < bytes.length; at++) {
-                bytes[at] = data.get(p + at);
-            }
-            Png image;
+            data.get(p, bytes);
             try {
-                image = Png.decode(bytes, 0, bytes.length);
+                Png image = Png.read(bytes, 0, bytes.length);
+                if (image.width == out.width && image.height == out.rows) {
+                    toBgra(image, out.pixels, out.pitch, x, y);
+                }
             } catch (IllegalStateException broken) {
                 throw new BitmapError(Failure.INVALID_FORMAT);
             }
-            if (image.width == out.width && image.height == out.rows) {
-                image.toBgra(out.pixels, out.pitch, x, y);
-            }
         }
+    }
+
+    // premultiplied bgra, as freetype's png shim stores it
+    private static void toBgra(Png image, byte[] target, int pitch, int x, int y) {
+        image.decode((row, rgba, offset) -> {
+            int to = (y + row) * pitch + x * 4;
+            for (int from = offset; from < offset + image.width * 4; from += 4, to += 4) {
+                int red = rgba[from] & 0xFF;
+                int green = rgba[from + 1] & 0xFF;
+                int blue = rgba[from + 2] & 0xFF;
+                int opacity = image.alpha ? rgba[from + 3] & 0xFF : 0xFF;
+                if (opacity != 0xFF) {
+                    red = multiplyAlpha(opacity, red);
+                    green = multiplyAlpha(opacity, green);
+                    blue = multiplyAlpha(opacity, blue);
+                }
+                target[to] = (byte) blue;
+                target[to + 1] = (byte) green;
+                target[to + 2] = (byte) red;
+                target[to + 3] = (byte) opacity;
+            }
+        });
+    }
+
+    private static int multiplyAlpha(int alpha, int color) {
+        int temp = alpha * color + 0x80;
+        return (temp + (temp >> 8)) >> 8;
     }
 
     private static void mirror(Glyph image) {
@@ -682,9 +707,7 @@ public final class Strikes {
                 }
                 case SBIX_TAG_PNG -> {
                     byte[] bytes = new byte[length];
-                    for (int at = 0; at < length; at++) {
-                        bytes[at] = data.get(p + 8 + at);
-                    }
+                    data.get(p + 8, bytes);
                     int[] size;
                     try {
                         size = Png.size(bytes, 0, length);
@@ -697,14 +720,12 @@ public final class Strikes {
                     out.pitch = out.width * 4;
                     out.grays = 256;
                     if (!metricsOnly) {
-                        Png image;
+                        out.pixels = new byte[out.rows * out.pitch];
                         try {
-                            image = Png.decode(bytes, 0, length);
+                            toBgra(Png.read(bytes, 0, length), out.pixels, out.pitch, 0, 0);
                         } catch (IllegalStateException broken) {
                             throw new BitmapError(Failure.INVALID_FORMAT);
                         }
-                        out.pixels = new byte[out.rows * out.pitch];
-                        image.toBgra(out.pixels, out.pitch, 0, 0);
                         if (flipped) {
                             mirror(out);
                         }

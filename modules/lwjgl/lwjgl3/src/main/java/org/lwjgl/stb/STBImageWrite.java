@@ -1,6 +1,6 @@
 package org.lwjgl.stb;
 
-import dev.jayanpatel.flagon.lwjgl.internal.Png;
+import dev.jayanpatel.flagon.platform.graphics.Png;
 import java.nio.ByteBuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryUtil;
