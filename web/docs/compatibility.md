@@ -162,7 +162,7 @@ green thread  ──WebSocket──>  socket proxy  ──TCP/TLS──>  server
 
 | API | Behavior |
 | --- | --- |
-| `Socket` | Works through the proxy. |
+| `Socket` | Works through the proxy. Small writes are held until `flush()`, a read, or the end of the current task, then sent as one message. |
 | `URL`, `HttpURLConnection` | Work through the proxy. |
 | `HttpsURLConnection` | The proxy makes the TLS connection, so casts to `javax.net.ssl.HttpsURLConnection` and certificate pinning do not work. |
 | `Socket.setSoTimeout` | Stores the value, but reads still wait for data. |

@@ -1781,7 +1781,8 @@ interface Connection
     boolean isOpen();
     int available();
     int read(byte[] into, int offset, int length); // reads at least one byte, blocking until there is one.
-    void write(byte[] data, int offset, int length);
+    void write(byte[] data, int offset, int length); // may hold the bytes until flush
+    void flush(); // sends held writes; does nothing by default
     void close(); // closes the connection; closing one already closed does nothing.
 ```
 
