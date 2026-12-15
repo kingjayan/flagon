@@ -64,13 +64,27 @@ const channels = new Map<number, Channel>();
 let nextId = 1;
 // inside a worker, the spawner's channel
 export const PARENT = 0;
+// stands in for channels that ended and drained
+const GONE = new Channel({ postMessage: () => {} }, () => {});
+GONE.open = false;
 
 function channel(id: number): Channel {
     const found = channels.get(id);
-    if (found === undefined) {
+    if (found !== undefined) {
+        return found;
+    }
+    if (id < 0 || id >= nextId) {
         throw new Error(`no worker channel ${id}`);
     }
-    return found;
+    return GONE;
+}
+
+// the parent channel stays, since parent() reports it
+function forgetDrained(id: number): void {
+    const port = id === PARENT ? undefined : channels.get(id);
+    if (port !== undefined && !port.open && port.queue.length === 0) {
+        channels.delete(id);
+    }
 }
 
 // copy, so the java array stays intact
@@ -110,15 +124,18 @@ function spawn(program: string, args: string[]): number {
                 break;
             case 'closed':
                 port.end();
+                forgetDrained(id);
                 break;
             case 'exited':
                 port.end();
                 worker.terminate();
+                forgetDrained(id);
                 break;
             case 'fatal':
                 report(program, 'error', `${said.phase}: ${said.message}\n${said.stack}`);
                 port.end();
                 worker.terminate();
+                forgetDrained(id);
                 break;
             default:
                 break;
@@ -127,6 +144,8 @@ function spawn(program: string, args: string[]): number {
     worker.addEventListener('error', (event) => {
         report(program, 'error', event.message);
         port.end();
+        worker.terminate();
+        forgetDrained(id);
     });
     const token = globalThis.__flagonProxyToken ?? null;
     worker.postMessage(
@@ -150,6 +169,7 @@ function api(): WorkerApi {
         receive(id, done): void {
             const port = channel(id);
             const next = port.queue.shift();
+            forgetDrained(id);
             if (next !== undefined) {
                 done(next.text, next.data, false);
             } else if (!port.open) {
@@ -158,13 +178,18 @@ function api(): WorkerApi {
                 port.waiting = done;
             }
         },
-        take: (id) => channel(id).queue.shift() ?? null,
+        take(id): Mail | null {
+            const next = channel(id).queue.shift() ?? null;
+            forgetDrained(id);
+            return next;
+        },
         isOpen: (id) => channel(id).open,
         close(id): void {
             const port = channel(id);
             if (port.open) {
                 port.stop();
                 port.end();
+                forgetDrained(id);
             }
         },
     };

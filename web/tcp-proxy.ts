@@ -11,6 +11,9 @@ export { TCP_PROXY_PATH } from './wire';
 
 export const DEFAULT_ALLOW = ['localhost:*', '127.0.0.1:*', '[::1]:*'];
 
+// unsent bytes at which the socket stops reading
+const HIGH_WATER = 512 * 1024;
+
 export interface TcpProxyOptions {
     allow?: string[];
     origins?: string[];
@@ -175,12 +178,16 @@ function open(client: WebSocket, asked: URL, allowed: Rule[], authorities: strin
         if (client.readyState !== client.OPEN) {
             return;
         }
-        flushing = true;
-        pace();
         client.send(data, () => {
-            flushing = false;
-            pace();
+            if (flushing && client.bufferedAmount < HIGH_WATER) {
+                flushing = false;
+                pace();
+            }
         });
+        if (!flushing && client.bufferedAmount >= HIGH_WATER) {
+            flushing = true;
+            pace();
+        }
     });
     socket.on('error', (error: Error) => refuse(client, `${host}:${port} ${error.message}`));
     socket.on('close', () => client.close());
