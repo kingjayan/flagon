@@ -19,7 +19,9 @@ function spanOf(line: Line, past = false): HTMLSpanElement {
 }
 
 export class Log {
+    // ring: next is the slot for the next line
     private readonly written: Line[] = [];
+    private next = 0;
 
     private pending: DocumentFragment | undefined;
     private frame = 0;
@@ -31,10 +33,8 @@ export class Log {
 
     append(text: string, kind?: Kind): void {
         const line: Line = { text, kind };
-        this.written.push(line);
-        if (this.written.length > this.kept) {
-            this.written.splice(0, this.written.length - this.kept);
-        }
+        this.written[this.next] = line;
+        this.next = (this.next + 1) % this.kept;
         this.hold(spanOf(line));
     }
 
@@ -44,12 +44,17 @@ export class Log {
 
     clear(): void {
         this.written.length = 0;
+        this.next = 0;
         this.pending = undefined;
         this.view.replaceChildren();
     }
 
     recent(count: number): Line[] {
-        return this.written.slice(-count);
+        const ordered =
+            this.written.length < this.kept
+                ? this.written
+                : [...this.written.slice(this.next), ...this.written.slice(0, this.next)];
+        return ordered.slice(-count);
     }
 
     // one layout per frame, not per line
