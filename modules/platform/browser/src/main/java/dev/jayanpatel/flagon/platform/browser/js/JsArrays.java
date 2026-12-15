@@ -95,13 +95,17 @@ public final class JsArrays {
         return new Uint32Array(whole.getBuffer(), whole.getByteOffset(), length);
     }
 
-    public static Uint8Array rgba(int[] argb, int count, Uint32Array into) {
+    // valid until the next call
+    public static Uint8Array rgba(int[] argb, int count) {
         require(count, argb.length);
         if (copies()) {
             Uint32Array swapped = unsignedInts(swapped(argb, count), count);
             return Uint8Array.create(swapped.getBuffer(), swapped.getByteOffset(), count * 4);
         }
-        return swappedInJs(unsignedInts(argb, count), count, into);
+        if (swizzled == null || swizzled.getLength() < count) {
+            swizzled = new Uint32Array(count);
+        }
+        return swappedInJs(unsignedInts(argb, count), count, swizzled);
     }
 
     private static int[] swapped(int[] argb, int count) {
@@ -127,6 +131,8 @@ public final class JsArrays {
     private static final int STORED = 64 * 1024;
 
     private static FloatBuffer floatStore;
+    // js only: wasm swaps into a fresh array
+    private static Uint32Array swizzled;
     private static IntBuffer intStore;
 
     private static ByteBuffer direct(int bytes) {

@@ -79,7 +79,6 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
     private final List<Attributes> arrays = new ArrayList<>();
     private int boundArray = NO_VERTEX_ARRAY;
     private float[] constants = new float[0];
-    private Uint32Array swizzled;
     private final BitSet constantsKnown = new BitSet();
 
     private int viewportX;
@@ -449,6 +448,14 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         blueMask = blue;
         alphaMask = alpha;
         gl.colorMask(red, green, blue, alpha);
+        changed();
+    }
+
+    // state the es context keeps may differ now
+    private void changed() {
+        if (es != null) {
+            es.forget();
+        }
     }
 
     @Override
@@ -515,6 +522,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         } else {
             gl.disable(capability);
         }
+        changed();
     }
 
     private static int blendFactor(BlendFactor factor) {
@@ -556,6 +564,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
     public void deleteBuffer(int buffer) {
         gl.deleteBuffer(lookup(buffer, "buffer"));
         handles.remove(buffer);
+        changed();
 
         if (boundArrayBuffer == buffer) {
             boundArrayBuffer = NO_BUFFER;
@@ -592,6 +601,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         }
         gl.bindBuffer(targetConstant(target), buffer == NO_BUFFER ? null : lookup(buffer,
                 "buffer"));
+        changed();
     }
 
     @Override
@@ -663,6 +673,34 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
             throw new ShaderException("program failed to link: " + log);
         }
         return store(program);
+    }
+
+    // no status checks here, so the browser compiles while the program goes on
+    @Override
+    public int startProgram(String vertexSource, String fragmentSource) {
+        JSObject vertex = gl.createShader(WebGL2.VERTEX_SHADER);
+        gl.shaderSource(vertex, vertexSource);
+        gl.compileShader(vertex);
+        JSObject fragment = gl.createShader(WebGL2.FRAGMENT_SHADER);
+        gl.shaderSource(fragment, fragmentSource);
+        gl.compileShader(fragment);
+        JSObject program = gl.createProgram();
+        gl.attachShader(program, vertex);
+        gl.attachShader(program, fragment);
+        gl.linkProgram(program);
+        gl.deleteShader(vertex);
+        gl.deleteShader(fragment);
+        return store(program);
+    }
+
+    @Override
+    public void finishProgram(int program) {
+        JSObject linked = lookup(program, "program");
+        if (!gl.getProgramParameter(linked, WebGL2.LINK_STATUS)) {
+            String log = gl.getProgramInfoLog(linked);
+            deleteProgram(program);
+            throw new ShaderException("program failed to link: " + log);
+        }
     }
 
     private JSObject compile(int type, String source, String stage) {
@@ -1262,10 +1300,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         if (argb.length < count) {
             throw new IllegalArgumentException("need " + count + " pixels, got " + argb.length);
         }
-        if (swizzled == null || swizzled.getLength() < count) {
-            swizzled = new Uint32Array(count);
-        }
-        return JsArrays.rgba(argb, count, swizzled);
+        return JsArrays.rgba(argb, count);
     }
 
     @Override
@@ -1302,6 +1337,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         if (scissored) {
             gl.enable(WebGL2.SCISSOR_TEST);
         }
+        changed();
     }
 
     @Override
@@ -1331,6 +1367,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         gl.bindFramebuffer(WebGL2.FRAMEBUFFER, framebuffer == NO_FRAMEBUFFER ? screen
                 : lookup(framebuffer, "framebuffer"));
         boundFramebuffer = framebuffer;
+        changed();
     }
 
     @Override
@@ -1348,6 +1385,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         }
         gl.deleteFramebuffer(lookup(framebuffer, "framebuffer"));
         handles.remove(framebuffer);
+        changed();
     }
 
     @Override
@@ -1389,6 +1427,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         gl.bindRenderbuffer(WebGL2.RENDERBUFFER, renderbuffer == NO_RENDERBUFFER ? null
                 : lookup(renderbuffer, "renderbuffer"));
         boundRenderbuffer = renderbuffer;
+        changed();
     }
 
     @Override
@@ -1401,6 +1440,7 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
         }
         gl.deleteRenderbuffer(lookup(renderbuffer, "renderbuffer"));
         handles.remove(renderbuffer);
+        changed();
     }
 
     @Override

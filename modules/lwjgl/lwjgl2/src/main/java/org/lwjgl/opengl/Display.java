@@ -86,7 +86,7 @@ public final class Display {
         }
         // half a frame of slack for an early clock
         while (Platforms.get().clock().nanoTime() + frameNanos / 2 < frameDue) {
-            present(surface);
+            surface.waitForFrame();
         }
         // a late loop takes the rate it can, no catch-up
         frameDue = Math.max(frameDue + interval, Platforms.get().clock().nanoTime());

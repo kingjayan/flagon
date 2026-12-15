@@ -11,7 +11,6 @@ import org.teavm.jso.canvas.CanvasRenderingContext2D;
 import org.teavm.jso.canvas.ImageData;
 import org.teavm.jso.typedarrays.Float64Array;
 import org.teavm.jso.typedarrays.Int8Array;
-import org.teavm.jso.typedarrays.Uint32Array;
 import org.teavm.jso.typedarrays.Uint8Array;
 import org.teavm.jso.typedarrays.Uint8ClampedArray;
 
@@ -60,7 +59,6 @@ final class BrowserCanvas2D implements Canvas2D {
     private final int height;
     private final Offscreen canvas;
     private final Context context;
-    private Uint32Array swizzled;
 
     BrowserCanvas2D(int width, int height) {
         this.width = width;
@@ -94,10 +92,7 @@ final class BrowserCanvas2D implements Canvas2D {
                 System.arraycopy(argb, offset + row * stride, packed, row * width, width);
             }
         }
-        if (swizzled == null || swizzled.getLength() < count) {
-            swizzled = new Uint32Array(count);
-        }
-        Uint8Array rgba = JsArrays.rgba(packed, count, swizzled);
+        Uint8Array rgba = JsArrays.rgba(packed, count);
         context.putImageData(new ImageData(
                 new Uint8ClampedArray(rgba.getBuffer(), rgba.getByteOffset(), count * 4),
                 width, height), x, y);

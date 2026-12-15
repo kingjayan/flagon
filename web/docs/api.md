@@ -741,6 +741,7 @@ interface DisplaySurface
     GraphicsDevice graphics();
     InputSource input();
     void present(); // displays the current frame and returns when the next one should be drawn.
+    default void waitForFrame(); // returns when the next frame is due, showing the last one again.
     void destroy();
 ```
 
@@ -1282,6 +1283,8 @@ interface GraphicsDevice
     void bufferSubData(BufferTarget target, int offsetInBytes, ByteBuffer data);
     void bufferSubData(BufferTarget target, int offsetInBytes, float[] data, int length);
     int createProgram(String vertexSource, String fragmentSource);
+    default int startProgram(String vertexSource, String fragmentSource); // compiles in the background where the host can; call finishProgram before first use.
+    default void finishProgram(int program); // throws ShaderException if the program failed.
     int createShader(ShaderStage stage);
     void shaderSource(int shader, String source);
     void compileShader(int shader);
@@ -2010,6 +2013,7 @@ The frame loop. `awaitNextFrame` suspends the thread until the next `requestAnim
 ```java
 class Frames
     static void awaitNextFrame();
+    static void skipFrame(); // waits the same, without counting a drawn frame.
 ```
 
 ## dev.jayanpatel.flagon.platform.browser.fs
@@ -2089,11 +2093,11 @@ Converts between Java arrays and JavaScript typed arrays.
 class JsArrays
     static byte[] bytesOf(Int8Array values);
     static Int8Array bytes(byte[] values, int length);
+    static Int8Array bytes(ByteBuffer values); // position to limit; a direct buffer is a view, so use it before memory grows.
     static Float32Array floats(float[] values, int length);
-    static Uint8Array unsignedBytes(byte[] values, int length);
     static Int32Array ints(int[] values, int length);
     static Uint32Array unsignedInts(int[] values, int length);
-    static Uint8Array rgba(int[] argb, int count, Uint32Array into);
+    static Uint8Array rgba(int[] argb, int count); // valid until the next call.
 ```
 
 ## dev.jayanpatel.flagon.platform.browser.net

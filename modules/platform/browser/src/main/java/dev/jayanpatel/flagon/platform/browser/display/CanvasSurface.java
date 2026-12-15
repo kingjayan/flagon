@@ -128,6 +128,11 @@ public final class CanvasSurface implements DisplaySurface {
         Frames.awaitNextFrame();
     }
 
+    @Override
+    public void waitForFrame() {
+        Frames.skipFrame();
+    }
+
     public boolean isDestroyed() {
         return destroyed;
     }
