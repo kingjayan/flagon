@@ -299,7 +299,17 @@ jobs:
       - name: Push the site branch
         working-directory: site
         run: |
-          echo '{ "git": { "deploymentEnabled": true } }' > vercel.json
+          cat > vercel.json <<'EOF'
+          {
+            "git": { "deploymentEnabled": true },
+            "headers": [
+              {
+                "source": "/assets/(.*)",
+                "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+              }
+            ]
+          }
+          EOF
           git init -q -b site
           git add .
           # vercel hobby deploys only linked-account commits

@@ -36,4 +36,5 @@ for (const name of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
 }
 
 const config = join(root, 'vercel.json');
-writeFileSync(config, JSON.stringify({ ...JSON.parse(readFileSync(config, 'utf8')), headers }));
+const site = JSON.parse(readFileSync(config, 'utf8'));
+writeFileSync(config, JSON.stringify({ ...site, headers: [...(site.headers ?? []), ...headers] }));
