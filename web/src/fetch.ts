@@ -43,41 +43,42 @@ async function exchange(
     for (let at = 0; at + 1 < parts.length; at += 2) {
         sent.append(parts[at], parts[at + 1]);
     }
-    let response: Response;
+    const failed = (error: unknown): Error =>
+        new Error(abort.signal.aborted ? TIMED_OUT : `fetch of ${url} failed: ${String(error)}`, {
+            cause: error,
+        });
+    // the timer covers the body too, which can stall after the headers
     try {
-        response = await fetch(url, {
+        const response = await fetch(url, {
             method,
             headers: sent,
             body: body ?? undefined,
             redirect: follow ? 'follow' : 'manual',
             signal: abort.signal,
+        }).catch((error: unknown) => {
+            throw failed(error);
         });
-    } catch (error) {
-        throw new Error(
-            abort.signal.aborted ? TIMED_OUT : `fetch of ${url} failed: ${String(error)}`,
-            {
-                cause: error,
-            },
-        );
+        if (response.type === 'opaqueredirect') {
+            throw new Error(
+                `the server at ${url} redirected, and a browser hides where to; follow redirects to reach it`,
+            );
+        }
+        let lines = '';
+        response.headers.forEach((value, name) => {
+            lines += `${name}\n${value}\n`;
+        });
+        const bytes = await response.arrayBuffer().catch((error: unknown) => {
+            throw failed(error);
+        });
+        return {
+            status: response.status,
+            url: response.url || url,
+            headers: lines,
+            body: new Int8Array(bytes),
+        };
     } finally {
         clearTimeout(timer);
     }
-    if (response.type === 'opaqueredirect') {
-        throw new Error(
-            `the server at ${url} redirected, and a browser hides where to; follow redirects to reach it`,
-        );
-    }
-    let lines = '';
-    response.headers.forEach((value, name) => {
-        lines += `${name}\n${value}\n`;
-    });
-    const bytes = await response.arrayBuffer();
-    return {
-        status: response.status,
-        url: response.url || url,
-        headers: lines,
-        body: new Int8Array(bytes),
-    };
 }
 
 export function fetcher(): Fetcher {
