@@ -59,6 +59,14 @@ class ConsoleStreamsTest {
     }
 
     @Test
+    void splitsLongLines() {
+        ConsoleStreams.install(console);
+        System.out.print("a".repeat(8192) + "b\r\n");
+
+        assertEquals(List.of("INFO: " + "a".repeat(8192), "INFO: b"), lines);
+    }
+
+    @Test
     void keepsMultibyte() {
         ConsoleStreams.install(console);
         System.out.println("héllo ☃");

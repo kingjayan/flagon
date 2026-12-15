@@ -5,6 +5,7 @@ import dev.jayanpatel.flagon.platform.ConsoleSink;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 public final class ConsoleStreams {
     private static PrintStream previousOut;
@@ -65,27 +66,47 @@ public final class ConsoleStreams {
             byte b = (byte) value;
             if (b == '\n') {
                 emit();
-                return;
+            } else if (b != '\r') {
+                makeRoom();
+                pending[length++] = b;
             }
-            if (b == '\r') {
-                return;
-            }
-            if (length == pending.length) {
-                if (length >= MAX_LINE) {
-                    emit();
-                } else {
-                    byte[] grown = new byte[pending.length * 2];
-                    System.arraycopy(pending, 0, grown, 0, length);
-                    pending = grown;
-                }
-            }
-            pending[length++] = b;
         }
 
         @Override
         public void write(byte[] bytes, int offset, int count) {
-            for (int i = 0; i < count; i++) {
-                write(bytes[offset + i]);
+            int end = offset + count;
+            int run = offset;
+            for (int i = offset; i < end; i++) {
+                byte b = bytes[i];
+                if (b == '\n' || b == '\r') {
+                    append(bytes, run, i);
+                    if (b == '\n') {
+                        emit();
+                    }
+                    run = i + 1;
+                }
+            }
+            append(bytes, run, end);
+        }
+
+        private void append(byte[] bytes, int from, int to) {
+            while (from < to) {
+                makeRoom();
+                int copied = Math.min(to - from, pending.length - length);
+                System.arraycopy(bytes, from, pending, length, copied);
+                length += copied;
+                from += copied;
+            }
+        }
+
+        private void makeRoom() {
+            if (length < pending.length) {
+                return;
+            }
+            if (length >= MAX_LINE) {
+                emit();
+            } else {
+                pending = Arrays.copyOf(pending, pending.length * 2);
             }
         }
 
