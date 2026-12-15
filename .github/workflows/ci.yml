@@ -69,6 +69,24 @@ jobs:
       - name: Validate shaders
         run: sudo apt-get install -y --no-install-recommends glslang-tools && make shaders
 
+  unit:
+    needs: gate
+    if: needs.gate.outputs.reuse != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Unit tests
+        run: make test
+
   build:
     needs: gate
     runs-on: ubuntu-latest
@@ -82,10 +100,6 @@ jobs:
           java-version: '25'
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-
-      - name: Unit tests
-        if: needs.gate.outputs.reuse != 'true'
-        run: make test
 
       - uses: ./.github/actions/web-deps
         if: github.event_name == 'push'
@@ -218,7 +232,8 @@ jobs:
           - { project: chromium, shard: 1, shards: 3 }
           - { project: chromium, shard: 2, shards: 3 }
           - { project: chromium, shard: 3, shards: 3 }
-          - { project: firefox, shard: 1, shards: 1 }
+          - { project: firefox, shard: 1, shards: 2 }
+          - { project: firefox, shard: 2, shards: 2 }
           # software webgpu: two browsers a runner keep frames moving
           - { project: webgpu, shard: 1, shards: 1, workers: 2 }
           - { project: served, shard: 1, shards: 1 }
@@ -259,7 +274,7 @@ jobs:
           retention-days: 7
 
   site:
-    needs: [gate, lint, build, web, playground, browser]
+    needs: [gate, lint, unit, build, web, playground, browser]
     if: github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -294,7 +309,7 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" site
 
   green:
-    needs: [lint, build, wasi, playground, web, browser]
+    needs: [lint, unit, build, wasi, playground, web, browser]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
