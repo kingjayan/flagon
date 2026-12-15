@@ -76,7 +76,8 @@ final class Tunnel {
         netReceive(handle, settle(callback));
     }
 
-    static void send(Handle handle, Int8Array data) {
+    // waits while the socket holds more than the send limit
+    static void awaitRoom(Handle handle) {
         long waitedFrom = now();
         while (buffered(handle) > SEND_LIMIT && isOpen(handle)) {
             if (now() - waitedFrom > SEND_DEADLINE_MS) {
@@ -87,6 +88,9 @@ final class Tunnel {
             }
             settleBuffer();
         }
+    }
+
+    static void sendNow(Handle handle, Int8Array data) {
         netSend(handle, data);
     }
 
@@ -129,6 +133,9 @@ final class Tunnel {
 
     @JSBody(params = {"handle"}, script = "return self.__flagonNet.buffered(handle);")
     private static native int buffered(Handle handle);
+
+    @JSBody(params = {"done"}, script = "queueMicrotask(done);")
+    static native void afterTask(Tick done);
 
     @JSBody(params = {"done"}, script = "setTimeout(done, 4);")
     private static native void soon(Tick done);

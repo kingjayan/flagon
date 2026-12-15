@@ -4,9 +4,13 @@ import dev.jayanpatel.flagon.platform.net.Connection;
 import dev.jayanpatel.flagon.platform.net.Network;
 import dev.jayanpatel.flagon.platform.net.NetworkException;
 import dev.jayanpatel.flagon.platform.browser.js.JsArrays;
+import java.nio.ByteBuffer;
 import org.teavm.jso.typedarrays.Int8Array;
 
 public final class ProxyNetwork implements Network {
+    // small writes share a websocket message, like nagle
+    private static final int SEND_BUFFER = 64 * 1024;
+
     private ProxyNetwork() {
     }
 
@@ -51,6 +55,8 @@ public final class ProxyNetwork implements Network {
         private final Tunnel.Handle handle;
         private byte[] chunk;
         private int taken;
+        private final ByteBuffer outgoing = ByteBuffer.allocateDirect(SEND_BUFFER);
+        private boolean flushQueued;
         private boolean ended;
         private boolean closed;
 
@@ -87,6 +93,9 @@ public final class ProxyNetwork implements Network {
             if (length == 0) {
                 return 0;
             }
+            if (held() == 0) {
+                flush();
+            }
             if (held() == 0 && !refill()) {
                 return -1;
             }
@@ -103,14 +112,45 @@ public final class ProxyNetwork implements Network {
             if (length == 0) {
                 return;
             }
-            byte[] slice = new byte[length];
-            System.arraycopy(data, offset, slice, 0, length);
-            Tunnel.send(handle, Int8Array.copyFromJavaArray(slice));
+            while (length > 0) {
+                if (!outgoing.hasRemaining()) {
+                    flush();
+                    requireOpen();
+                }
+                int count = Math.min(length, outgoing.remaining());
+                outgoing.put(data, offset, count);
+                offset += count;
+                length -= count;
+            }
+            if (!flushQueued) {
+                flushQueued = true;
+                Tunnel.afterTask(this::sendQueued);
+            }
+        }
+
+        @Override
+        public void flush() {
+            if (outgoing.position() > 0 && !closed) {
+                Tunnel.awaitRoom(handle);
+                sendQueued();
+            }
+        }
+
+        // no wait for room: a js callback cannot pause
+        private void sendQueued() {
+            flushQueued = false;
+            if (outgoing.position() > 0 && !closed) {
+                // the socket copies the view before memory can move
+                outgoing.flip();
+                Tunnel.sendNow(handle, JsArrays.bytes(outgoing));
+                outgoing.clear();
+            }
         }
 
         @Override
         public void close() {
             if (!closed) {
+                sendQueued();
                 closed = true;
                 chunk = null;
                 Tunnel.close(handle);

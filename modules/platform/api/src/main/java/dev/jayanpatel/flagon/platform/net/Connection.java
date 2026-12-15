@@ -13,5 +13,9 @@ public interface Connection {
 
     void write(byte[] data, int offset, int length);
 
+    // sends buffered writes now
+    default void flush() {
+    }
+
     void close();
 }

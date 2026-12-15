@@ -102,7 +102,7 @@ public final class NetworkSocket {
     }
 
     public void shutdownOutput() throws IOException {
-        requireConnected();
+        requireConnected().flush();
         outputShutdown = true;
     }
 
@@ -186,6 +186,7 @@ public final class NetworkSocket {
 
     private final class SocketOutput extends OutputStream {
         private final Connection connection;
+        private final byte[] one = new byte[1];
 
         private SocketOutput(Connection connection) {
             this.connection = connection;
@@ -193,7 +194,8 @@ public final class NetworkSocket {
 
         @Override
         public void write(int value) throws IOException {
-            write(new byte[] {(byte) value}, 0, 1);
+            one[0] = (byte) value;
+            write(one, 0, 1);
         }
 
         @Override
@@ -213,6 +215,18 @@ public final class NetworkSocket {
             }
             try {
                 connection.write(data, offset, length);
+            } catch (RuntimeException failed) {
+                throw new IOException(failed.getMessage(), failed);
+            }
+        }
+
+        @Override
+        public void flush() throws IOException {
+            if (closed) {
+                throw new IOException("socket is closed");
+            }
+            try {
+                connection.flush();
             } catch (RuntimeException failed) {
                 throw new IOException(failed.getMessage(), failed);
             }
