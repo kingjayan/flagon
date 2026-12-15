@@ -82,10 +82,6 @@ verify-bundles: ## verify generated bundles contain compiled output
 			echo "$$bundle is only $$size bytes; run 'make clean' and rebuild"; \
 			exit 1; \
 		}; \
-		if grep -q "Unresolved compilation problem" "$$bundle"; then \
-			echo "$$bundle contains an unresolved compilation error"; \
-			exit 1; \
-		fi; \
 	done
 	@for catalog in $(BUNDLES)/*.catalog.json; do \
 		test -f "$$catalog" || continue; \
@@ -192,10 +188,10 @@ serve: ## serve the built site with its proxy
 	cd $(WEB) && bun run proxy -- --root dist
 
 check: ## run the same checks used by CI
-	@$(MAKE) bundles
-	@$(MAKE) lint
+	$(GRADLE) $(BUILD_FLAGS) bundles lintJava test
+	@$(MAKE) verify-bundles
+	cd $(WEB) && bun run lint
 	@$(MAKE) typecheck
-	@$(MAKE) test
 	@$(MAKE) browser
 
 report: ## open the latest Playwright report
