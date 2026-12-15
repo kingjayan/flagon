@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +14,8 @@ final class MirrorFileStore implements FileStore {
     private static final byte[] NO_DATA = new byte[0];
     // small files stay in memory: games reread lock and level files often
     private static final int KEPT_BYTES = 64 * 1024;
+    private static final int KEPT_TOTAL = 8 * 1024 * 1024;
+    private static final int ATTEMPTS = 3;
 
     private static final class Node {
         // null until asked
@@ -23,6 +24,10 @@ final class MirrorFileStore implements FileStore {
         int size = -1;
         long modified = -1;
         byte[] kept;
+        // written here but not yet to the store
+        byte[] unwritten;
+        // where the store holds it until a queued move lands
+        String stored;
         final List<Change> patches = new ArrayList<>();
 
         static Node directory() {
@@ -37,16 +42,17 @@ final class MirrorFileStore implements FileStore {
             node.directory = false;
             node.size = data.length;
             node.modified = System.currentTimeMillis();
-            node.kept = data.length <= KEPT_BYTES ? data : null;
+            node.unwritten = data;
             return node;
         }
     }
 
-    private enum Kind { WRITE, PATCH, MKDIR, DELETE }
+    private enum Kind { WRITE, PATCH, MKDIR, DELETE, MOVE }
 
     private static final class Change {
         final Kind kind;
         final String path;
+        String target;
         byte[] data;
         List<FilePart> parts;
         int length;
@@ -61,14 +67,24 @@ final class MirrorFileStore implements FileStore {
 
     private final FileStore backing;
     private final Executor writer;
+    private final long retryMillis;
     private final Node root = new Node();
-    private final Map<String, byte[]> unwritten = new HashMap<>();
     private final Deque<Change> changes = new ArrayDeque<>();
+    // the newest queued change for each path
+    private final Map<String, Change> latest = new HashMap<>();
+    // least recently used first
+    private final Map<Node, byte[]> kept = new LinkedHashMap<>();
+    private int keptBytes;
     private boolean writing;
 
     MirrorFileStore(FileStore backing, Executor writer) {
+        this(backing, writer, 200);
+    }
+
+    MirrorFileStore(FileStore backing, Executor writer, long retryMillis) {
         this.backing = backing;
         this.writer = writer;
+        this.retryMillis = retryMillis;
         root.directory = true;
     }
 
@@ -113,12 +129,11 @@ final class MirrorFileStore implements FileStore {
         if (node == null || isDirectory(node, at)) {
             return 0;
         }
-        byte[] data = unwritten.get(at);
-        if (data != null) {
-            return data.length;
+        if (node.unwritten != null) {
+            return node.unwritten.length;
         }
         if (node.size < 0) {
-            node.size = backing.size(at);
+            node.size = backing.size(stored(node, at));
         }
         return node.size;
     }
@@ -131,7 +146,7 @@ final class MirrorFileStore implements FileStore {
             return 0L;
         }
         if (node.modified < 0) {
-            node.modified = backing.lastModified(at);
+            node.modified = backing.lastModified(stored(node, at));
         }
         return node.modified;
     }
@@ -143,19 +158,17 @@ final class MirrorFileStore implements FileStore {
         if (node == null || isDirectory(node, at)) {
             throw new FileStoreException("no such file: " + at);
         }
-        byte[] data = unwritten.get(at);
+        byte[] data = node.unwritten;
         if (data == null) {
-            data = node.kept;
+            data = kept(node);
         }
         if (data == null && !node.patches.isEmpty()) {
             return window(node, at, 0, node.size);
         }
         if (data == null) {
-            data = backing.read(at);
+            data = backing.read(stored(node, at));
             node.size = data.length;
-            if (data.length <= KEPT_BYTES) {
-                node.kept = data;
-            }
+            keep(node, data);
         }
         return data.clone();
     }
@@ -165,7 +178,7 @@ final class MirrorFileStore implements FileStore {
         String at = FilePaths.normalize(path);
         int size = size(at);
         Node node = find(at);
-        if (node == null || size <= KEPT_BYTES || unwritten.containsKey(at)) {
+        if (node == null || size <= KEPT_BYTES || node.unwritten != null) {
             return FilePart.range(read(at), offset, count);
         }
         return window(node, at, offset, Math.max(0, Math.min(count, size - offset)));
@@ -174,8 +187,8 @@ final class MirrorFileStore implements FileStore {
     // part of a stored file under the patches that have yet to reach it
     private byte[] window(Node node, String at, int offset, int count) {
         List<Change> before = List.copyOf(node.patches);
-        byte[] window = Arrays.copyOf(backing.read(at, offset, count), count);
-        byte[] replaced = unwritten.get(at);
+        byte[] window = Arrays.copyOf(backing.read(stored(node, at), offset, count), count);
+        byte[] replaced = node.unwritten;
         if (replaced != null) {
             return FilePart.range(replaced, offset, count);
         }
@@ -193,11 +206,11 @@ final class MirrorFileStore implements FileStore {
     @Override
     public void write(String path, List<FilePart> parts, int length) {
         String at = FilePaths.normalize(path);
-        if (size(at) <= KEPT_BYTES || unwritten.containsKey(at)) {
+        Node node = find(at);
+        if (size(at) <= KEPT_BYTES || node.unwritten != null) {
             write(at, FilePart.applied(parts, length, read(at)));
             return;
         }
-        Node node = find(at);
         node.size = length;
         node.modified = System.currentTimeMillis();
         Change patch = new Change(Kind.PATCH, at, null);
@@ -216,13 +229,16 @@ final class MirrorFileStore implements FileStore {
         if (siblings == null) {
             throw new FileStoreException("no such directory: " + FilePaths.parent(at));
         }
-        Node node = siblings.get(FilePaths.name(at));
-        if (node != null && isDirectory(node, at)) {
+        Node old = siblings.get(FilePaths.name(at));
+        if (old != null && isDirectory(old, at)) {
             throw new FileStoreException("cannot write over a directory: " + at);
         }
-        siblings.put(FilePaths.name(at), Node.file(data));
-        unwritten.put(at, data);
-        queueWrite(at, data);
+        if (old != null) {
+            drop(old);
+        }
+        Node node = Node.file(data);
+        siblings.put(FilePaths.name(at), node);
+        queueWrite(at, node);
     }
 
     @Override
@@ -263,7 +279,7 @@ final class MirrorFileStore implements FileStore {
             return false;
         }
         siblings.remove(FilePaths.name(at));
-        unwritten.remove(at);
+        drop(node);
         queue(new Change(Kind.DELETE, at, null));
         return true;
     }
@@ -275,14 +291,57 @@ final class MirrorFileStore implements FileStore {
         if (!isFile(source)) {
             return false;
         }
-        byte[] data = read(source);
         Map<String, Node> siblings = siblings(target);
-        if (siblings == null || siblings.containsKey(FilePaths.name(target))
-                || !isFile(source)) {
+        if (siblings == null || siblings.containsKey(FilePaths.name(target))) {
             return false;
         }
-        write(target, data);
-        return delete(source);
+        Node node = siblings(source).remove(FilePaths.name(source));
+        node.stored = stored(node, source);
+        siblings.put(FilePaths.name(target), node);
+        Change move = new Change(Kind.MOVE, source, null);
+        move.target = target;
+        move.node = node;
+        queue(move);
+        return true;
+    }
+
+    private static String stored(Node node, String at) {
+        return node.stored != null ? node.stored : at;
+    }
+
+    private byte[] kept(Node node) {
+        byte[] data = kept.remove(node);
+        if (data != null) {
+            kept.put(node, data);
+        }
+        return data;
+    }
+
+    private void keep(Node node, byte[] data) {
+        if (data.length > KEPT_BYTES) {
+            return;
+        }
+        forget(node);
+        kept.put(node, data);
+        keptBytes += data.length;
+        var oldest = kept.entrySet().iterator();
+        while (keptBytes > KEPT_TOTAL) {
+            keptBytes -= oldest.next().getValue().length;
+            oldest.remove();
+        }
+    }
+
+    // replaced or deleted, so a late save must not keep it
+    private void drop(Node node) {
+        node.unwritten = null;
+        forget(node);
+    }
+
+    private void forget(Node node) {
+        byte[] data = kept.remove(node);
+        if (data != null) {
+            keptBytes -= data.length;
+        }
     }
 
     private Node find(String at) {
@@ -327,47 +386,96 @@ final class MirrorFileStore implements FileStore {
         return directory.children;
     }
 
-    private void queueWrite(String at, byte[] data) {
-        Iterator<Change> latest = changes.descendingIterator();
-        while (latest.hasNext()) {
-            Change change = latest.next();
-            if (change.path.equals(at)) {
-                if (change.kind == Kind.WRITE) {
-                    change.data = data;
-                    return;
-                }
-                break;
-            }
+    private void queueWrite(String at, Node node) {
+        Change last = latest.get(at);
+        if (last != null && last.kind == Kind.WRITE) {
+            last.data = node.unwritten;
+            last.node = node;
+            // may wait after failures
+            drainLater();
+            return;
         }
-        queue(new Change(Kind.WRITE, at, data));
+        Change write = new Change(Kind.WRITE, at, node.unwritten);
+        write.node = node;
+        queue(write);
     }
 
     private void queue(Change change) {
         changes.add(change);
+        index(change);
+        drainLater();
+    }
+
+    private void drainLater() {
         if (!writing) {
             writing = true;
             writer.execute(this::drain);
         }
     }
 
+    private void index(Change change) {
+        latest.put(change.path, change);
+        if (change.target != null) {
+            latest.put(change.target, change);
+        }
+    }
+
     private void drain() {
         try {
             Change change;
+            int failures = 0;
             while ((change = changes.poll()) != null) {
+                // taken out, so later writes queue anew rather than change this one
+                latest.remove(change.path, change);
+                if (change.target != null) {
+                    latest.remove(change.target, change);
+                }
                 try {
                     apply(change);
+                    failures = 0;
                 } catch (RuntimeException e) {
-                    System.err.println("flagon: could not write " + change.path + ": "
-                            + e.getMessage());
+                    changes.addFirst(change);
+                    latest.putIfAbsent(change.path, change);
+                    if (change.target != null) {
+                        latest.putIfAbsent(change.target, change);
+                    }
+                    failures++;
+                    System.err.println("flagon: could not save " + change.path + ", keeping it ("
+                            + failures + "/" + ATTEMPTS + "): " + e.getMessage());
+                    if (failures == ATTEMPTS || !pause(retryMillis << failures)) {
+                        // the next change retries
+                        return;
+                    }
+                    continue;
                 }
-                if (change.kind == Kind.WRITE) {
-                    unwritten.remove(change.path, change.data);
-                } else if (change.kind == Kind.PATCH) {
-                    change.node.patches.remove(change);
+                switch (change.kind) {
+                    case WRITE -> {
+                        if (change.node.unwritten == change.data) {
+                            change.node.unwritten = null;
+                            keep(change.node, change.data);
+                        }
+                    }
+                    case PATCH -> change.node.patches.remove(change);
+                    case MOVE -> {
+                        if (change.path.equals(change.node.stored)) {
+                            change.node.stored = change.target;
+                        }
+                    }
+                    default -> { }
                 }
             }
         } finally {
             writing = false;
+        }
+    }
+
+    private static boolean pause(long millis) {
+        try {
+            Thread.sleep(millis);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 
@@ -377,6 +485,11 @@ final class MirrorFileStore implements FileStore {
             case PATCH -> backing.write(change.path, change.parts, change.length);
             case MKDIR -> backing.createDirectory(change.path);
             case DELETE -> backing.delete(change.path);
+            case MOVE -> {
+                if (!backing.move(change.path, change.target)) {
+                    throw new FileStoreException("could not move to " + change.target);
+                }
+            }
         }
     }
 }
