@@ -42,7 +42,7 @@ The build then:
 
 With `APP` set, the build makes only that program, and the site lists only that one.
 
-`BACKENDS` limits the build to some backends, for a faster edit loop: `make app APP=<name> BACKENDS=jspi`. It takes a comma list of `wasm`, `jspi` and `js`. Other backends keep their last build. `wasm` and `jspi` share one analysis, so both together cost little more than one.
+`BACKENDS` limits the build to some backends, for a faster edit loop: `make app APP=<name> BACKENDS=jspi`. It takes a comma list of `wasm`, `jspi` and `js`. Other backends keep their last build, and the build names them, because a browser may load those older bundles. `wasm` and `jspi` share one analysis, so both together cost little more than one.
 
 `FAST_ANALYSIS=1` compiles about 2.5 times faster, and the bundle grows about 10%. It uses TeaVM's coarse call graph, like the `fastAnalysis` setting.
 

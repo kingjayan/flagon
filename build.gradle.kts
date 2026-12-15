@@ -46,9 +46,23 @@ fun Sync.intoWeb(bundles: Provider<ResolvableConfiguration>) {
     into(layout.projectDirectory.dir("web/public/flagon"))
 }
 
+val backendNames = listOf("wasm", "jspi", "js")
+val skipped = providers.gradleProperty("flagon.backends").orNull
+    ?.split(",")?.map(String::trim)?.filter(String::isNotEmpty)
+    ?.let { backendNames - it.toSet() }.orEmpty()
+
 tasks.register<Sync>("bundles") {
     description = "compile every bundle to webassembly gc and to javascript"
     intoWeb(bundlesFull)
+    val web = layout.projectDirectory.dir("web/public/flagon").asFile
+    val unbuilt = skipped
+    doLast {
+        val stale = unbuilt.filter { web.resolve(it).isDirectory }
+        if (stale.isNotEmpty()) {
+            logger.warn("flagon: ${stale.joinToString()} bundles are from an older build; "
+                + "a browser may load them instead")
+        }
+    }
 }
 
 tasks.register<Sync>("bundlesFast") {
