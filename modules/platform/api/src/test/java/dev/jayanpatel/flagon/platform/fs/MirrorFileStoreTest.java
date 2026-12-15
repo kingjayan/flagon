@@ -113,4 +113,58 @@ class MirrorFileStoreTest {
         assertArrayEquals(bytes("c2unk"), backing.read("/r.0.0.mca", 70_000, 5));
         assertEquals(200_010, backing.size("/r.0.0.mca"));
     }
+
+    @Test
+    void movesWithoutCopying() {
+        backing.write("/r.0.0.mca", new byte[200_000]);
+        assertTrue(mirror.move("/r.0.0.mca", "/r.0.1.mca"));
+        assertEquals(200_000, mirror.read("/r.0.1.mca").length);
+        assertTrue(mirror.move("/r.0.1.mca", "/r.1.1.mca"));
+        drain();
+        assertFalse(calls.contains("write"));
+        assertEquals(2, calls.stream().filter("move"::equals).count());
+        assertEquals(200_000, backing.size("/r.1.1.mca"));
+        assertFalse(backing.exists("/r.0.0.mca"));
+    }
+
+    @Test
+    void keepsFailedSaves() {
+        List<String> failing = new ArrayList<>(List.of("/level.dat", "/level.dat"));
+        FileStore flaky = (FileStore) Proxy.newProxyInstance(FileStore.class.getClassLoader(),
+                new Class<?>[] { FileStore.class }, (proxy, method, args) -> {
+                    if (method.getName().equals("write") && failing.remove(args[0])) {
+                        throw new FileStoreException("quota");
+                    }
+                    return method.invoke(backing, args);
+                });
+        mirror = new MirrorFileStore(flaky, writer::add, 0);
+        mirror.write("/level.dat", bytes("one"));
+        mirror.write("/options.txt", bytes("on"));
+        drain();
+        assertArrayEquals(bytes("one"), backing.read("/level.dat"));
+        assertArrayEquals(bytes("on"), backing.read("/options.txt"));
+
+        failing.addAll(List.of("/level.dat", "/level.dat", "/level.dat"));
+        mirror.write("/level.dat", bytes("two"));
+        drain();
+        assertArrayEquals(bytes("one"), backing.read("/level.dat"));
+        assertArrayEquals(bytes("two"), mirror.read("/level.dat"));
+        mirror.write("/level.dat", bytes("three"));
+        drain();
+        assertArrayEquals(bytes("three"), backing.read("/level.dat"));
+    }
+
+    @Test
+    void limitsKeptBytes() {
+        for (int file = 0; file < 200; file++) {
+            backing.write("/f" + file, new byte[64 * 1024]);
+        }
+        for (int file = 0; file < 200; file++) {
+            mirror.read("/f" + file);
+        }
+        calls.clear();
+        mirror.read("/f199");
+        mirror.read("/f0");
+        assertEquals(List.of("read"), calls.stream().filter("read"::equals).toList());
+    }
 }

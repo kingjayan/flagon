@@ -135,8 +135,9 @@ These JDK calls behave differently in a browser:
 `java.io` works on the Origin Private File System (OPFS).
 
 - In a private window, or if OPFS refuses access, files stay in memory for the session.
-- Only the first look at a folder and the first read of a file wait for OPFS. After that, files of 64 KiB or less stay in memory.
-- Writes, deletes and renames return right away, and a background thread applies them to OPFS in order.
+- Only the first look at a folder and the first read of a file wait for OPFS. After that, up to 8 MiB of recently used files of 64 KiB or less stay in memory.
+- Writes, deletes and renames return right away, and a background thread applies them to OPFS in order. A rename moves the file in OPFS without copying it.
+- A failed save stays in memory and retries. The error goes to the console.
 - A file of 64 KiB or less loads when it opens. Larger files load in blocks as a program reads them.
 - A save writes only the changed ranges of a large file. A worker writes them in place, or the browser copies the file first if it has no sync access handles.
 - Streams write on `flush()` and `close()`.
