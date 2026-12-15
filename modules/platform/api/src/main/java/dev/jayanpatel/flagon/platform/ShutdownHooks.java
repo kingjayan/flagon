@@ -7,6 +7,13 @@ public final class ShutdownHooks {
     private static final List<Thread> HOOKS = new ArrayList<>();
 
     private static boolean shuttingDown;
+    // runs after the hooks, which may write files; kept across reset
+    private static Task last;
+
+    // not Runnable, whose pausing implementations would make every caller async
+    public interface Task {
+        void run();
+    }
 
     private ShutdownHooks() {
     }
@@ -57,6 +64,13 @@ public final class ShutdownHooks {
             }
         }
         HOOKS.clear();
+        if (last != null) {
+            last.run();
+        }
+    }
+
+    public static void setLast(Task task) {
+        last = task;
     }
 
     public static int pending() {

@@ -1,5 +1,6 @@
 package dev.jayanpatel.flagon.platform.fs;
 
+import dev.jayanpatel.flagon.platform.ShutdownHooks;
 import org.teavm.runtime.fs.VirtualFile;
 import org.teavm.runtime.fs.VirtualFileSystem;
 import org.teavm.runtime.fs.VirtualFileSystemProvider;
@@ -7,6 +8,8 @@ import org.teavm.runtime.fs.VirtualFileSystemProvider;
 import java.util.concurrent.Executor;
 
 public final class StoreFileSystem implements VirtualFileSystem {
+    private static final long SETTLE_MILLIS = 10_000;
+
     private final FileStore store;
 
     public StoreFileSystem(FileStore store) {
@@ -21,8 +24,16 @@ public final class StoreFileSystem implements VirtualFileSystem {
     }
 
     public static void install(FileStore store) {
-        VirtualFileSystemProvider.setInstance(new StoreFileSystem(store,
-                task -> new Thread(task, "flagon file writer").start()));
+        StoreFileSystem files = new StoreFileSystem(store,
+                task -> new Thread(task, "flagon file writer").start());
+        MirrorFileStore mirror = (MirrorFileStore) files.store;
+        // so the page can close once the program has exited
+        ShutdownHooks.setLast(() -> {
+            if (!mirror.settle(SETTLE_MILLIS)) {
+                System.err.println("flagon: some file changes were not saved before exit");
+            }
+        });
+        VirtualFileSystemProvider.setInstance(files);
     }
 
     @Override
