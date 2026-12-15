@@ -26,7 +26,11 @@ public abstract class VkDebugUtilsMessengerCallbackEXT extends Callback
         if (!(found instanceof VkDebugUtilsMessengerCallbackEXTI delegate)) {
             throw new IllegalArgumentException("no callback at " + functionPointer);
         }
-        return create(delegate);
+        VkDebugUtilsMessengerCallbackEXT callback = create(delegate);
+        if (callback != found) {
+            Memory.adopt(functionPointer, callback);
+        }
+        return callback;
     }
 
     public static VkDebugUtilsMessengerCallbackEXT createSafe(long functionPointer) {

@@ -10,9 +10,8 @@ import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -22,9 +21,10 @@ import org.lwjgl.system.Struct;
 
 // what the generated vulkan structs read and write memory with
 public final class Memory {
-    // callbacks a struct holds, by handle; 0 is none
-    private static final List<Object> CALLBACKS = new ArrayList<>();
+    // callbacks a struct holds, by handle, until freed; 0 is none
+    private static final Map<Long, Object> CALLBACKS = new HashMap<>();
     private static final Map<Object, Long> HANDLES = new IdentityHashMap<>();
+    private static long nextCallback = 1;
 
     private Memory() {
     }
@@ -33,14 +33,33 @@ public final class Memory {
         if (callback == null) {
             return 0;
         }
-        return HANDLES.computeIfAbsent(callback, key -> {
-            CALLBACKS.add(key);
-            return (long) CALLBACKS.size();
-        });
+        Long handle = HANDLES.get(callback);
+        if (handle == null) {
+            handle = nextCallback++;
+            HANDLES.put(callback, handle);
+            CALLBACKS.put(handle, callback);
+        }
+        return handle;
     }
 
     public static Object callback(long handle) {
-        return handle <= 0 || handle > CALLBACKS.size() ? null : CALLBACKS.get((int) handle - 1);
+        return CALLBACKS.get(handle);
+    }
+
+    // the handle calls through this callback now, and goes when it is freed
+    public static void adopt(long handle, Object callback) {
+        Object old = CALLBACKS.put(handle, callback);
+        if (old != null) {
+            HANDLES.remove(old);
+        }
+        HANDLES.put(callback, handle);
+    }
+
+    public static void release(Object callback) {
+        Long handle = HANDLES.remove(callback);
+        if (handle != null) {
+            CALLBACKS.remove(handle);
+        }
     }
 
     public static ByteBuffer allocate(int size) {

@@ -78,6 +78,10 @@ final class Replay {
     private int indexType;
 
     private Object appliedPipeline;
+    // the variant for the state since it last changed
+    private Object variant;
+    private Pipelines.Graphics variantOf;
+    private String variantFormat;
     private final Object[] appliedGroups = new Object[8];
     private final int[][] appliedOffsets = new int[8][];
     private final long[][] appliedVertices = new long[16][];
@@ -184,6 +188,11 @@ final class Replay {
         }
         graphics = get(handle, Pipelines.Graphics.class);
         state.apply(graphics);
+        restate();
+    }
+
+    void restate() {
+        variant = null;
     }
 
     void bindSets(int point, int first, long[] handles, int[] dynamic) {
@@ -220,6 +229,7 @@ final class Replay {
                     state.strides = new HashMap<>();
                 }
                 state.strides.put(first + index, (int) strides[index]);
+                restate();
             }
         }
     }
@@ -432,10 +442,19 @@ final class Replay {
             return false;
         }
         float[] viewport = state.viewport;
-        state.flip = viewport == null || viewport[3] >= 0;
+        boolean flip = viewport == null || viewport[3] >= 0;
+        if (flip != state.flip) {
+            state.flip = flip;
+            restate();
+        }
         String indexFormat = indexed ? (indexType == 0 ? "uint16" : "uint32") : null;
-        Object pipeline = graphics.variant(state, state.topology == 2 || state.topology == 4
-                ? indexFormat : null);
+        String stripFormat = state.topology == 2 || state.topology == 4 ? indexFormat : null;
+        if (variant == null || variantOf != graphics || variantFormat != stripFormat) {
+            variant = graphics.variant(state, stripFormat);
+            variantOf = graphics;
+            variantFormat = stripFormat;
+        }
+        Object pipeline = variant;
         if (pipeline != appliedPipeline) {
             gpu.setPipeline(pass, pipeline);
             appliedPipeline = pipeline;

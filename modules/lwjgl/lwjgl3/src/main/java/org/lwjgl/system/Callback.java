@@ -1,6 +1,7 @@
 package org.lwjgl.system;
 
 import dev.jayanpatel.flagon.lwjgl.internal.Addresses;
+import dev.jayanpatel.flagon.lwjgl.vulkan.Memory;
 import java.nio.ByteBuffer;
 
 public abstract class Callback implements Pointer, AutoCloseable {
@@ -22,6 +23,7 @@ public abstract class Callback implements Pointer, AutoCloseable {
 
     public void free() {
         freed = true;
+        Memory.release(this);
     }
 
     @Override
