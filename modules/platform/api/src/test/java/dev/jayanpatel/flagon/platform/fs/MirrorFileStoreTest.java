@@ -40,6 +40,15 @@ class MirrorFileStoreTest {
     }
 
     @Test
+    void settlesQueuedWrites() {
+        mirror.write("/options.txt", bytes("fov:70"));
+        assertFalse(mirror.settle(0));
+        drain();
+        assertTrue(mirror.settle(0));
+        assertArrayEquals(bytes("fov:70"), backing.read("/options.txt"));
+    }
+
+    @Test
     void asksStoreOnce() {
         backing.createDirectory("/saves");
         backing.write("/saves/level.dat", bytes("level"));

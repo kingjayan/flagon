@@ -516,8 +516,18 @@ class ShutdownHooks
     static void exit(Runtime runtime, int code);
     static void halt(Runtime runtime, int code);
     static void runAll();
+    static void setLast(Task task); // runs after the hooks; reset keeps it
     static int pending();
     static void reset();
+```
+
+### ShutdownHooks.Task
+
+The step `runAll` takes last.
+
+```java
+interface ShutdownHooks.Task
+    void run();
 ```
 
 ### Streams

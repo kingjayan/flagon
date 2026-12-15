@@ -75,7 +75,7 @@ final class MirrorFileStore implements FileStore {
     // least recently used first
     private final Map<Node, byte[]> kept = new LinkedHashMap<>();
     private int keptBytes;
-    private boolean writing;
+    private volatile boolean writing;
 
     MirrorFileStore(FileStore backing, Executor writer) {
         this(backing, writer, 200);
@@ -404,6 +404,17 @@ final class MirrorFileStore implements FileStore {
         changes.add(change);
         index(change);
         drainLater();
+    }
+
+    // waits for queued changes to reach the store; false if some did not
+    boolean settle(long millis) {
+        long end = System.currentTimeMillis() + millis;
+        while (writing) {
+            if (System.currentTimeMillis() >= end || !pause(5)) {
+                return false;
+            }
+        }
+        return changes.isEmpty();
     }
 
     private void drainLater() {
