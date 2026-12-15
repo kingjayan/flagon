@@ -71,6 +71,7 @@ export interface GpuHelper {
     createBindGroupLayout(device: Gpu, entries: Gpu[]): Gpu;
     createPipelineLayout(device: Gpu, layout: Gpu): Gpu;
     createComputePipeline(device: Gpu, layout: Gpu, module: Gpu): Gpu;
+    createRenderPipelineAsync(device: Gpu, descriptor: Gpu, done: (pipeline: Gpu) => void): void;
     createBindGroup(device: Gpu, layout: Gpu, entries: Gpu[]): Gpu;
     bindResource(entries: Gpu[], binding: number, resource: Gpu): void;
     bindBuffer(entries: Gpu[], binding: number, buffer: Gpu, offset: number, size: number): void;
@@ -329,6 +330,9 @@ function helper(): GpuHelper {
             device.createPipelineLayout({ bindGroupLayouts: [layout] }),
         createComputePipeline: (device, layout, module) =>
             device.createComputePipeline({ layout, compute: { module, entryPoint: 'main' } }),
+        createRenderPipelineAsync(device, descriptor, done) {
+            device.createRenderPipelineAsync(descriptor).then(done, ignore);
+        },
         createBindGroup: (device, layout, entries) => device.createBindGroup({ layout, entries }),
         bindResource(entries, binding, resource) {
             entries.push({ binding, resource });

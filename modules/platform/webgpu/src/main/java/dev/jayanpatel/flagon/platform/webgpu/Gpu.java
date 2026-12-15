@@ -187,7 +187,7 @@ final class Gpu {
 
     // a failure leaves the pipeline to be made when first used
     @JSBody(params = {"device", "descriptor", "done"},
-            script = "device.createRenderPipelineAsync(descriptor).then(done, function() {});")
+            script = "self.__flagonGpu.createRenderPipelineAsync(device, descriptor, done);")
     static native void createRenderPipelineAsync(JSObject device, JSObject descriptor, Done done);
 
     @JSBody(params = {"device", "layout", "module"},
