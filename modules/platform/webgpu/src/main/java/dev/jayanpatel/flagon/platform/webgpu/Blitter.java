@@ -1,7 +1,9 @@
 package dev.jayanpatel.flagon.platform.webgpu;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import org.teavm.jso.JSObject;
 
 // internal draws: copies between textures with scaling and conversion, masked clears,
@@ -63,6 +65,8 @@ final class Blitter {
     private final Commands commands;
     private final JSObject device;
     private final Map<String, JSObject> pipelines = new HashMap<>();
+    // compiling in the background
+    private final Set<String> warming = new HashSet<>();
     private final Map<String, JSObject> layouts = new HashMap<>();
     private final Map<String, JSObject> modules = new HashMap<>();
     private JSObject linear;
@@ -230,8 +234,34 @@ final class Blitter {
         return found;
     }
 
+    // compiles a plain blit pipeline in the background before its first use
+    void warm(int source, String format) {
+        String[] colors = {format};
+        String key = key(source, colors, null, null, false, 0, 1);
+        if (pipelines.containsKey(key) || !warming.add(key)) {
+            return;
+        }
+        Gpu.createRenderPipelineAsync(device,
+                descriptor(source, colors, null, null, false, 0, 1), found -> {
+                    warming.remove(key);
+                    pipelines.putIfAbsent(key, found);
+                });
+    }
+
     // a pipeline for one combination of source, color formats and depth-stencil state
     private JSObject pipeline(int source, String[] colors, boolean[][] masks, String depthFormat,
+                              boolean writeDepth, int stencilMask, int samples) {
+        String key = key(source, colors, masks, depthFormat, writeDepth, stencilMask, samples);
+        JSObject found = pipelines.get(key);
+        if (found == null) {
+            found = Gpu.createRenderPipeline(device, descriptor(source, colors, masks,
+                    depthFormat, writeDepth, stencilMask, samples));
+            pipelines.put(key, found);
+        }
+        return found;
+    }
+
+    private static String key(int source, String[] colors, boolean[][] masks, String depthFormat,
                               boolean writeDepth, int stencilMask, int samples) {
         StringBuilder key = new StringBuilder().append(source).append('|').append(depthFormat)
                 .append('|').append(writeDepth).append('|').append(stencilMask).append('|')
@@ -244,10 +274,12 @@ final class Blitter {
                 }
             }
         }
-        JSObject found = pipelines.get(key.toString());
-        if (found != null) {
-            return found;
-        }
+        return key.toString();
+    }
+
+    private JSObject descriptor(int source, String[] colors, boolean[][] masks,
+                                String depthFormat, boolean writeDepth, int stencilMask,
+                                int samples) {
         int[] outputs = new int[colors.length];
         for (int index = 0; index < colors.length; index++) {
             outputs[index] = colors[index] == null ? -1 : kindOf(colors[index]);
@@ -305,9 +337,7 @@ final class Blitter {
         JSObject multisample = Gpu.object();
         Gpu.set(multisample, "count", samples);
         Gpu.set(descriptor, "multisample", multisample);
-        found = Gpu.createRenderPipeline(device, descriptor);
-        pipelines.put(key.toString(), found);
-        return found;
+        return descriptor;
     }
 
     static int kindOf(String format) {

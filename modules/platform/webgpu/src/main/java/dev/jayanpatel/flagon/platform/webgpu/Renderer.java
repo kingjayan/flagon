@@ -19,6 +19,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.teavm.jso.JSObject;
@@ -32,9 +33,9 @@ final class Renderer {
     private final WebGpuEsContext gl;
     private final Commands commands;
     private final JSObject device;
-    private final Map<StateKey, JSObject> pipelines = new HashMap<>();
+    private final Map<StateKey, JSObject> pipelines = recent();
     private final Map<StateKey, Handle> layouts = new HashMap<>();
-    private final Map<StateKey, JSObject> groups = new HashMap<>();
+    private final Map<StateKey, JSObject> groups = recent();
     private final Map<StateKey, Handle> gpuSamplers = new HashMap<>();
     private final Handle[] dummies = new Handle[DIMENSIONS.length * KINDS];
     private JSObject emptyStorage;
@@ -1265,9 +1266,6 @@ final class Renderer {
         if (found != null) {
             return found;
         }
-        if (groups.size() > CACHE_LIMIT) {
-            groups.clear();
-        }
         JSObject entries = Gpu.array();
         Gpu.bindBuffer(entries, Program.BINDING_UNIFORMS, commands.arena(), 0,
                 Math.max(16, linked.uniformSize));
@@ -1372,6 +1370,16 @@ final class Renderer {
         return packed;
     }
 
+    // least recently used goes first once full
+    private static <K, V> Map<K, V> recent() {
+        return new LinkedHashMap<>(256, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+                return size() > CACHE_LIMIT;
+            }
+        };
+    }
+
     private JSObject pipeline(ProgramObject program, Handle layout, int mode, boolean points,
                               boolean pulled, String topology, int stripSize,
                               Framebuffer framebuffer) {
@@ -1380,11 +1388,17 @@ final class Renderer {
         Attachment depthStencil = depthAttachment(framebuffer);
         Formats.Format depthFormat = depthStencil == null ? null : depthStencil.format();
         int samples = samplesOf(framebuffer);
+        // only state the descriptor reads, so unused state makes no new pipeline
+        boolean depthOn = depthFormat != null && gl.depthTest && depthFormat.depth();
+        boolean stencilOn = depthFormat != null && gl.stencilTest && depthFormat.stencil();
+        boolean culled = gl.cull && filled;
+        boolean offset = depthFormat != null && gl.polygonOffsetFill && filled;
+        boolean covered = samples > 1 && gl.sampleCoverage;
         int flags = (points ? 1 : 0) | (pulled ? 2 : 0) | (screen ? 4 : 0) | (gl.blend ? 8 : 0)
-                | (gl.depthTest ? 16 : 0) | (gl.depthMask ? 32 : 0) | (gl.stencilTest ? 64 : 0)
-                | (gl.cull ? 128 : 0) | (gl.polygonOffsetFill ? 256 : 0)
-                | (gl.alphaToCoverage ? 512 : 0) | (gl.sampleCoverage ? 1024 : 0)
-                | (gl.coverageInvert ? 2048 : 0);
+                | (depthOn ? 16 : 0) | (depthOn && gl.depthMask ? 32 : 0) | (stencilOn ? 64 : 0)
+                | (culled ? 128 : 0) | (offset ? 256 : 0)
+                | (samples > 1 && gl.alphaToCoverage ? 512 : 0) | (covered ? 1024 : 0)
+                | (covered && gl.coverageInvert ? 2048 : 0);
         for (int index = 0; index < 4; index++) {
             flags |= gl.colorMask[index] ? 4096 << index : 0;
         }
@@ -1402,19 +1416,35 @@ final class Renderer {
         for (Attachment attachment : targets) {
             key.add(attachment == null ? 0 : attachment.format().id);
         }
-        key.add(depthFormat == null ? 0 : depthFormat.id).add(gl.blendEquationRgb)
-                .add(gl.blendEquationAlpha).add(gl.blendSourceRgb).add(gl.blendDestinationRgb)
-                .add(gl.blendSourceAlpha).add(gl.blendDestinationAlpha).add(gl.depthFunc)
-                .add(gl.stencilFunc).add(gl.stencilValueMask).add(gl.stencilWriteMask)
-                .add(gl.stencilFail).add(gl.stencilDepthFail).add(gl.stencilPass)
-                .add(gl.cullMode).add(gl.frontFace).add(gl.polygonFactor).add(gl.polygonUnits)
-                .add(gl.coverageValue);
+        key.add(depthFormat == null ? 0 : depthFormat.id);
+        if (gl.blend) {
+            key.add(gl.blendEquationRgb).add(gl.blendEquationAlpha).add(gl.blendSourceRgb)
+                    .add(gl.blendDestinationRgb).add(gl.blendSourceAlpha)
+                    .add(gl.blendDestinationAlpha);
+        }
+        if (depthOn) {
+            key.add(gl.depthFunc);
+        }
+        if (stencilOn) {
+            key.add(gl.stencilFunc).add(gl.stencilValueMask[0] & 255)
+                    .add(gl.stencilWriteMask[0] & 255).add(gl.stencilFail)
+                    .add(gl.stencilDepthFail).add(gl.stencilPass);
+        }
+        if (culled) {
+            key.add(gl.cullMode);
+        }
+        if (culled || stencilOn) {
+            key.add(gl.frontFace);
+        }
+        if (offset) {
+            key.add(Math.round(gl.polygonUnits)).add(gl.polygonFactor);
+        }
+        if (covered) {
+            key.add(Math.round(gl.coverageValue * samples));
+        }
         JSObject found = pipelines.get(key);
         if (found != null) {
             return found;
-        }
-        if (pipelines.size() > CACHE_LIMIT) {
-            pipelines.clear();
         }
         StateKey kept = key.keep();
         String vertexKey = "v" + Arrays.toString(kinds) + points + pulled;
@@ -1468,10 +1498,8 @@ final class Renderer {
         if (depthFormat != null) {
             JSObject state = Gpu.object();
             Gpu.set(state, "format", depthFormat.gpu);
-            boolean depthOn = gl.depthTest && depthFormat.depth();
             Gpu.set(state, "depthWriteEnabled", depthOn && gl.depthMask);
             Gpu.set(state, "depthCompare", depthOn ? compare(gl.depthFunc) : "always");
-            boolean stencilOn = gl.stencilTest && depthFormat.stencil();
             for (int face = 0; face < 2; face++) {
                 JSObject stencil = Gpu.object();
                 Gpu.set(stencil, "compare", stencilOn ? compare(gl.stencilFunc[face]) : "always");
@@ -1486,7 +1514,7 @@ final class Renderer {
             }
             Gpu.set(state, "stencilReadMask", stencilOn ? gl.stencilValueMask[0] & 255 : 255);
             Gpu.set(state, "stencilWriteMask", stencilOn ? gl.stencilWriteMask[0] & 255 : 0);
-            if (gl.polygonOffsetFill && filled) {
+            if (offset) {
                 Gpu.set(state, "depthBias", Math.round(gl.polygonUnits));
                 Gpu.set(state, "depthBiasSlopeScale", gl.polygonFactor);
             }
@@ -1497,8 +1525,7 @@ final class Renderer {
         if (samples > 1) {
             Gpu.set(multisample, "alphaToCoverageEnabled", gl.alphaToCoverage);
             if (gl.sampleCoverage) {
-                int covered = Math.round(gl.coverageValue * samples);
-                int mask = (1 << covered) - 1;
+                int mask = (1 << Math.round(gl.coverageValue * samples)) - 1;
                 Gpu.set(multisample, "mask", gl.coverageInvert ? ~mask & 15 : mask);
             }
         }

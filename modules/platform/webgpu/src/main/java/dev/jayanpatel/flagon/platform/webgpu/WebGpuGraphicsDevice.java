@@ -43,6 +43,7 @@ final class WebGpuGraphicsDevice implements ScreenDevice {
         this.canvas = canvas;
         this.context = context;
         this.format = format;
+        es.blitter.warm(Blitter.SOURCE_FLOAT, format);
     }
 
     @JSBody(params = "canvas", script = "return canvas.width;")

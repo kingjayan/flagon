@@ -185,6 +185,11 @@ final class Gpu {
             script = "return device.createRenderPipeline(descriptor);")
     static native JSObject createRenderPipeline(JSObject device, JSObject descriptor);
 
+    // a failure leaves the pipeline to be made when first used
+    @JSBody(params = {"device", "descriptor", "done"},
+            script = "self.__flagonGpu.createRenderPipelineAsync(device, descriptor, done);")
+    static native void createRenderPipelineAsync(JSObject device, JSObject descriptor, Done done);
+
     @JSBody(params = {"device", "layout", "module"},
             script = "return self.__flagonGpu.createComputePipeline(device, layout, module);")
     static native JSObject createComputePipeline(JSObject device, JSObject layout,
