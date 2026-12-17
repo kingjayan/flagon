@@ -67,6 +67,10 @@ final class ReflectedTypes {
         String place(String where, int times) {
             return where.repeat(times);
         }
+
+        static long scaled(int by) {
+            return by * 3L;
+        }
     }
 
     static Object local() {

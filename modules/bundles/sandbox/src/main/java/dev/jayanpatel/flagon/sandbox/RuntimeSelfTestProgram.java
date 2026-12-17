@@ -8,6 +8,9 @@ import dev.jayanpatel.flagon.runtime.Program;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.MemoryUtil;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -369,6 +372,23 @@ public final class RuntimeSelfTestProgram implements Program {
             check("writing a private field", "renamed", ((Reflected) made).label());
         } catch (ReflectiveOperationException failed) {
             check("an opted-in class reflects", "no failure", "threw " + failed);
+        }
+
+        try {
+            MethodHandles.Lookup lookup = MethodHandles.lookup();
+            MethodHandle twice = lookup.findVirtual(Reflected.class, "twice",
+                    MethodType.methodType(int.class));
+            check("invokeExact on a virtual handle", 8,
+                    (int) twice.invokeExact(new Reflected("four", 4)));
+            MethodHandle scaled = lookup.findStatic(ReflectedTypes.Holder.class, "scaled",
+                    MethodType.methodType(long.class, int.class));
+            check("invoke on a static handle", 21L, (long) scaled.invoke(7));
+            MethodHandle made = lookup.findConstructor(Reflected.class,
+                    MethodType.methodType(void.class, String.class, int.class));
+            check("a constructor handle", "handled",
+                    ((Reflected) made.invoke("handled", 1)).label());
+        } catch (Throwable failed) {
+            check("method handles call reflected members", "no failure", "threw " + failed);
         }
 
         try {

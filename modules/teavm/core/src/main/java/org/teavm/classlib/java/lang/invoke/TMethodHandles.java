@@ -2,16 +2,17 @@ package org.teavm.classlib.java.lang.invoke;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.nio.ByteOrder;
 
-// no handles in a page; callers fall back to plain code
+// direct handles over java.lang.reflect; no combinators or var handles
 public class TMethodHandles {
 
     private TMethodHandles() {
     }
 
     static UnsupportedOperationException unsupported() {
-        return new UnsupportedOperationException("a page has no method handles");
+        return new UnsupportedOperationException("a page has only direct method handles");
     }
 
     public static Lookup lookup() {
@@ -72,16 +73,30 @@ public class TMethodHandles {
             throw unsupported();
         }
 
-        public TMethodHandle findConstructor(Class<?> owner, TMethodType type) {
-            throw unsupported();
+        public TMethodHandle findConstructor(Class<?> owner, TMethodType type) throws NoSuchMethodException {
+            if (type.returnType() != void.class) {
+                throw new NoSuchMethodException(owner.getName() + ".<init>" + type);
+            }
+            return TMethodHandle.of(type.changeReturnType(owner),
+                    owner.getDeclaredConstructor(type.parameterArray()));
         }
 
-        public TMethodHandle findStatic(Class<?> owner, String name, TMethodType type) {
-            throw unsupported();
+        public TMethodHandle findStatic(Class<?> owner, String name, TMethodType type)
+                throws NoSuchMethodException {
+            Method method = find(owner, name, type);
+            if (!Modifier.isStatic(method.getModifiers())) {
+                throw new NoSuchMethodException(owner.getName() + "." + name + type + " is not static");
+            }
+            return TMethodHandle.of(type, method);
         }
 
-        public TMethodHandle findVirtual(Class<?> owner, String name, TMethodType type) {
-            throw unsupported();
+        public TMethodHandle findVirtual(Class<?> owner, String name, TMethodType type)
+                throws NoSuchMethodException {
+            Method method = find(owner, name, type);
+            if (Modifier.isStatic(method.getModifiers())) {
+                throw new NoSuchMethodException(owner.getName() + "." + name + type + " is static");
+            }
+            return TMethodHandle.of(type.insertParameterTypes(0, owner), method);
         }
 
         public TMethodHandle findStaticGetter(Class<?> owner, String name, Class<?> type) {
@@ -93,11 +108,33 @@ public class TMethodHandles {
         }
 
         public TMethodHandle unreflect(Method method) {
-            throw unsupported();
+            TMethodType type = TMethodType.methodType(method.getReturnType(), method.getParameterTypes());
+            return TMethodHandle.of(Modifier.isStatic(method.getModifiers())
+                    ? type : type.insertParameterTypes(0, method.getDeclaringClass()), method);
         }
 
         public TMethodHandle unreflectConstructor(Constructor<?> constructor) {
-            throw unsupported();
+            return TMethodHandle.of(TMethodType.methodType(constructor.getDeclaringClass(),
+                    constructor.getParameterTypes()), constructor);
+        }
+
+        // members need reflection metadata, as for getDeclaredMethod
+        private static Method find(Class<?> owner, String name, TMethodType type) throws NoSuchMethodException {
+            for (Class<?> at = owner; at != null; at = at.getSuperclass()) {
+                try {
+                    Method method = at.getDeclaredMethod(name, type.parameterArray());
+                    if (method.getReturnType() == type.returnType()) {
+                        return method;
+                    }
+                } catch (NoSuchMethodException absent) {
+                    // look in the superclass
+                }
+            }
+            Method method = owner.getMethod(name, type.parameterArray());
+            if (method.getReturnType() != type.returnType()) {
+                throw new NoSuchMethodException(owner.getName() + "." + name + type);
+            }
+            return method;
         }
     }
 }
