@@ -31,7 +31,7 @@ public class TThread extends TObject implements TRunnable {
     private static TThread currentThread = mainThread;
     private static int nextId = 1;
     private static int activeCount = 1;
-    // the main thread draws frames, so others run about twice its last turn
+    // the main thread draws frames, so others run about three times its last turn
     private static long backgroundSlice = 16;
     private static int lockChecks;
     private static UncaughtExceptionHandler defaultUncaughtExceptionHandler = new TDefaultUncaughtExceptionHandler();
@@ -107,7 +107,7 @@ public class TThread extends TObject implements TRunnable {
         long now = System.currentTimeMillis();
         if (currentThread != thread) {
             if (currentThread == mainThread) {
-                backgroundSlice = Math.max(16, Math.min(50, 2 * (now - mainThread.timeSliceStart)));
+                backgroundSlice = Math.max(16, Math.min(150, 3 * (now - mainThread.timeSliceStart)));
             }
             currentThread = thread;
         }
