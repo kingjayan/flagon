@@ -1,6 +1,5 @@
 package dev.jayanpatel.flagon.shims;
 
-import dev.jayanpatel.flagon.reflect.ReflectableClasses;
 import org.teavm.extension.spi.GlobMatch;
 import org.teavm.model.AccessLevel;
 import org.teavm.model.BasicBlock;
@@ -143,7 +142,7 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     }
 
     private static boolean capturesType(ClassHierarchy hierarchy, String name) {
-        for (String capture : ReflectableClasses.TYPE_CAPTURES) {
+        for (String capture : TypeCaptures.CLASSES) {
             if (hierarchy.isSuperType(capture, name, false)) {
                 return true;
             }

@@ -1,5 +1,7 @@
 package dev.jayanpatel.flagon.reflect;
 
+import dev.jayanpatel.flagon.shims.TypeCaptures;
+
 import org.teavm.extension.introspect.IntrospectClass;
 import org.teavm.extension.introspect.IntrospectField;
 import org.teavm.extension.introspect.IntrospectMember;
@@ -42,19 +44,6 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
             "serialPersistentFields");
     private static final Set<String> SERIAL_METHODS = Set.of("writeObject", "readObject",
             "readObjectNoData", "writeReplace", "readResolve", "$flagon$reflection");
-    // these read the subclass's generic superclass; netty's TypeParameterMatcher picks
-    // the messages a handler takes
-    public static final List<String> TYPE_CAPTURES = List.of(
-            "com.google.common.reflect.TypeCapture", "com.google.gson.reflect.TypeToken",
-            "com.fasterxml.jackson.core.type.TypeReference",
-            "io.netty.handler.codec.MessageToByteEncoder",
-            "io.netty.handler.codec.MessageToMessageEncoder",
-            "io.netty.handler.codec.MessageToMessageDecoder",
-            "io.netty.handler.codec.MessageToMessageCodec",
-            "io.netty.handler.codec.ByteToMessageCodec",
-            "io.netty.channel.SimpleChannelInboundHandler",
-            "io.netty.channel.SimpleUserEventChannelHandler",
-            "io.netty.resolver.AbstractAddressResolver");
 
     @Override
     protected void setup() {
@@ -105,7 +94,7 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
                     .foundByName()
                     .reflectableMembers(this::serializes);
         }
-        for (String capture : TYPE_CAPTURES) {
+        for (String capture : TypeCaptures.CLASSES) {
             IntrospectClass<?> base = environment().findClass(capture);
             if (base != null) {
                 selectClasses(present(base::isAssignableFrom))
