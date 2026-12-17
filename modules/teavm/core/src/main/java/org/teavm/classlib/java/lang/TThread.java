@@ -34,7 +34,6 @@ public class TThread extends TObject implements TRunnable {
     private int priority;
     private boolean daemon;
     private long timeSliceStart;
-    private int yieldCount;
     private final Object finishedLock = new Object();
     private boolean interruptedFlag;
     public TThreadInterruptHandler interruptHandler;
@@ -152,11 +151,8 @@ public class TThread extends TObject implements TRunnable {
 
     public static void yield() {
         TThread currentThread = currentThread();
-        if (++currentThread.yieldCount < 30) {
-            return;
-        }
-        currentThread().yieldCount = 0;
-        if (currentThread.timeSliceStart + 100 < System.currentTimeMillis()) {
+        // short enough for steady frames, long enough that switches cost little
+        if (currentThread.timeSliceStart + 50 < System.currentTimeMillis()) {
             switchContext(currentThread);
         }
     }

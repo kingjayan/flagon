@@ -203,7 +203,7 @@ For parallel work, `Platforms.get().workers().spawn(program)` starts the bundle 
 | `Executors.newWorkStealingPool()` | Makes a `ForkJoinPool`. |
 | `ScheduledThreadPoolExecutor` | Works. |
 | `ExecutorService.close()` | Works in try-with-resources, although an executor is not an `AutoCloseable`. |
-| `ForkJoinPool`, `RecursiveTask`, `RecursiveAction`, `CountedCompleter` | Work, with `commonPool()`. If a worker joins a task that no thread has started, it runs the task itself. |
+| `ForkJoinPool`, `RecursiveTask`, `RecursiveAction`, `CountedCompleter` | Work, with `commonPool()`. If a worker joins a task that no thread has started, it runs the task itself. A worker that runs tasks back to back gives other threads a turn after 50 ms. |
 | `CompletableFuture` | The whole `CompletionStage` API, plus `orTimeout`, `completeOnTimeout` and `delayedExecutor`. Failures are wrapped in `CompletionException`, as on the JVM. |
 | `ReentrantLock`, `Condition`, `Semaphore`, `CountDownLatch` | Pause the thread while it is blocked. |
 | `CyclicBarrier`, `Phaser`, `Exchanger` | Work, with timeouts and tiered phasers. |

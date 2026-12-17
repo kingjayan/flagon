@@ -198,6 +198,8 @@ public class ForkJoinPool extends AbstractExecutorService {
                     notifyAll();
                 }
             }
+            // green threads: a busy worker gives other threads and the page their turn
+            Thread.yield();
         }
     }
 
