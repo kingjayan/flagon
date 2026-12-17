@@ -86,6 +86,8 @@ public final class RuntimeSelfTestProgram implements Program {
     private void floatingPoint() {
         check("double add", 0.30000000000000004d, 0.1d + 0.2d);
         check("float precision", 1.0f / 3.0f, (float) (1.0d / 3.0d));
+        float tenth = Float.parseFloat("0.1");
+        check("float sums round", true, tenth + tenth * 2 == 0.3f);
         check("double to int truncates", 3, (int) 3.99d);
         check("nan is not equal to itself", true, Double.NaN != Double.NaN);
         check("nan detected", true, Double.isNaN(0.0d / 0.0d));
