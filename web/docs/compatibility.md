@@ -192,7 +192,7 @@ To run a proxy, see [Socket proxy](packaging.md#socket-proxy).
 
 ## Threads
 
-Java threads are green threads on the page's single thread. You get concurrency, but no parallelism. Workers on a cross-origin isolated page can share linear memory and atomics. They cannot share WebAssembly GC objects, though, and every Java object is one. So no two threads ever run at once. A thread yields when it waits, and code that never waits blocks the page until it returns. The shell logs a warning if the page stays blocked for more than 1 s.
+Java threads are green threads on the page's single thread. You get concurrency, but no parallelism. Workers on a cross-origin isolated page can share linear memory and atomics. They cannot share WebAssembly GC objects, though, and every Java object is one. So no two threads ever run at once. A thread yields when it waits, and code that never waits blocks the page until it returns. The main thread draws frames, so it goes first: another thread that holds no monitor gives way at its next `synchronized` block after twice the main thread's last turn, between 16 and 50 ms. The shell logs a warning if the page stays blocked for more than 1 s.
 
 For parallel work, `Platforms.get().workers().spawn(program)` starts the bundle again in a Web Worker and runs that catalog program there. The two sides send text and bytes over a `Channel`. A worker has no display and no audio output. See [the API reference](api.md#devjayanpatelflagonplatformworkers).
 
@@ -205,7 +205,7 @@ For parallel work, `Platforms.get().workers().spawn(program)` starts the bundle 
 | `Executors.newWorkStealingPool()` | Makes a `ForkJoinPool`. |
 | `ScheduledThreadPoolExecutor` | Works. |
 | `ExecutorService.close()` | Works in try-with-resources, although an executor is not an `AutoCloseable`. |
-| `ForkJoinPool`, `RecursiveTask`, `RecursiveAction`, `CountedCompleter` | Work, with `commonPool()`. If a worker joins a task that no thread has started, it runs the task itself. A worker that runs tasks back to back gives other threads a turn after 50 ms. |
+| `ForkJoinPool`, `RecursiveTask`, `RecursiveAction`, `CountedCompleter` | Work, with `commonPool()`. If a worker joins a task that no thread has started, it runs the task itself. A worker that runs tasks back to back gives other threads a turn in the same way. |
 | `CompletableFuture` | The whole `CompletionStage` API, plus `orTimeout`, `completeOnTimeout` and `delayedExecutor`. Failures are wrapped in `CompletionException`, as on the JVM. |
 | `ReentrantLock`, `Condition`, `Semaphore`, `CountDownLatch` | Pause the thread while it is blocked. |
 | `CyclicBarrier`, `Phaser`, `Exchanger` | Work, with timeouts and tiered phasers. |
