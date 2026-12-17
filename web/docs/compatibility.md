@@ -111,7 +111,7 @@ These JDK calls behave differently in a browser:
 | `getChannel` on file streams and `RandomAccessFile` | Throws `UnsupportedCapabilityException`. |
 | `Charset.isSupported` | Returns true for the charsets that TeaVM includes. |
 | `HexFormat` | Works. |
-| Static initializers | An exception from a static initializer in your code throws `ExceptionInInitializerError`, as on the JVM. |
+| Static initializers | As on the JVM, a class's static initializer first initializes its superclass, and an exception from it throws `ExceptionInInitializerError`. |
 
 ### Class libraries
 
