@@ -599,8 +599,11 @@ public final class WebGLGraphicsDevice implements ScreenDevice {
             }
             held.elementBuffer = buffer;
         }
-        gl.bindBuffer(targetConstant(target), buffer == NO_BUFFER ? null : lookup(buffer,
-                "buffer"));
+        JSObject bound = buffer == NO_BUFFER ? null : lookup(buffer, "buffer");
+        gl.bindBuffer(targetConstant(target), bound);
+        if (target == BufferTarget.ELEMENT && bound != null) {
+            WebGLEsContext.markElements(bound);
+        }
         changed();
     }
 
