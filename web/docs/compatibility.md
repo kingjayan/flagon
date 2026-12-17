@@ -37,7 +37,7 @@ Every bundle compiles in TeaVM's strict mode. So a null dereference throws `Null
 
 - Loading classes at run time. The page has no bytecode, so `ClassLoader.defineClass` cannot work, and neither can runtime ASM or the Mixin, Forge and Fabric loaders. Transform the JARs before the build.
 - Processes and native code. `Runtime.exec`, `System.loadLibrary` and `System.load` throw `UnsupportedOperationException`.
-- Method handles. `MethodHandles.lookup` throws `UnsupportedOperationException`. `Class.forName` does not find `MethodHandle`, `MethodHandles` or `VarHandle`, so libraries that check for them use their fallback.
+- Method handle combinators and var handles. `Lookup.findStatic`, `findVirtual`, `findConstructor` and `unreflect` work for members that keep [reflection](#reflection) data, and `invoke`, `invokeExact` and `invokeWithArguments` call them. Combinators such as `insertArguments`, and `VarHandle` access, throw `UnsupportedOperationException`. `Class.forName` does not find `MethodHandle`, `MethodHandles` or `VarHandle`, so libraries that check for them use their fallback.
 - Listening sockets and UDP. `ServerSocket`, `DatagramSocket` and `MulticastSocket` throw.
 - Parallel CPU work on shared memory. Threads take turns on one core. A bundle worker runs on another core, but it shares no heap and talks only through messages.
 

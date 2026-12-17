@@ -30,10 +30,13 @@ import org.teavm.model.Instruction;
 import org.teavm.model.MethodDescriptor;
 import org.teavm.model.MethodHolder;
 import org.teavm.model.MethodReference;
+import org.teavm.model.PrimitiveType;
 import org.teavm.model.Program;
 import org.teavm.model.TryCatchBlock;
 import org.teavm.model.ValueType;
 import org.teavm.model.Variable;
+import org.teavm.model.emit.ProgramEmitter;
+import org.teavm.model.emit.ValueEmitter;
 import org.teavm.model.instructions.CastInstruction;
 import org.teavm.model.instructions.ClassConstantInstruction;
 import org.teavm.model.instructions.ConstructInstruction;
@@ -71,11 +74,23 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
     private static final String ABSENT = "java.lang.NoClassDefFoundError";
     private static final String UNLINKED = "java.lang.UnsatisfiedLinkError";
     private static final String UNSUPPORTED = "java.lang.UnsupportedOperationException";
-    private static final Set<String> POLYMORPHIC =
-            Set.of("java.lang.invoke.MethodHandle", "java.lang.invoke.VarHandle");
+    private static final String HANDLE = "java.lang.invoke.MethodHandle";
+    private static final Set<String> POLYMORPHIC = Set.of(HANDLE, "java.lang.invoke.VarHandle");
+    private static final Map<PrimitiveType, Box> BOXES = Map.of(
+            PrimitiveType.BOOLEAN, new Box("java.lang.Boolean", "booleanValue"),
+            PrimitiveType.BYTE, new Box("java.lang.Byte", "byteValue"),
+            PrimitiveType.SHORT, new Box("java.lang.Short", "shortValue"),
+            PrimitiveType.CHARACTER, new Box("java.lang.Character", "charValue"),
+            PrimitiveType.INTEGER, new Box("java.lang.Integer", "intValue"),
+            PrimitiveType.LONG, new Box("java.lang.Long", "longValue"),
+            PrimitiveType.FLOAT, new Box("java.lang.Float", "floatValue"),
+            PrimitiveType.DOUBLE, new Box("java.lang.Double", "doubleValue"));
 
     private static final String[] OURS = {"org/teavm/", "dev/jayanpatel/flagon/"};
     private static final String[] JDK = {"java/", "javax/", "sun/"};
+
+    private record Box(String type, String unbox) {
+    }
 
     private record Member(String name, String descriptor, boolean isStatic) {
     }
@@ -128,7 +143,7 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
             }
         }
         if (POLYMORPHIC.contains(type.getName())) {
-            shape(type);
+            shape(type, context.getHierarchy());
         }
         for (MethodHolder method : type.getMethods()) {
             Program program = method.getProgram();
@@ -246,7 +261,7 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
     }
 
     // signature polymorphic calls, one method per call shape
-    private void shape(ClassHolder type) {
+    private void shape(ClassHolder type, ClassHierarchy hierarchy) {
         scan();
         for (Member member : shapes.getOrDefault(type.getName(), Set.of())) {
             MethodDescriptor asked = MethodDescriptor.parse(member.name() + member.descriptor());
@@ -255,9 +270,38 @@ public final class WriteAbsentCode implements TeaVMPlugin, ClassHolderTransforme
             }
             MethodHolder method = new MethodHolder(asked);
             method.setLevel(AccessLevel.PUBLIC);
-            method.setProgram(raise(UNSUPPORTED, "a page has no method handles",
-                    asked.parameterCount()));
+            if (type.getName().equals(HANDLE)) {
+                forward(method, hierarchy);
+            } else {
+                method.setProgram(raise(UNSUPPORTED, "a page has no var handles",
+                        asked.parameterCount()));
+            }
             type.addMethod(method);
+        }
+    }
+
+    // boxes the arguments into invokeWithArguments and unboxes its result
+    private static void forward(MethodHolder method, ClassHierarchy hierarchy) {
+        ProgramEmitter emitter = ProgramEmitter.create(method, hierarchy);
+        ValueType object = ValueType.object("java.lang.Object");
+        ValueType[] parameters = method.getParameterTypes();
+        ValueEmitter arguments = emitter.constructArray(object, parameters.length);
+        for (int at = 0; at < parameters.length; at++) {
+            arguments.setElement(at, emitter.var(at + 1, parameters[at]).cast(object));
+        }
+        MethodReference call = new MethodReference(HANDLE, "invokeWithArguments",
+                ValueType.arrayOf(object), object);
+        ValueEmitter handle = emitter.var(0, ValueType.object(HANDLE));
+        ValueEmitter result = handle.invokeVirtual(call, arguments);
+        ValueType returned = method.getResultType();
+        if (returned == ValueType.VOID) {
+            emitter.exit();
+        } else if (returned instanceof ValueType.Primitive primitive) {
+            Box box = BOXES.get(primitive.getKind());
+            result.cast(ValueType.object(box.type())).invokeVirtual(box.unbox(), returned)
+                    .returnValue();
+        } else {
+            result.cast(returned).returnValue();
         }
     }
 
