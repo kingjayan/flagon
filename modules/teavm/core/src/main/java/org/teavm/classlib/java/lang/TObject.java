@@ -53,7 +53,7 @@ public class TObject {
 
         Monitor() {
             this.owner = TThread.currentThread();
-            owner.monitorsHeld++;
+            owner.holds++;
         }
     }
 
@@ -66,7 +66,7 @@ public class TObject {
         }
         if (o.monitor.owner == null) {
             o.monitor.owner = TThread.currentThread();
-            o.monitor.owner.monitorsHeld++;
+            o.monitor.owner.holds++;
         } else if (o.monitor.owner != TThread.currentThread()) {
             throw new IllegalStateException("Can't enter monitor from another thread synchronously");
         }
@@ -81,7 +81,7 @@ public class TObject {
             throw new TIllegalMonitorStateException();
         }
         if (--o.monitor.count == 0) {
-            o.monitor.owner.monitorsHeld--;
+            o.monitor.owner.holds--;
             o.monitor.owner = null;
         }
         o.isEmptyMonitor();
@@ -97,7 +97,7 @@ public class TObject {
             createMonitor(o);
         } else if (o.monitor.owner == null) {
             o.monitor.owner = TThread.currentThread();
-            o.monitor.owner.monitorsHeld++;
+            o.monitor.owner.holds++;
         }
         if (o.monitor.owner != TThread.currentThread()) {
             monitorEnterWait(o, count);
@@ -134,7 +134,7 @@ public class TObject {
         } else if (o.monitor.owner == null) {
             o.monitor.owner = thread;
             TThread.setCurrentThread(thread);
-            thread.monitorsHeld++;
+            thread.holds++;
             o.monitor.count += count;
             callback.complete(null);
             return;
@@ -147,7 +147,7 @@ public class TObject {
         monitor.enteringThreads.add(() -> {
             TThread.setCurrentThread(thread);
             o.monitor.owner = thread;
-            thread.monitorsHeld++;
+            thread.holds++;
             o.monitor.count += count;
             callback.complete(null);
         });
@@ -168,7 +168,7 @@ public class TObject {
             return;
         }
 
-        monitor.owner.monitorsHeld--;
+        monitor.owner.holds--;
         monitor.owner = null;
         if (monitor.enteringThreads != null && !monitor.enteringThreads.isEmpty()) {
             EventQueue.offer(() -> waitForOtherThreads(o));

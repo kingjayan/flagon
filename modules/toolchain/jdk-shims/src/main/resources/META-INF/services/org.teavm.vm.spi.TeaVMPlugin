@@ -24,3 +24,4 @@ dev.jayanpatel.flagon.shims.SendBufferCalls
 dev.jayanpatel.flagon.shims.SendLinearBufferCalls
 dev.jayanpatel.flagon.shims.WrapInitErrors
 dev.jayanpatel.flagon.shims.InitSuperclassFirst
+dev.jayanpatel.flagon.shims.HoldInitThread

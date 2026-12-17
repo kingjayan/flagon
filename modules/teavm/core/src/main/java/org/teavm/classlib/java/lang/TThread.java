@@ -37,7 +37,8 @@ public class TThread extends TObject implements TRunnable {
     private int priority;
     private boolean daemon;
     private long timeSliceStart;
-    int monitorsHeld;
+    // monitors held and static initializers running; either pins the thread
+    int holds;
     private final Object finishedLock = new Object();
     private boolean interruptedFlag;
     public TThreadInterruptHandler interruptHandler;
@@ -164,14 +165,22 @@ public class TThread extends TObject implements TRunnable {
         }
     }
 
-    // before a monitor enter; a thread holding none can't block a synchronous callback
+    public static void hold() {
+        currentThread.holds++;
+    }
+
+    public static void release() {
+        currentThread.holds--;
+    }
+
+    // before a monitor enter; a held thread could block a synchronous callback or expose half-set statics
     static void yieldUnlocked() {
         if (++lockChecks < 16) {
             return;
         }
         lockChecks = 0;
         TThread current = currentThread;
-        if (current != mainThread && current.monitorsHeld == 0 && current.sliceOver()) {
+        if (current != mainThread && current.holds == 0 && current.sliceOver()) {
             switchContext(current);
         }
     }
