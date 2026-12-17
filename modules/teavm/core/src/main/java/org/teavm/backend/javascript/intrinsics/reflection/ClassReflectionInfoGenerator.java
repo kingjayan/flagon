@@ -136,7 +136,10 @@ public class ClassReflectionInfoGenerator implements Injector {
                 break;
             case "innerClassCount":
                 generateMetadata(context);
-                writeArrayLength(context, "innerClasses");
+                // metadata.js leaves innerClasses unset when a class has none
+                context.getWriter().append("(");
+                context.writeExpr(context.getArgument(0));
+                context.getWriter().append(".innerClasses?.length ?? 0)");
                 break;
             case "innerClass":
                 generateMetadata(context);
