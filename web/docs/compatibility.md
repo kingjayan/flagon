@@ -151,6 +151,7 @@ Folders next to the JARs, such as `vendor/<name>/assets/`, ship as read-only fil
 
 - Reading them never touches OPFS.
 - A program can add files to a shipped folder, but it cannot replace a shipped file.
+- A shipped `defaults/<path>` is copied to a writable `/<path>` once, unless the program already saved one.
 - A file that loads after start opens right away, but reads throw `IOException` until it arrives.
 
 ## Networking

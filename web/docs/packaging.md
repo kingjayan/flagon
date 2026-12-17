@@ -18,6 +18,7 @@ vendor/
     1.8.9.jar        the program
     deps/            its libraries
     assets/          files it reads by path
+    defaults/        files it may change, such as options.txt
     preserve.txt
     reflect.txt
     apart.txt
@@ -49,6 +50,8 @@ With `APP` set, the build makes only that program, and the site lists only that 
 ### Files beside the JARs
 
 Every folder in `vendor/<name>/` except `deps/` ships with the bundle. The program reads these files by path from the working directory `/`, and it cannot change them. See [Shipped files](compatibility.md#shipped-files).
+
+Files in `defaults/` are starting copies. On first start, `defaults/<path>` becomes a writable `/<path>`, unless the program already saved one. For 1.14 and later, `make minecraft` writes `defaults/options.txt` with render distance 8 and simulation distance 6.
 
 ### Glob lists
 
