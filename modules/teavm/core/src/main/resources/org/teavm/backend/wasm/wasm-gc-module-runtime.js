@@ -412,30 +412,51 @@ function coreImports(imports, context) {
   };
 }
 
-// flagon: browsers hold nested timers for 4 ms, so due events go through a port, under negative ids
+// flagon: browsers hold nested timers for 4 ms, so due events go through a port, under negative ids.
+// one task runs them in order for up to 8 ms: a task per event waits behind every animation frame
 function dueEvents() {
   const events = /* @__PURE__ */ new Map();
-  const fire = (id) => {
-    const run = events.get(id);
-    if (run) {
+  let draining = false;
+  let post;
+  const drain = async () => {
+    const until = performance.now() + 8;
+    while (events.size > 0 && performance.now() < until) {
+      const [id, run] = events.entries().next().value;
       events.delete(id);
-      run();
+      try {
+        run();
+      } catch (error) {
+        setTimeout(() => {
+          throw error;
+        });
+      }
+      // a woken fiber resumes in a microtask
+      await null;
+    }
+    draining = false;
+    if (events.size > 0) {
+      schedule();
     }
   };
-  let post;
+  const schedule = () => {
+    if (!draining) {
+      draining = true;
+      post();
+    }
+  };
   if (typeof setImmediate === "function") {
-    post = (id) => setImmediate(fire, id);
+    post = () => setImmediate(drain);
   } else {
     const channel = new MessageChannel();
-    channel.port1.onmessage = (message) => fire(message.data);
-    post = (id) => channel.port2.postMessage(id);
+    channel.port1.onmessage = drain;
+    post = () => channel.port2.postMessage(null);
   }
   let last = 0;
   return {
     add(run) {
       last = last === -0x80000000 ? -1 : last - 1;
       events.set(last, run);
-      post(last);
+      schedule();
       return last;
     },
     remove(id) {
