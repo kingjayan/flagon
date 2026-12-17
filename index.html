@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flagon</title>
+    <meta name="description" content="Desktop Java and LWJGL in the browser." />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <script>
+      // old demo links carried their query on /
+      if (location.search) location.replace('/demo/' + location.search + location.hash);
+    </script>
+    <link rel="stylesheet" crossorigin href="/assets/landing-8-bHuH6u.css">
+  </head>
+  <body>
+    <main class="landing">
+      <img class="mark" src="/logo.png" alt="" width="72" height="82" />
+      <h1>Flagon<span class="cursor" aria-hidden="true"></span></h1>
+      <nav class="destinations" aria-label="Site">
+        <a href="/demo/"><span class="index">01</span>Demo</a>
+        <a href="/playground/"><span class="index">02</span>Playground</a>
+        <a href="/docs/"><span class="index">03</span>Docs</a>
+        <a href="https://github.com/KingJayan/flagon"><span class="index">04</span>GitHub</a>
+      </nav>
+    </main>
+  </body>
+</html>
