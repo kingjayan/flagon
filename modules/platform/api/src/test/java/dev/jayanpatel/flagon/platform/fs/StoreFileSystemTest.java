@@ -113,6 +113,20 @@ class StoreFileSystemTest {
     }
 
     @Test
+    void seedsDefaults() throws IOException {
+        store.write("/saved.txt", bytes("saved"));
+        ship("defaults/options.txt", "default", "defaults/config/a.json", "{}",
+                "defaults/saved.txt", "default");
+
+        fs = new StoreFileSystem(store);
+
+        assertEquals("default", read("/options.txt"));
+        assertEquals("{}", read("/config/a.json"));
+        assertEquals("saved", read("/saved.txt"));
+        assertNotNull(fs.getFile("/options.txt").createAccessor(true, true, false));
+    }
+
+    @Test
     void opensPendingShipped() throws IOException {
         ship("assets/music.ogg", null);
 

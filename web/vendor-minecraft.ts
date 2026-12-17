@@ -129,6 +129,20 @@ for (const { hash } of Object.values(index.objects)) {
 }
 await fetchAll(objects);
 
+// a browser tab has one thread: fewer chunks to generate and tick; a preset would override them
+const options = join(program, 'defaults', 'options.txt');
+const versionJson = Bun.spawnSync(['unzip', '-p', join(program, `${version}.jar`), 'version.json']);
+if (versionJson.success && !existsSync(options)) {
+    const { world_version: data } = JSON.parse(versionJson.stdout.toString()) as {
+        world_version: number;
+    };
+    mkdirSync(dirname(options), { recursive: true });
+    writeFileSync(
+        options,
+        `version:${data}\ngraphicsPreset:"custom"\nrenderDistance:8\nsimulationDistance:6\n`,
+    );
+}
+
 console.log(
     `${version} downloaded to vendor/${version}/ with ${wanted.size - 2} libraries and ${objects.size} assets`,
 );
