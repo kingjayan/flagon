@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: keep a space before negative constants
+// flagon: keep a space before negative constants; inline simple bound checks
 package org.teavm.backend.javascript.rendering;
 
 import org.teavm.hppc.IntArrayList;
@@ -1669,6 +1669,26 @@ public class StatementRenderer implements ExprVisitor, StatementVisitor {
     public void visit(BoundCheckExpr expr) {
         if (expr.getLocation() != null) {
             pushLocation(expr.getLocation());
+        }
+
+        if (expr.getArray() instanceof VariableExpr && expr.isLower()
+                && (expr.getIndex() instanceof VariableExpr || expr.getIndex() instanceof ConstantExpr)) {
+            // inline: large methods use up the engine's inlining budget
+            writer.append("(");
+            precedence = Precedence.BITWISE_SHIFT.next();
+            expr.getIndex().acceptVisitor(this);
+            writer.ws().append(">>>").ws().append("0").ws().append("<").ws();
+            precedence = Precedence.MEMBER_ACCESS;
+            expr.getArray().acceptVisitor(this);
+            writer.append(".length").ws().append("?").ws();
+            precedence = Precedence.min();
+            expr.getIndex().acceptVisitor(this);
+            writer.ws().append(":").ws();
+            writer.appendFunction("$rt_throwAIOOBE").append("())");
+            if (expr.getLocation() != null) {
+                popLocation();
+            }
+            return;
         }
 
         if (expr.getArray() != null && expr.isLower()) {
