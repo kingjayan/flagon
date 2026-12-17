@@ -49,6 +49,7 @@ The compiler removes every member that code does not call directly. By default, 
 - `getDeclaredFields`, `getDeclaredMethods`, `getDeclaredConstructors` and their public forms return empty arrays instead of throwing.
 - `isRecord`, `getPackageName`, `arrayType`, `componentType`, `descriptorString`, `getAnnotationsByType` and `isAnonymousClass` work.
 - Typed `Field` and `Array` reads and writes, such as `getInt` and `setLong`, widen values as the JVM does.
+- Subclasses of Guava `TypeCapture`, Gson `TypeToken`, Jackson `TypeReference` and Netty's typed handlers, such as `MessageToByteEncoder`, keep their generic superclass.
 
 To keep a class's fields, methods and constructors, opt it in. Either annotate it with `@Reflectable` from `toolchain/reflect-policy`, or name it in `reflectClasses` for a bundle module or in the program's `reflect.txt` in `vendor/<name>/`.
 

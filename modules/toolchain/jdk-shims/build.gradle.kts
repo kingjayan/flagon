@@ -4,6 +4,8 @@ plugins {
 
 dependencies {
     api(project(":toolchain:classfile"))
+    // shipped together in the toolchain artifact
+    compileOnly(project(":toolchain:reflect-policy"))
     api(libs.teavm.extension.apis)
     api(libs.teavm.extension.spi)
     api(libs.teavm.extension.spi.util)
