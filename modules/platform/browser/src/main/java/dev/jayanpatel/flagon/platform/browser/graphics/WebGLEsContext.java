@@ -40,6 +40,7 @@ final class WebGLEsContext implements EsContext {
     private static final int TIMEOUT_IGNORED = -1;
     private static final int PIXEL_UNPACK_BUFFER = 0x88EC;
     private static final int PIXEL_UNPACK_BUFFER_BINDING = 0x88EF;
+    private static final int ELEMENT_ARRAY_BUFFER = 0x8893;
 
     private final WebGL2Es gl;
     private final JSObject screen;
@@ -557,6 +558,8 @@ final class WebGLEsContext implements EsContext {
         gl.bindBuffer(target, object(buffer));
         if (target == PIXEL_UNPACK_BUFFER) {
             unpackBuffer = buffer;
+        } else if (target == ELEMENT_ARRAY_BUFFER && buffer != 0) {
+            markElements(object(buffer));
         }
     }
 
@@ -595,8 +598,35 @@ final class WebGLEsContext implements EsContext {
     @Override
     public void copyBufferSubData(int readTarget, int writeTarget, long readOffset,
                                   long writeOffset, long size) {
-        gl.copyBufferSubData(readTarget, writeTarget, readOffset, writeOffset, size);
+        if (holdsElements(gl.getParameter(binding(readTarget)))
+                == holdsElements(gl.getParameter(binding(writeTarget)))) {
+            gl.copyBufferSubData(readTarget, writeTarget, readOffset, writeOffset, size);
+            return;
+        }
+        // webgl copies no data between index and other buffers, so it goes through here
+        Int8Array data = new Int8Array((int) size);
+        gl.getBufferSubData(readTarget, readOffset, data);
+        gl.bufferSubData(writeTarget, writeOffset, data);
     }
+
+    private static int binding(int target) {
+        return switch (target) {
+            case 0x8892 -> 0x8894;
+            case ELEMENT_ARRAY_BUFFER -> 0x8895;
+            case 0x88EB -> 0x88ED;
+            case PIXEL_UNPACK_BUFFER -> PIXEL_UNPACK_BUFFER_BINDING;
+            case 0x8A11 -> 0x8A28;
+            case 0x8C8E -> 0x8C8F;
+            default -> target;
+        };
+    }
+
+    // a buffer once bound for indices holds only indices
+    @JSBody(params = "buffer", script = "buffer.__flagonElements = true;")
+    static native void markElements(JSObject buffer);
+
+    @JSBody(params = "buffer", script = "return !!buffer && buffer.__flagonElements === true;")
+    private static native boolean holdsElements(JSObject buffer);
 
     @Override
     public long getBufferParameter(int target, int name) {
