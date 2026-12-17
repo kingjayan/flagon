@@ -431,7 +431,8 @@ interface WebGL2Es extends JSObject {
 
     JSObject getUniform(JSObject program, JSObject location);
 
-    int getUniformBlockIndex(JSObject program, String name);
+    // GL_INVALID_INDEX comes back unsigned
+    double getUniformBlockIndex(JSObject program, String name);
 
     JSObject getActiveUniformBlockParameter(JSObject program, int block, int name);
 
