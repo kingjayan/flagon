@@ -40,6 +40,18 @@ public final class TMethodType implements Serializable {
         return parameters.clone();
     }
 
+    public TMethodType changeReturnType(Class<?> type) {
+        return new TMethodType(type, parameters);
+    }
+
+    public TMethodType insertParameterTypes(int at, Class<?>... inserted) {
+        Class<?>[] joined = new Class<?>[parameters.length + inserted.length];
+        System.arraycopy(parameters, 0, joined, 0, at);
+        System.arraycopy(inserted, 0, joined, at, inserted.length);
+        System.arraycopy(parameters, at, joined, at + inserted.length, parameters.length - at);
+        return new TMethodType(returned, joined);
+    }
+
     public int parameterCount() {
         return parameters.length;
     }

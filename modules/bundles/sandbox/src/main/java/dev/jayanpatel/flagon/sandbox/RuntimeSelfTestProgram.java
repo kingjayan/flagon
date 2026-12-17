@@ -8,6 +8,9 @@ import dev.jayanpatel.flagon.runtime.Program;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.MemoryUtil;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -83,6 +86,8 @@ public final class RuntimeSelfTestProgram implements Program {
     private void floatingPoint() {
         check("double add", 0.30000000000000004d, 0.1d + 0.2d);
         check("float precision", 1.0f / 3.0f, (float) (1.0d / 3.0d));
+        float tenth = Float.parseFloat("0.1");
+        check("float sums round", true, tenth + tenth * 2 == 0.3f);
         check("double to int truncates", 3, (int) 3.99d);
         check("nan is not equal to itself", true, Double.NaN != Double.NaN);
         check("nan detected", true, Double.isNaN(0.0d / 0.0d));
@@ -163,7 +168,35 @@ public final class RuntimeSelfTestProgram implements Program {
                 .filter(n -> n % 2 == 0)
                 .collect(java.util.stream.Collectors.toList())
                 .toString());
+        List<Integer> walked = new ArrayList<>();
+        java.util.Spliterators.iterator(list.stream().map(n -> n).spliterator())
+                .forEachRemaining(walked::add);
+        check("stream spliterator ends", "[1, 2, 3]", walked.toString());
+        check("sized stream sorts to a list", "[1, 2, 3]", java.util.stream.StreamSupport
+                .stream(List.of(3, 1, 2).spliterator(), false).sorted().toList().toString());
+        java.util.Iterator<Integer> source = list.iterator();
+        check("unsized stream to array", 3, java.util.stream.StreamSupport.stream(
+                new java.util.Spliterators.AbstractSpliterator<Integer>(1, 0) {
+                    @Override
+                    public boolean tryAdvance(java.util.function.Consumer<? super Integer> action) {
+                        if (!source.hasNext()) {
+                            return false;
+                        }
+                        action.accept(source.next());
+                        return true;
+                    }
+                }, false).toArray().length);
         check("iterator walks all", 3, countByIterator(list));
+        java.util.ArrayDeque<Integer> deque = new java.util.ArrayDeque<>(List.of(1, 2, 3, 4, 5));
+        StringBuilder visited = new StringBuilder();
+        for (java.util.Iterator<Integer> it = deque.iterator(); it.hasNext();) {
+            int n = it.next();
+            visited.append(n);
+            if (n == 4) {
+                it.remove();
+            }
+        }
+        check("deque iterator removes", "12345 [1, 2, 3, 5]", visited + " " + deque);
         check("hash set dedupes", 2, new java.util.HashSet<>(List.of("a", "b", "a")).size());
     }
 
@@ -369,6 +402,25 @@ public final class RuntimeSelfTestProgram implements Program {
             check("writing a private field", "renamed", ((Reflected) made).label());
         } catch (ReflectiveOperationException failed) {
             check("an opted-in class reflects", "no failure", "threw " + failed);
+        }
+
+        check("a superclass initializes first", "parent child", InitOrder.Child.ORDER);
+
+        try {
+            MethodHandles.Lookup lookup = MethodHandles.lookup();
+            MethodHandle twice = lookup.findVirtual(Reflected.class, "twice",
+                    MethodType.methodType(int.class));
+            check("invokeExact on a virtual handle", 8,
+                    (int) twice.invokeExact(new Reflected("four", 4)));
+            MethodHandle scaled = lookup.findStatic(ReflectedTypes.Holder.class, "scaled",
+                    MethodType.methodType(long.class, int.class));
+            check("invoke on a static handle", 21L, (long) scaled.invoke(7));
+            MethodHandle made = lookup.findConstructor(Reflected.class,
+                    MethodType.methodType(void.class, String.class, int.class));
+            check("a constructor handle", "handled",
+                    ((Reflected) made.invoke("handled", 1)).label());
+        } catch (Throwable failed) {
+            check("method handles call reflected members", "no failure", "threw " + failed);
         }
 
         try {

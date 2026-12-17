@@ -39,30 +39,45 @@ function offer(event, time) {
         // Node.js returns a Timeout object, which converts to a numeric id that clearTimeout accepts
         return teavm_globals.setTimeout(run, delay) | 0;
     }
-    // flagon: browsers hold nested timers for 4 ms, so due events go through a port, under negative ids
+    // flagon: browsers hold nested timers for 4 ms, so due events go through a port, under negative ids.
+    // one task runs them in order for up to 8 ms: a task per event waits behind every animation frame
     let due = teavm_globals.globalThis.$flagon_due;
     if (!due) {
         let events = new teavm_globals.Map();
-        let take = id => {
-            let run = events.get(id);
-            if (run) {
-                events.delete(id);
-                run();
+        let drain = () => {
+            let until = teavm_globals.performance.now() + 8;
+            try {
+                while (events.size > 0 && teavm_globals.performance.now() < until) {
+                    let [id, run] = events.entries().next().value;
+                    events.delete(id);
+                    run();
+                }
+            } finally {
+                due.draining = false;
+                if (events.size > 0) {
+                    due.schedule();
+                }
             }
         };
         let post = teavm_globals.globalThis.setImmediate;
         if (post) {
-            due = { events: events, last: 0, post: id => post(take, id) };
+            due = { events: events, last: 0, draining: false, post: () => post(drain) };
         } else {
             let channel = new teavm_globals.MessageChannel();
-            channel.port1.onmessage = message => take(message.data);
-            due = { events: events, last: 0, post: id => channel.port2.postMessage(id) };
+            channel.port1.onmessage = drain;
+            due = { events: events, last: 0, draining: false, post: () => channel.port2.postMessage(null) };
         }
+        due.schedule = () => {
+            if (!due.draining) {
+                due.draining = true;
+                due.post();
+            }
+        };
         teavm_globals.globalThis.$flagon_due = due;
     }
     due.last = due.last === -0x80000000 ? -1 : due.last - 1;
     due.events.set(due.last, run);
-    due.post(due.last);
+    due.schedule();
     return due.last;
 }
 

@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: keep a space before negative constants; inline simple bound checks
+// flagon: keep a space before negative constants; round float results to float32; inline simple bound checks
 package org.teavm.backend.javascript.rendering;
 
 import org.teavm.hppc.IntArrayList;
@@ -618,6 +618,22 @@ public class StatementRenderer implements ExprVisitor, StatementVisitor {
         }
     }
 
+    private void visitArithmetic(BinaryExpr expr, String op) {
+        if (expr.getType() == OperationType.FLOAT) {
+            fround(() -> visitBinary(expr, op, false));
+        } else {
+            visitBinary(expr, op, expr.getType() == OperationType.INT);
+        }
+    }
+
+    // js computes in doubles; java floats round every result
+    private void fround(Runnable value) {
+        writer.append("Math.fround(");
+        precedence = Precedence.min();
+        value.run();
+        writer.append(')');
+    }
+
     private void visitBinaryFunction(BinaryExpr expr, String function) {
         if (expr.getLocation() != null) {
             pushLocation(expr.getLocation());
@@ -757,24 +773,24 @@ public class StatementRenderer implements ExprVisitor, StatementVisitor {
         } else {
             switch (expr.getOperation()) {
                 case ADD:
-                    visitBinary(expr, "+", expr.getType() == OperationType.INT);
+                    visitArithmetic(expr, "+");
                     break;
                 case SUBTRACT:
-                    visitBinary(expr, "-", expr.getType() == OperationType.INT);
+                    visitArithmetic(expr, "-");
                     break;
                 case MULTIPLY:
                     if (expr.getType() != OperationType.INT || RenderingUtil.isSmallInteger(expr.getFirstOperand())
                             || RenderingUtil.isSmallInteger(expr.getSecondOperand())) {
-                        visitBinary(expr, "*", expr.getType() == OperationType.INT);
+                        visitArithmetic(expr, "*");
                     } else {
                         visitBinaryFunction(expr, "$rt_imul");
                     }
                     break;
                 case DIVIDE:
-                    visitBinary(expr, "/", expr.getType() == OperationType.INT);
+                    visitArithmetic(expr, "/");
                     break;
                 case MODULO:
-                    visitBinary(expr, "%", expr.getType() == OperationType.INT);
+                    visitArithmetic(expr, "%");
                     break;
                 case DIVIDE_CHECKED:
                     visitBinaryFunction(expr, "$rt_checkedIdiv");
@@ -1002,6 +1018,8 @@ public class StatementRenderer implements ExprVisitor, StatementVisitor {
                     precedence = Precedence.min();
                     expr.getValue().acceptVisitor(this);
                     writer.append(')');
+                } else if (expr.getTarget() == OperationType.FLOAT) {
+                    fround(() -> expr.getValue().acceptVisitor(this));
                 } else {
                     expr.getValue().acceptVisitor(this);
                 }
@@ -1038,6 +1056,12 @@ public class StatementRenderer implements ExprVisitor, StatementVisitor {
                         }
                         break;
                     case FLOAT:
+                        fround(() -> {
+                            writer.appendFunction("Long_toNumber").append("(");
+                            expr.getValue().acceptVisitor(this);
+                            writer.append(')');
+                        });
+                        break;
                     case DOUBLE:
                         writer.appendFunction("Long_toNumber").append("(");
                         precedence = Precedence.min();
@@ -1062,6 +1086,13 @@ public class StatementRenderer implements ExprVisitor, StatementVisitor {
                         precedence = Precedence.min();
                         expr.getValue().acceptVisitor(this);
                         writer.append(')');
+                        break;
+                    case FLOAT:
+                        if (expr.getSource() == OperationType.DOUBLE) {
+                            fround(() -> expr.getValue().acceptVisitor(this));
+                        } else {
+                            expr.getValue().acceptVisitor(this);
+                        }
                         break;
                     default:
                         expr.getValue().acceptVisitor(this);
