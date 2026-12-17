@@ -163,7 +163,35 @@ public final class RuntimeSelfTestProgram implements Program {
                 .filter(n -> n % 2 == 0)
                 .collect(java.util.stream.Collectors.toList())
                 .toString());
+        List<Integer> walked = new ArrayList<>();
+        java.util.Spliterators.iterator(list.stream().map(n -> n).spliterator())
+                .forEachRemaining(walked::add);
+        check("stream spliterator ends", "[1, 2, 3]", walked.toString());
+        check("sized stream sorts to a list", "[1, 2, 3]", java.util.stream.StreamSupport
+                .stream(List.of(3, 1, 2).spliterator(), false).sorted().toList().toString());
+        java.util.Iterator<Integer> source = list.iterator();
+        check("unsized stream to array", 3, java.util.stream.StreamSupport.stream(
+                new java.util.Spliterators.AbstractSpliterator<Integer>(1, 0) {
+                    @Override
+                    public boolean tryAdvance(java.util.function.Consumer<? super Integer> action) {
+                        if (!source.hasNext()) {
+                            return false;
+                        }
+                        action.accept(source.next());
+                        return true;
+                    }
+                }, false).toArray().length);
         check("iterator walks all", 3, countByIterator(list));
+        java.util.ArrayDeque<Integer> deque = new java.util.ArrayDeque<>(List.of(1, 2, 3, 4, 5));
+        StringBuilder visited = new StringBuilder();
+        for (java.util.Iterator<Integer> it = deque.iterator(); it.hasNext();) {
+            int n = it.next();
+            visited.append(n);
+            if (n == 4) {
+                it.remove();
+            }
+        }
+        check("deque iterator removes", "12345 [1, 2, 3, 5]", visited + " " + deque);
         check("hash set dedupes", 2, new java.util.HashSet<>(List.of("a", "b", "a")).size());
     }
 
