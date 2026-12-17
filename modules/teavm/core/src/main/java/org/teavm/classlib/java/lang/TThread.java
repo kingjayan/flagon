@@ -24,16 +24,24 @@ import org.teavm.runtime.EventQueue;
 import org.teavm.runtime.Fiber;
 
 public class TThread extends TObject implements TRunnable {
+    public static final int MIN_PRIORITY = 1;
+    public static final int NORM_PRIORITY = 5;
+    public static final int MAX_PRIORITY = 10;
     private static TThread mainThread = new TThread("main");
     private static TThread currentThread = mainThread;
     private static int nextId = 1;
     private static int activeCount = 1;
+    // the main thread draws frames, so others run about four times its last turn
+    private static long backgroundSlice = 16;
+    private static int lockChecks;
     private static UncaughtExceptionHandler defaultUncaughtExceptionHandler = new TDefaultUncaughtExceptionHandler();
     private UncaughtExceptionHandler uncaughtExceptionHandler;
     private long id;
     private int priority;
     private boolean daemon;
     private long timeSliceStart;
+    // monitors held and static initializers running; either pins the thread
+    int holds;
     private final Object finishedLock = new Object();
     private boolean interruptedFlag;
     public TThreadInterruptHandler interruptHandler;
@@ -60,6 +68,7 @@ public class TThread extends TObject implements TRunnable {
         this.name = name;
         this.target = target;
         id = nextId++;
+        priority = currentThread != null ? currentThread.priority : NORM_PRIORITY;
     }
 
     public void start() {
@@ -95,10 +104,14 @@ public class TThread extends TObject implements TRunnable {
     }
 
     static void setCurrentThread(TThread thread) {
+        long now = System.currentTimeMillis();
         if (currentThread != thread) {
+            if (currentThread == mainThread) {
+                backgroundSlice = Math.max(16, Math.min(200, 4 * (now - mainThread.timeSliceStart)));
+            }
             currentThread = thread;
         }
-        currentThread.timeSliceStart = System.currentTimeMillis();
+        currentThread.timeSliceStart = now;
     }
 
     static TThread getMainThread() {
@@ -151,10 +164,35 @@ public class TThread extends TObject implements TRunnable {
 
     public static void yield() {
         TThread currentThread = currentThread();
-        // short enough for steady frames, long enough that switches cost little
-        if (currentThread.timeSliceStart + 50 < System.currentTimeMillis()) {
+        if (currentThread.sliceOver()) {
             switchContext(currentThread);
         }
+    }
+
+    public static void hold() {
+        currentThread.holds++;
+    }
+
+    public static void release() {
+        currentThread.holds--;
+    }
+
+    // before a monitor enter; a held thread could block a synchronous callback or expose half-set statics
+    static void yieldUnlocked() {
+        if (++lockChecks < 16) {
+            return;
+        }
+        lockChecks = 0;
+        TThread current = currentThread;
+        if (current != mainThread && current.holds == 0 && current.sliceOver()) {
+            switchContext(current);
+        }
+    }
+
+    private boolean sliceOver() {
+        // short enough for steady frames, long enough that switches cost little
+        long slice = this == mainThread ? 50 : backgroundSlice;
+        return timeSliceStart + slice < System.currentTimeMillis();
     }
 
     @Async
@@ -268,6 +306,9 @@ public class TThread extends TObject implements TRunnable {
     }
 
     public final void setPriority(int newPriority) {
+        if (newPriority < MIN_PRIORITY || newPriority > MAX_PRIORITY) {
+            throw new IllegalArgumentException();
+        }
         this.priority = newPriority;
     }
 
