@@ -198,6 +198,8 @@ public final class RuntimeSelfTestProgram implements Program {
         }
         check("deque iterator removes", "12345 [1, 2, 3, 5]", visited + " " + deque);
         check("hash set dedupes", 2, new java.util.HashSet<>(List.of("a", "b", "a")).size());
+        check("threads start at normal priority", Thread.NORM_PRIORITY,
+                new Thread(() -> { }).getPriority());
     }
 
     private static int countByIterator(List<Integer> list) {

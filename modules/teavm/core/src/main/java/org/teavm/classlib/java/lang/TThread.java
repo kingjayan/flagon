@@ -24,6 +24,9 @@ import org.teavm.runtime.EventQueue;
 import org.teavm.runtime.Fiber;
 
 public class TThread extends TObject implements TRunnable {
+    public static final int MIN_PRIORITY = 1;
+    public static final int NORM_PRIORITY = 5;
+    public static final int MAX_PRIORITY = 10;
     private static TThread mainThread = new TThread("main");
     private static TThread currentThread = mainThread;
     private static int nextId = 1;
@@ -65,6 +68,7 @@ public class TThread extends TObject implements TRunnable {
         this.name = name;
         this.target = target;
         id = nextId++;
+        priority = currentThread != null ? currentThread.priority : NORM_PRIORITY;
     }
 
     public void start() {
@@ -302,6 +306,9 @@ public class TThread extends TObject implements TRunnable {
     }
 
     public final void setPriority(int newPriority) {
+        if (newPriority < MIN_PRIORITY || newPriority > MAX_PRIORITY) {
+            throw new IllegalArgumentException();
+        }
         this.priority = newPriority;
     }
 
