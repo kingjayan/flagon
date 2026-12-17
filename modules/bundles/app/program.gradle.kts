@@ -104,6 +104,7 @@ bundle {
     resourcesFrom.set(vendorDir)
     compilerMemory.set(vendorSetting("compilerMemory").map(String::toInt).orElse(4096))
     fastAnalysis.set(vendorSetting("fastAnalysis").map(String::toBoolean).orElse(false))
+    webgpu.set(vendorSetting("webgpu").map(String::toBoolean).orElse(false))
     shrinkCoroutineWasm.set(false)
     vorbisQuality.set(0)
     apartFrom.set(256 * 1024)
