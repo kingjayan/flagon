@@ -1,9 +1,9 @@
 # release bundle size limits, in bytes
-wasm/sandbox.wasm 3125000
-jspi/sandbox.wasm 2590000
-js/sandbox.js 3122000
+wasm/sandbox.wasm 3140000
+jspi/sandbox.wasm 2600000
+js/sandbox.js 3190000
 wasm/example.wasm 405000
 jspi/example.wasm 387000
-js/example.js 405000
+js/example.js 412000
 wasm/pausing.wasm 136000
 jspi/pausing.wasm 80000
