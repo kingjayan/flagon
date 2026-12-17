@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-// flagon: filter receiver types before remembering them, so unrelated types cost no memory
+// flagon: filter receiver types once per class before remembering them, so unrelated types cost no memory
 package org.teavm.reflection;
 
 import static org.teavm.reflection.ReflectionMethods.CLASS_GET_TYPE_PARAMS;
@@ -42,6 +42,7 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -759,6 +760,7 @@ public class ReflectionDependencyListener extends AbstractDependencyListener {
             var className = ((ValueType.Object) reflectedType.getValueType()).getClassName();
             Set<MethodDescriptor> accessibleMethods = collectAccessibleMethods(className);
             ClassReader cls = agent.getClassSource().get(className);
+            Map<String, ClassCallConsumer> byClass = new HashMap<>();
             for (MethodDescriptor methodDescriptor : accessibleMethods) {
                 if (methodDescriptor.getName().equals("<init>")) {
                     continue;
@@ -780,14 +782,59 @@ public class ReflectionDependencyListener extends AbstractDependencyListener {
                 } else {
                     var virtual = !calledMethod.hasModifier(ElementModifier.FINAL)
                             && calledMethod.getLevel() != AccessLevel.PRIVATE;
-                    method.getVariable(1).addConsumer(new InstanceCallConsumer(agent, calledMethod.getReference(),
-                            method, infoLocation, virtual));
+                    var call = new InstanceCallConsumer(agent, calledMethod.getReference(), method, infoLocation,
+                            virtual);
+                    byClass.computeIfAbsent(calledMethod.getOwnerName(), owner -> {
+                        var shared = new ClassCallConsumer(agent, owner);
+                        method.getVariable(1).addConsumer(shared);
+                        return shared;
+                    }).add(call);
                 }
             }
         });
     }
 
-    private class InstanceCallConsumer implements DependencyConsumer {
+    // one subtype check per receiver type for all reflected methods of a class
+    private static final class ClassCallConsumer implements DependencyConsumer {
+        private final DependencyAgent agent;
+        private final String owner;
+        private final List<InstanceCallConsumer> calls = new ArrayList<>();
+        private final List<DependencyType> receivers = new ArrayList<>();
+
+        ClassCallConsumer(DependencyAgent agent, String owner) {
+            this.agent = agent;
+            this.owner = owner;
+        }
+
+        void add(InstanceCallConsumer call) {
+            calls.add(call);
+            for (var receiver : receivers) {
+                call.consume(receiver);
+            }
+        }
+
+        @Override
+        public void consume(DependencyType type) {
+            var className = receiverClass(type);
+            if (className == null || !agent.getClassHierarchy().isSuperType(owner, className, false)) {
+                return;
+            }
+            receivers.add(type);
+            for (var i = 0; i < calls.size(); ++i) {
+                calls.get(i).consume(type);
+            }
+        }
+    }
+
+    private static String receiverClass(DependencyType type) {
+        var valueType = type.getValueType();
+        if (valueType instanceof ValueType.Object) {
+            return ((ValueType.Object) valueType).getClassName();
+        }
+        return valueType instanceof ValueType.Array ? "java.lang.Object" : null;
+    }
+
+    private class InstanceCallConsumer {
         private final DependencyAgent agent;
         private final MethodReference methodRef;
         private final MethodDependency invokeDep;
@@ -806,20 +853,10 @@ public class ReflectionDependencyListener extends AbstractDependencyListener {
             this.virtual = virtual;
         }
 
-        @Override
-        public void consume(DependencyType type) {
-            var valueType = type.getValueType();
-            String className;
-            if (valueType instanceof ValueType.Object) {
-                className = ((ValueType.Object) valueType).getClassName();
-            } else if (valueType instanceof ValueType.Array) {
-                className = "java.lang.Object";
-            } else {
-                return;
-            }
-
-            if (!agent.getClassHierarchy().isSuperType(methodRef.getClassName(), className, false)
-                    || !knownTypes.add(type)) {
+        // the class consumer checked the receiver
+        void consume(DependencyType type) {
+            var className = receiverClass(type);
+            if (!knownTypes.add(type)) {
                 return;
             }
 

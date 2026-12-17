@@ -5,12 +5,14 @@ plugins {
 }
 
 val programs = findProject(":vendor")?.childProjects?.keys.orEmpty().sorted()
+// make app APP=<name> builds only that program
+val chosenApp = providers.gradleProperty("flagon.app").orNull
 
 val bundleProjects = listOf(
     ":bundles:sandbox",
     ":bundles:pausing",
     ":bundle-example",
-).filter { findProject(it) != null } + programs.map { ":vendor:$it" }
+).filter { chosenApp == null && findProject(it) != null } + programs.map { ":vendor:$it" }
 
 val bundleFull = configurations.dependencyScope("bundleFull")
 val bundleFast = configurations.dependencyScope("bundleFast")
@@ -44,6 +46,14 @@ fun Sync.intoWeb(bundles: Provider<ResolvableConfiguration>) {
         into("wasm")
     }
     into(layout.projectDirectory.dir("web/public/flagon"))
+    val app = chosenApp
+    if (app != null) {
+        // the other bundles keep their last build
+        preserve {
+            include("**")
+            exclude("$app.*", "$app.files/**", "*/$app.*")
+        }
+    }
 }
 
 val backendNames = listOf("wasm", "jspi", "js")

@@ -48,7 +48,7 @@ public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
             MethodDescriptor.parse("names()Ljava/lang/String;");
 
     private ClassLoader loader;
-    private List<Pattern> wanted = List.of();
+    private List<Glob> wanted = List.of();
     private Set<String> listed = Set.of();
     private final List<String> kept = new ArrayList<>();
 
@@ -69,7 +69,7 @@ public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
                 new CompiledClasses(loader, agent.getClassSource()));
         for (String name : classpath()) {
             if (!listed.contains(name)
-                    && wanted.stream().noneMatch(one -> one.matcher(name).matches())) {
+                    && wanted.stream().noneMatch(one -> one.matches(name))) {
                 continue;
             }
             if (runnable.test(name, DEPTH)) {
@@ -147,12 +147,22 @@ public final class KeepNamedClasses implements TeaVMPlugin, DependencyListener,
         return names;
     }
 
+    // the regex runs only on names with the literal prefix, since most names have none
+    private record Glob(String prefix, Pattern pattern) {
+        boolean matches(String name) {
+            return name.startsWith(prefix) && pattern.matcher(name).matches();
+        }
+    }
+
     // * stops at a package boundary, ** doesn't
-    private static List<Pattern> patterns(String globs) {
-        List<Pattern> wanted = new ArrayList<>();
+    private static List<Glob> patterns(String globs) {
+        List<Glob> wanted = new ArrayList<>();
         for (String glob : globs.split("[,\\s]+")) {
             if (!glob.isBlank()) {
-                wanted.add(Pattern.compile(regexOf(glob.trim())));
+                String trimmed = glob.trim();
+                int star = trimmed.indexOf('*');
+                wanted.add(new Glob(star < 0 ? trimmed : trimmed.substring(0, star),
+                        Pattern.compile(regexOf(trimmed))));
             }
         }
         return wanted;
