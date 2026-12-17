@@ -96,8 +96,9 @@ public class GL31C extends GL30 {
         int rows = texels / width;
         int rest = texels % width;
         es.bindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-        es.texImage2D(GL_TEXTURE_2D, 0, internalformat, width, rows + (rest > 0 ? 1 : 0), 0,
-                texel[0], texel[1], (ByteBuffer) null);
+        // an empty buffer still needs a texel: a 0-high texture is incomplete
+        es.texImage2D(GL_TEXTURE_2D, 0, internalformat, width,
+                Math.max(1, rows + (rest > 0 ? 1 : 0)), 0, texel[0], texel[1], (ByteBuffer) null);
         es.bindBuffer(GL_PIXEL_UNPACK_BUFFER, buffer);
         if (rows > 0) {
             es.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, rows, texel[0], texel[1], 0L);
