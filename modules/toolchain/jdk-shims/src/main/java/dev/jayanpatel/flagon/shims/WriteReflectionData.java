@@ -46,9 +46,6 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     public static final String UNCONSTRUCTED = "dev.jayanpatel.flagon.serial.Unconstructed";
     private static final String SERIALIZABLE = "java.io.Serializable";
     private static final String EXTERNALIZABLE = "java.io.Externalizable";
-    // these read the subclass's generic superclass
-    private static final String[] TYPE_CAPTURES = {"com.google.common.reflect.TypeCapture",
-        "com.google.gson.reflect.TypeToken", "com.fasterxml.jackson.core.type.TypeReference"};
 
     private static final String REFLECTED = "META-INF/flagon/reflected.txt";
 
@@ -145,7 +142,7 @@ public final class WriteReflectionData implements TeaVMPlugin, ClassHolderTransf
     }
 
     private static boolean capturesType(ClassHierarchy hierarchy, String name) {
-        for (String capture : TYPE_CAPTURES) {
+        for (String capture : TypeCaptures.CLASSES) {
             if (hierarchy.isSuperType(capture, name, false)) {
                 return true;
             }

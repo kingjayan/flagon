@@ -71,6 +71,12 @@ const lists = { ...LISTS };
 if (manifest.libraries.some((library) => library.name.startsWith('org.lwjgl:lwjgl-vulkan:'))) {
     lists['reflect.txt'] += 'org.lwjgl.vulkan.VkPhysicalDevice*Features*\n';
 }
+// netty 4.1 checks the method names it leaves out of leak traces, and 4.2 finds a fence by handle
+if (manifest.libraries.some((library) => /^io\.netty:netty-common:4\.[1-9]/.test(library.name))) {
+    lists['reflect.txt'] +=
+        'io.netty.util.ReferenceCountUtil\nio.netty.buffer.AbstractByteBufAllocator\n' +
+        'io.netty.buffer.AdvancedLeakAwareByteBuf\nio.netty.util.concurrent.ConcurrentSkipListIntObjMultimap*\n';
+}
 mkdirSync(join(program, 'deps'), { recursive: true });
 for (const [name, globs] of Object.entries(lists)) {
     if (!existsSync(join(program, name))) {

@@ -1,5 +1,7 @@
 package dev.jayanpatel.flagon.reflect;
 
+import dev.jayanpatel.flagon.shims.TypeCaptures;
+
 import org.teavm.extension.introspect.IntrospectClass;
 import org.teavm.extension.introspect.IntrospectField;
 import org.teavm.extension.introspect.IntrospectMember;
@@ -42,10 +44,6 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
             "serialPersistentFields");
     private static final Set<String> SERIAL_METHODS = Set.of("writeObject", "readObject",
             "readObjectNoData", "writeReplace", "readResolve", "$flagon$reflection");
-    // these read the subclass's generic superclass
-    private static final List<String> TYPE_CAPTURES = List.of(
-            "com.google.common.reflect.TypeCapture", "com.google.gson.reflect.TypeToken",
-            "com.fasterxml.jackson.core.type.TypeReference");
 
     @Override
     protected void setup() {
@@ -96,7 +94,7 @@ public final class ReflectableClasses extends SimpleReflectionPolicy {
                     .foundByName()
                     .reflectableMembers(this::serializes);
         }
-        for (String capture : TYPE_CAPTURES) {
+        for (String capture : TypeCaptures.CLASSES) {
             IntrospectClass<?> base = environment().findClass(capture);
             if (base != null) {
                 selectClasses(present(base::isAssignableFrom))
