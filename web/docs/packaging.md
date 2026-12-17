@@ -41,7 +41,7 @@ The build then:
 3. Writes a direct entry point, so tree shaking keeps the whole call graph.
 4. Compiles the `<name>` bundle for every backend and lists it in `/flagon/apps.json`.
 
-With `APP` set, the build makes only that program, and the site lists only that one.
+With `APP` set, the build makes only that program, and the site lists only that one. Other bundles keep their last build.
 
 `BACKENDS` limits the build to some backends, for a faster edit loop: `make app APP=<name> BACKENDS=jspi`. It takes a comma list of `wasm`, `jspi` and `js`. Other backends keep their last build, and the build names them, because a browser may load those older bundles. `wasm` and `jspi` share one analysis, so both together cost little more than one.
 
