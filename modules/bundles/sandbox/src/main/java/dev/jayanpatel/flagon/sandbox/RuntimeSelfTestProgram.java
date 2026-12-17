@@ -371,6 +371,8 @@ public final class RuntimeSelfTestProgram implements Program {
             check("an opted-in class reflects", "no failure", "threw " + failed);
         }
 
+        check("a superclass initializes first", "parent child", InitOrder.Child.ORDER);
+
         try {
             Class<?> named = Class.forName("dev.jayanpatel.flagon.sandbox.ReflectedByPattern");
             Object made = named.getDeclaredConstructor().newInstance();
