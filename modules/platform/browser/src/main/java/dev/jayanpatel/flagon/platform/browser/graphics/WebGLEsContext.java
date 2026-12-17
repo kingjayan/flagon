@@ -1423,7 +1423,7 @@ final class WebGLEsContext implements EsContext {
 
     @Override
     public int getUniformBlockIndex(int program, String name) {
-        return gl.getUniformBlockIndex(object(program), name);
+        return (int) (long) gl.getUniformBlockIndex(object(program), name);
     }
 
     @Override
