@@ -922,6 +922,18 @@ function jsoImports(imports, context, stringBuiltins) {
       rethrowJsAsJava(e);
     }
   }
+  // calls with up to four arguments, each passing exactly its own count
+  const FIXED = [
+    [(f) => f(), (o, m) => o !== null ? o[m]() : getGlobalName(m)(), (k) => new k()],
+    [(f, a) => f(a), (o, m, a) => o !== null ? o[m](a) : getGlobalName(m)(a), (k, a) => new k(a)],
+    [(f, a, b) => f(a, b), (o, m, a, b) => o !== null ? o[m](a, b) : getGlobalName(m)(a, b),
+      (k, a, b) => new k(a, b)],
+    [(f, a, b, c) => f(a, b, c), (o, m, a, b, c) => o !== null ? o[m](a, b, c) : getGlobalName(m)(a, b, c),
+      (k, a, b, c) => new k(a, b, c)],
+    [(f, a, b, c, d) => f(a, b, c, d),
+      (o, m, a, b, c, d) => o !== null ? o[m](a, b, c, d) : getGlobalName(m)(a, b, c, d),
+      (k, a, b, c, d) => new k(a, b, c, d)]
+  ];
   for (let i = 0; i < 32; ++i) {
     const count = i;
     // JSBody takes text
@@ -930,30 +942,56 @@ function jsoImports(imports, context, stringBuiltins) {
           .bind(globalThis, wrapCallFromJavaToJs);
     };
     imports.teavmJso["bindFunction" + count] = (f, ...bindArgs) => f.bind(null, ...bindArgs);
-    imports.teavmJso["callFunction" + count] = function(fn, ...args) {
-      try {
-        return fn(...args.slice(0, count));
-      } catch (e) {
-        rethrowJsAsJava(e);
-      }
-    };
-    imports.teavmJso["callMethod" + count] = function(instance, method, ...args) {
-      const passed = args.slice(0, count);
-      try {
-        return instance !== null
-            ? instance[method](...passed)
-            : getGlobalName(method)(...passed);
-      } catch (e) {
-        rethrowJsAsJava(e);
-      }
-    };
-    imports.teavmJso["construct" + count] = function(constructor, ...args) {
-      try {
-        return new constructor(...args.slice(0, count));
-      } catch (e) {
-        rethrowJsAsJava(e);
-      }
-    };
+    if (count < FIXED.length) {
+      // fixed parameters: rest arguments and spreads cost every call a garbage array
+      const [call, method, make] = FIXED[count];
+      imports.teavmJso["callFunction" + count] = function(fn, a, b, c, d) {
+        try {
+          return call(fn, a, b, c, d);
+        } catch (e) {
+          rethrowJsAsJava(e);
+        }
+      };
+      imports.teavmJso["callMethod" + count] = function(instance, name, a, b, c, d) {
+        try {
+          return method(instance, name, a, b, c, d);
+        } catch (e) {
+          rethrowJsAsJava(e);
+        }
+      };
+      imports.teavmJso["construct" + count] = function(constructor, a, b, c, d) {
+        try {
+          return make(constructor, a, b, c, d);
+        } catch (e) {
+          rethrowJsAsJava(e);
+        }
+      };
+    } else {
+      imports.teavmJso["callFunction" + count] = function(fn, ...args) {
+        try {
+          return fn(...args.slice(0, count));
+        } catch (e) {
+          rethrowJsAsJava(e);
+        }
+      };
+      imports.teavmJso["callMethod" + count] = function(instance, method, ...args) {
+        const passed = args.slice(0, count);
+        try {
+          return instance !== null
+              ? instance[method](...passed)
+              : getGlobalName(method)(...passed);
+        } catch (e) {
+          rethrowJsAsJava(e);
+        }
+      };
+      imports.teavmJso["construct" + count] = function(constructor, ...args) {
+        try {
+          return new constructor(...args.slice(0, count));
+        } catch (e) {
+          rethrowJsAsJava(e);
+        }
+      };
+    }
     imports.teavmJso["arrayOf" + count] = function(...args) {
       return args.slice(0, count);
     };
